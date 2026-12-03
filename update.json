@@ -1,10 +1,10 @@
 {
- "web": 19,
- "bundle": "web-19.zip",
+ "web": 20,
+ "bundle": "web-20.zip",
  "bundleMB": 17,
- "apk": 19,
+ "apk": 20,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "2.8",
+ "apkName": "2.9",
  "apkMB": 96,
- "notes": "• The app's own added background music is now off (turn it on from the player's Music button, volume down to zero)\n• The app opens faster: the kids section loads when you open it\n• Clearer Psalms audio is coming next"
+ "notes": "• Psalms audio: the background music has been removed, so you hear only the reader's voice\n• Psalms verse highlighting is more accurate, with more verses followed word by word\n• The app's own added music is off unless you turn it on"
 }
