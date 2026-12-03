@@ -1,1 +1,10 @@
-{"web": 13, "bundle": "web-13.zip", "apk": 13, "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk", "apkName": "2.2"}
+{
+ "web": 14,
+ "bundle": "web-14.zip",
+ "bundleMB": 17,
+ "apk": 14,
+ "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
+ "apkName": "2.3",
+ "apkMB": 96,
+ "notes": "• The Book of Psalms read aloud: all 150 Psalms, with each verse highlighted as it is read\n• 46 kids Bible stories with a new picture on every page\n• 66 Bible heroes in Old and New Testament groups, with pictures and their life story verse by verse\n• 171 colouring pages for kids\n• Updates now show what is new before you download them"
+}
