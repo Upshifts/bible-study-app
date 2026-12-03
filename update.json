@@ -1,10 +1,10 @@
 {
- "web": 16,
- "bundle": "web-16.zip",
+ "web": 17,
+ "bundle": "web-17.zip",
  "bundleMB": 17,
- "apk": 16,
+ "apk": 17,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "2.5",
+ "apkName": "2.6",
  "apkMB": 96,
- "notes": "• 40 more kids Bible stories: now 86 stories with 352 pictures\n• 38 more Bible heroes: now 104, in Old and New Testament groups\n• Kids games with stories, levels and stars\n• The Psalms read aloud with verse highlighting"
+ "notes": "• 33 more kids Bible stories: now 119 stories with 461 pictures\n• 28 more Bible heroes: now 132\n• Kids games with stories, levels and stars\n• The Psalms read aloud with verse highlighting"
 }
