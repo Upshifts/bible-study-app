@@ -1,10 +1,10 @@
 {
- "web": 15,
- "bundle": "web-15.zip",
+ "web": 16,
+ "bundle": "web-16.zip",
  "bundleMB": 17,
- "apk": 15,
+ "apk": 16,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "2.4",
+ "apkName": "2.5",
  "apkMB": 96,
- "notes": "• Kids games rebuilt: 7 games, each with a Bible story behind it, clear how-to-play steps and 10 levels\n• Win up to 3 stars per level and unlock the next one\n• Picture Puzzle shows the finished picture and ticks each piece in the right place\n• Also in this version: the Psalms read aloud, 46 picture stories and 66 Bible heroes"
+ "notes": "• 40 more kids Bible stories: now 86 stories with 352 pictures\n• 38 more Bible heroes: now 104, in Old and New Testament groups\n• Kids games with stories, levels and stars\n• The Psalms read aloud with verse highlighting"
 }
