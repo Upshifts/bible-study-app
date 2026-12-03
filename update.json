@@ -1,10 +1,10 @@
 {
- "web": 20,
- "bundle": "web-20.zip",
+ "web": 21,
+ "bundle": "web-21.zip",
  "bundleMB": 17,
- "apk": 20,
+ "apk": 21,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "2.9",
+ "apkName": "3.0",
  "apkMB": 96,
- "notes": "• Psalms audio: the background music has been removed, so you hear only the reader's voice\n• Psalms verse highlighting is more accurate, with more verses followed word by word\n• The app's own added music is off unless you turn it on"
+ "notes": "• New phone menu: Study and Library groups, the books of the Bible, Settings and Account — the page tilts back while it is open\n• Topics: 60 topics, each with the verses that carry it most\n• Analyze start page: each phrase of a verse tinted by its sense, 12 classic verses, 24 classic pairs and 12 starter clusters\n• Lexicon start page: today's Greek & Hebrew word, an 8-question quiz, and sets showing the several originals behind one English word\n• Word pages: an at-a-glance card, a Data tab comparing words across the parts of the Bible, and a renderings map"
 }
