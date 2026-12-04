@@ -1,10 +1,10 @@
 {
- "web": 24,
- "bundle": "web-24.zip",
+ "web": 25,
+ "bundle": "web-25.zip",
  "bundleMB": 21,
- "apk": 24,
+ "apk": 25,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.3",
- "apkMB": 99,
- "notes": "• Cross-references for every verse: the whole Treasury of Scripture Knowledge and OpenBible.info — 392,677 links, plus 377,383 'point here' links\n• See them in the Verse panel: Strongest, By word, Point here, and connected Chapters\n• Analyze now traces cross-references between passages\n• Bible text fixed: 12 verses that had been joined to the verse before, and the end of Revelation 22, are restored"
+ "apkName": "3.4",
+ "apkMB": 100,
+ "notes": "• Wallpaper verses: make the 'Who I am in Christ' card your phone's wallpaper, with a new verse every 10 minutes, every hour or every day\n• Choose the lock screen, the home screen or both. Turn it on from the opening screen ('Use as my phone wallpaper') or the menu"
 }
