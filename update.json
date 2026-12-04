@@ -1,10 +1,10 @@
 {
- "web": 27,
- "bundle": "web-27.zip",
+ "web": 28,
+ "bundle": "web-28.zip",
  "bundleMB": 21,
- "apk": 27,
+ "apk": 28,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.6",
+ "apkName": "3.7",
  "apkMB": 100,
- "notes": "• Wallpaper verses now fit your screen exactly, with no zoom or cropping\n• No more flicker: changing how often it changes no longer redraws the wallpaper\n• The app no longer jumps back to the opening screen after the wallpaper changes"
+ "notes": "• The opening screen and Wallpaper verses now follow your theme: dark themes get a dark card in the theme's own colours\n• Change the theme and the wallpaper redraws to match"
 }
