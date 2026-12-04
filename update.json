@@ -1,10 +1,10 @@
 {
- "web": 28,
- "bundle": "web-28.zip",
+ "web": 29,
+ "bundle": "web-29.zip",
  "bundleMB": 21,
- "apk": 28,
+ "apk": 29,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.7",
+ "apkName": "3.8",
  "apkMB": 100,
- "notes": "• The opening screen and Wallpaper verses now follow your theme: dark themes get a dark card in the theme's own colours\n• Change the theme and the wallpaper redraws to match"
+ "notes": "• Wallpaper verses now fit the screen at true size on phones whose home screen scrolls the wallpaper, such as Xiaomi\n• Choose the wallpaper's background: follow the app theme, 11 colours, or any colour you like"
 }
