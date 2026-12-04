@@ -1,10 +1,10 @@
 {
- "web": 30,
- "bundle": "web-30.zip",
+ "web": 31,
+ "bundle": "web-31.zip",
  "bundleMB": 21,
- "apk": 30,
+ "apk": 31,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.9",
+ "apkName": "3.9.1",
  "apkMB": 100,
- "notes": "• Wallpaper verses: the words now sit in the middle of the screen with wide margins, so nothing runs off the sides\n• Choosing a background no longer restarts the app on every tap: pick one, then tap Apply, or just leave the app"
+ "notes": "• Tap any verse: the menu now shows 'Cross-references' with how many that verse has. Tap it to see them all"
 }
