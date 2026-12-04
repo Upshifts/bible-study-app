@@ -1,10 +1,10 @@
 {
- "web": 22,
- "bundle": "web-22.zip",
+ "web": 23,
+ "bundle": "web-23.zip",
  "bundleMB": 18,
- "apk": 22,
+ "apk": 23,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.1",
- "apkMB": 96,
- "notes": "• Today's verse is new: a year of different verses with no repeats, chosen for real needs — worry, grief, strength, guidance and more\n• It follows the calendar: Advent, Christmas, Lent, Holy Week, Easter, Pentecost, and the feasts of Israel such as Passover, Sukkot and Hanukkah\n• Each day has its own design: a picture matched to the verse, its own colours, layout and lettering\n• Look back at the last 30 days' verses with the arrows on Home"
+ "apkName": "3.2",
+ "apkMB": 97,
+ "notes": "• New opening screen: each time you open the app, a different verse on who you are in Christ, with ten seconds to read it\n• The opening screen is now light, with the dove in the background"
 }
