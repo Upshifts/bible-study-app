@@ -1,10 +1,10 @@
 {
- "web": 26,
- "bundle": "web-26.zip",
+ "web": 27,
+ "bundle": "web-27.zip",
  "bundleMB": 21,
- "apk": 26,
+ "apk": 27,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.5",
+ "apkName": "3.6",
  "apkMB": 100,
- "notes": "• Wallpaper verses: fixed for phones that ignored the change, now tries each screen separately\n• The wallpaper settings now show whether the home and lock screens were set\n• New button: set it with your phone's own wallpaper screen, for phones that block apps"
+ "notes": "• Wallpaper verses now fit your screen exactly, with no zoom or cropping\n• No more flicker: changing how often it changes no longer redraws the wallpaper\n• The app no longer jumps back to the opening screen after the wallpaper changes"
 }
