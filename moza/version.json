@@ -1,6 +1,6 @@
 {
- "build": 87,
- "version": "1.4.87",
+ "build": 88,
+ "version": "1.4.88",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• Gold received (no payment): many pieces on one slip, dry · water · fine one by one\n• Open floats: tracks who returns floats when the price shoots"
+ "notes": "• Gold received slip: new button to post the pieces to the Cash Book (gold in, no payment)"
 }
