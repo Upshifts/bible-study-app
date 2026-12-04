@@ -1,10 +1,10 @@
 {
- "web": 31,
- "bundle": "web-31.zip",
+ "web": 32,
+ "bundle": "web-32.zip",
  "bundleMB": 21,
- "apk": 31,
+ "apk": 32,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.9.1",
+ "apkName": "3.9.2",
  "apkMB": 100,
- "notes": "• Tap any verse: the menu now shows 'Cross-references' with how many that verse has. Tap it to see them all"
+ "notes": "• On a computer, the study panel has a new Cross-references tab beside Word and Verse"
 }
