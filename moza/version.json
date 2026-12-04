@@ -1,6 +1,6 @@
 {
- "build": 84,
- "version": "1.4.84",
+ "build": 85,
+ "version": "1.4.85",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "\u2022 Rules tab in Upshift analysis\n\u2022 1-minute prices in the Time map\n\u2022 This update notice"
+ "notes": "• Open floats now tracks who returns a float, and flags returns that came back after the price rose"
 }
