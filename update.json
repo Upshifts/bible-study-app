@@ -1,10 +1,10 @@
 {
- "web": 21,
- "bundle": "web-21.zip",
- "bundleMB": 17,
- "apk": 21,
+ "web": 22,
+ "bundle": "web-22.zip",
+ "bundleMB": 18,
+ "apk": 22,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.0",
+ "apkName": "3.1",
  "apkMB": 96,
- "notes": "• New phone menu: Study and Library groups, the books of the Bible, Settings and Account — the page tilts back while it is open\n• Topics: 60 topics, each with the verses that carry it most\n• Analyze start page: each phrase of a verse tinted by its sense, 12 classic verses, 24 classic pairs and 12 starter clusters\n• Lexicon start page: today's Greek & Hebrew word, an 8-question quiz, and sets showing the several originals behind one English word\n• Word pages: an at-a-glance card, a Data tab comparing words across the parts of the Bible, and a renderings map"
+ "notes": "• Today's verse is new: a year of different verses with no repeats, chosen for real needs — worry, grief, strength, guidance and more\n• It follows the calendar: Advent, Christmas, Lent, Holy Week, Easter, Pentecost, and the feasts of Israel such as Passover, Sukkot and Hanukkah\n• Each day has its own design: a picture matched to the verse, its own colours, layout and lettering\n• Look back at the last 30 days' verses with the arrows on Home"
 }
