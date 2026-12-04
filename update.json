@@ -1,10 +1,10 @@
 {
- "web": 29,
- "bundle": "web-29.zip",
+ "web": 30,
+ "bundle": "web-30.zip",
  "bundleMB": 21,
- "apk": 29,
+ "apk": 30,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.8",
+ "apkName": "3.9",
  "apkMB": 100,
- "notes": "• Wallpaper verses now fit the screen at true size on phones whose home screen scrolls the wallpaper, such as Xiaomi\n• Choose the wallpaper's background: follow the app theme, 11 colours, or any colour you like"
+ "notes": "• Wallpaper verses: the words now sit in the middle of the screen with wide margins, so nothing runs off the sides\n• Choosing a background no longer restarts the app on every tap: pick one, then tap Apply, or just leave the app"
 }
