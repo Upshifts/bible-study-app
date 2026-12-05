@@ -1,10 +1,10 @@
 {
- "web": 40,
- "bundle": "web-40.zip",
+ "web": 41,
+ "bundle": "web-41.zip",
  "bundleMB": 21,
  "apk": 36,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.1",
  "apkMB": 100,
- "notes": "• Audio Bible now covers 40 of 66 books. New LibriVox recordings: Exodus, Leviticus, Numbers, Deuteronomy, Joshua, Judges, Ruth, 1 Samuel, 2 Samuel, 1 Kings, 2 Kings, 1 Chronicles, 2 Chronicles, Ezra, Nehemiah, Esther, Job, Proverbs, Ecclesiastes, Song of Solomon, Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel, Hosea, Joel, Amos, Obadiah, Jonah, Micah, Nahum, Habakkuk, Zephaniah, Haggai, Zechariah, Malachi. Each chapter downloads the first time you play it, then plays offline"
+ "notes": "• The whole Bible is now in audio: all 66 books. Genesis, Psalms and 1 Corinthians use our own recordings; the other 63 books are free public-domain LibriVox recordings of the King James Version. Each chapter downloads the first time you play it, then plays offline"
 }
