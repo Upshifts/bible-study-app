@@ -1,10 +1,10 @@
 {
- "web": 41,
- "bundle": "web-41.zip",
+ "web": 42,
+ "bundle": "web-42.zip",
  "bundleMB": 21,
- "apk": 36,
+ "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.1",
+ "apkName": "4.2",
  "apkMB": 100,
  "notes": "• The whole Bible is now in audio: all 66 books. Genesis, Psalms and 1 Corinthians use our own recordings; the other 63 books are free public-domain LibriVox recordings of the King James Version. Each chapter downloads the first time you play it, then plays offline"
 }
