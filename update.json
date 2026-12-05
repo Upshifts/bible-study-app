@@ -1,10 +1,10 @@
 {
- "web": 33,
- "bundle": "web-33.zip",
+ "web": 34,
+ "bundle": "web-34.zip",
  "bundleMB": 21,
- "apk": 33,
+ "apk": 34,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.0",
+ "apkName": "4.0.1",
  "apkMB": 100,
- "notes": "• 1 Corinthians audio: all 16 chapters read aloud, with each verse highlighted as it is read"
+ "notes": "• Audio fix: chapters no longer cut short. The last words of some chapters in Genesis, Psalms and 1 Corinthians were landing at the start of the next chapter; every chapter now begins at its announcement and ends on its last word"
 }
