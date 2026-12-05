@@ -1,10 +1,10 @@
 {
- "web": 32,
- "bundle": "web-32.zip",
+ "web": 33,
+ "bundle": "web-33.zip",
  "bundleMB": 21,
- "apk": 32,
+ "apk": 33,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "3.9.2",
+ "apkName": "4.0",
  "apkMB": 100,
- "notes": "• On a computer, the study panel has a new Cross-references tab beside Word and Verse"
+ "notes": "• 1 Corinthians audio: all 16 chapters read aloud, with each verse highlighted as it is read"
 }
