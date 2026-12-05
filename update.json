@@ -1,10 +1,10 @@
 {
- "web": 34,
- "bundle": "web-34.zip",
+ "web": 35,
+ "bundle": "web-35.zip",
  "bundleMB": 21,
- "apk": 34,
+ "apk": 35,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.0.1",
+ "apkName": "4.0.2",
  "apkMB": 100,
- "notes": "• Audio fix: chapters no longer cut short. The last words of some chapters in Genesis, Psalms and 1 Corinthians were landing at the start of the next chapter; every chapter now begins at its announcement and ends on its last word"
+ "notes": "• Small player: tap the arrow on the audio player to shrink it to one slim line above the tabs. It keeps playing while you read or move around the app; tap it to open the full player again"
 }
