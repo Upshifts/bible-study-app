@@ -1,6 +1,6 @@
 {
- "build": 88,
- "version": "1.4.88",
+ "build": 89,
+ "version": "1.4.89",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• Gold received slip: new button to post the pieces to the Cash Book (gold in, no payment)"
+ "notes": "• Gold received without payment no longer counts as a purchase or as a gain on stock / today's buys"
 }
