@@ -1,10 +1,10 @@
 {
- "web": 36,
- "bundle": "web-36.zip",
+ "web": 37,
+ "bundle": "web-37.zip",
  "bundleMB": 21,
  "apk": 36,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.1",
  "apkMB": 100,
- "notes": "• More audio Bible: free public-domain LibriVox recordings of the King James Version are being added, starting with Exodus, Leviticus and Numbers. Each chapter downloads the first time you play it and then plays offline. More books arrive in the next updates"
+ "notes": "• Audio Bible now covers 10 of 66 books. New LibriVox recordings: Exodus, Leviticus, Numbers, Deuteronomy, Joshua, Judges, Ruth. Each chapter downloads the first time you play it, then plays offline"
 }
