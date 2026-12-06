@@ -1,10 +1,10 @@
 {
- "web": 50,
- "bundle": "web-50.zip",
- "bundleMB": 26,
- "apk": 49,
+ "web": 51,
+ "bundle": "web-51.zip",
+ "bundleMB": 23,
+ "apk": 51,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.6",
- "apkMB": 105,
- "notes": "• \"Who I am in Christ\" greets you again whenever you come back to the app"
+ "apkName": "4.7",
+ "apkMB": 101,
+ "notes": "• A new shape for the app icon: the dove flying out of a white circle, no box"
 }
