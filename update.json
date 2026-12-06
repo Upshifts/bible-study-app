@@ -1,10 +1,10 @@
 {
- "web": 47,
- "bundle": "web-47.zip",
+ "web": 48,
+ "bundle": "web-48.zip",
  "bundleMB": 26,
  "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.2",
  "apkMB": 100,
- "notes": "• New Bibles built in: Berean Standard Bible (BSB), Literal Standard Version (LSV), Young's Literal Translation and Darby\n• New Living Translation (NLT) in the phone app, live from Tyndale's own free service (needs internet)\n• Your own copies of other Bibles: Library, Add Bible files. They stay on your phone"
+ "notes": "• God's words found right through the Bible, now in plain purple (no bold)\n• Quotation marks around what people say in the King James Version\n• Section titles where the story turns\n• Copyright: a faint UPSHIFTS mark on every page, printing turned off, and an About and copyright notice in Settings"
 }
