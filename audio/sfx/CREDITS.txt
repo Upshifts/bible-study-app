@@ -1,0 +1,5 @@
+Scene sounds: public domain (CC0 1.0) recordings from freesound.org, mirrored on archive.org (soundica-fs-*):
+sea: "Binaural Beach Waves 4" by Benbojangles; storm: "Thunderstorm with Soft Rain"; thunder: "Three Mighty Thunders in Row" by Nimlos;
+rain: "long_easy_rain_08" by joedeshon; fire: "Campfire 01" by heckfricker; birds: "forest birds" by Desmond178;
+river: "River water stream with high flow" by klau78; wind: "binaural wind sounds birds woods" by Yarmonics.
+Trimmed into loops and levelled for the Upshifts Bible app. Other scene sounds are generated live in the app.
