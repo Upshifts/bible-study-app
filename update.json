@@ -1,10 +1,10 @@
 {
- "web": 48,
- "bundle": "web-48.zip",
+ "web": 49,
+ "bundle": "web-49.zip",
  "bundleMB": 26,
- "apk": 42,
+ "apk": 49,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.2",
- "apkMB": 100,
- "notes": "• God's words found right through the Bible, now in plain purple (no bold)\n• Quotation marks around what people say in the King James Version\n• Section titles where the story turns\n• Copyright: a faint UPSHIFTS mark on every page, printing turned off, and an About and copyright notice in Settings"
+ "apkName": "4.6",
+ "apkMB": 105,
+ "notes": "• The new UPSHIFTS logo is now the app icon on your home screen, and in the menu it matches your theme"
 }
