@@ -1,10 +1,10 @@
 {
- "web": 45,
- "bundle": "web-45.zip",
+ "web": 46,
+ "bundle": "web-46.zip",
  "bundleMB": 21,
  "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.2",
  "apkMB": 100,
- "notes": "• Every audio Bible chapter now plays at the same loudness, whoever is reading\n• Scene sounds: the sea and storm, wind and chariots, thunder and trumpets, rain, birds, fire, crowds and more follow the verse being read. Use the wave button in the player to switch them on or off, and its slider for the volume\n• Music has its own volume slider next to it in the player"
+ "notes": "• The voice of God: when the audio Bible reaches God's own words, the reader's voice turns deeper and fuller, with the space of a great hall around it, then goes back to normal for the story. Switch it in Settings, Words of God"
 }
