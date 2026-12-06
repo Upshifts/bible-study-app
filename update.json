@@ -1,10 +1,10 @@
 {
- "web": 44,
- "bundle": "web-44.zip",
+ "web": 45,
+ "bundle": "web-45.zip",
  "bundleMB": 21,
  "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.2",
  "apkMB": 100,
- "notes": "• Words of God: fixed verses where the other person in the conversation was purple (like the woman in Genesis 3)\n• Light themes: with Whole app chosen, the side menu now turns light too"
+ "notes": "• Every audio Bible chapter now plays at the same loudness, whoever is reading\n• Scene sounds: the sea and storm, wind and chariots, thunder and trumpets, rain, birds, fire, crowds and more follow the verse being read. Use the wave button in the player to switch them on or off, and its slider for the volume\n• Music has its own volume slider next to it in the player"
 }
