@@ -1,10 +1,10 @@
 {
- "web": 46,
- "bundle": "web-46.zip",
- "bundleMB": 21,
+ "web": 47,
+ "bundle": "web-47.zip",
+ "bundleMB": 26,
  "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.2",
  "apkMB": 100,
- "notes": "• The voice of God: when the audio Bible reaches God's own words, the reader's voice turns deeper and fuller, with the space of a great hall around it, then goes back to normal for the story. Switch it in Settings, Words of God"
+ "notes": "• New Bibles built in: Berean Standard Bible (BSB), Literal Standard Version (LSV), Young's Literal Translation and Darby\n• New Living Translation (NLT) in the phone app, live from Tyndale's own free service (needs internet)\n• Your own copies of other Bibles: Library, Add Bible files. They stay on your phone"
 }
