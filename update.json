@@ -1,10 +1,10 @@
 {
- "web": 43,
- "bundle": "web-43.zip",
+ "web": 44,
+ "bundle": "web-44.zip",
  "bundleMB": 21,
  "apk": 42,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.2",
  "apkMB": 100,
- "notes": "• Words of Jesus fixed: only what Jesus Himself says is red now, word by word\n• Words of God in purple, a little bold, from Genesis to Revelation (switch it in Settings, Words of God)"
+ "notes": "• Words of God: fixed verses where the other person in the conversation was purple (like the woman in Genesis 3)\n• Light themes: with Whole app chosen, the side menu now turns light too"
 }
