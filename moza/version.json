@@ -1,6 +1,6 @@
 {
- "build": 92,
- "version": "1.4.92",
+ "build": 93,
+ "version": "1.4.93",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• News template now works for any high-impact news time (8:30, 10:00, 14:00) with a trade plan\n• The app grades each template trade: target before stop"
+ "notes": "• New: Today's pattern drawing (4:00 to 8:15 range, candles, what price did, what to expect)\n• Pattern variations are saved and the app learns the odds for each"
 }
