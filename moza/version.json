@@ -1,6 +1,6 @@
 {
- "build": 90,
- "version": "1.4.90",
+ "build": 91,
+ "version": "1.4.91",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• Gold received from other offices no longer brings back old sold gold into stock gain/loss\n• Each received piece can be selected when sending gold on"
+ "notes": "• Learning is now shared between all your devices\n• Forecasts are graded fairly even if the app was closed\n• New Learning review card: yesterday's calls, scoreboard, trend"
 }
