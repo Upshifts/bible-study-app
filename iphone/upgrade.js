@@ -4318,6 +4318,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 53, n: '4.9', items: [['The app icon now shows the whole logo on a soft white rounded tile, the same shape as your other icons', 'home']] },
       { v: 52, n: '4.8', items: [['The copyright line at the foot of every page is gone, so pages are clean again', 'read'], ['A fuller, bigger app icon on your home screen', 'home']] },
       { v: 51, n: '4.7', items: [['A new shape for the app icon: no box, just the dove flying out of a white circle over the open Bible', 'home']] },
       { v: 50, n: '4.6.1', items: [['"Who I am in Christ" greets you again whenever you come back to the app, not only when it starts from scratch', 'home']] },
