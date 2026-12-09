@@ -1,10 +1,10 @@
 {
- "web": 52,
- "bundle": "web-52.zip",
+ "web": 53,
+ "bundle": "web-53.zip",
  "bundleMB": 23,
- "apk": 52,
+ "apk": 53,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "4.8",
- "apkMB": 102,
- "notes": "• The copyright line at the foot of every page is gone\n• A fuller, bigger app icon on your home screen"
+ "apkName": "4.9",
+ "apkMB": 101,
+ "notes": "• The app icon shows the whole logo on a white rounded tile, like your other icons"
 }
