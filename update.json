@@ -1,10 +1,10 @@
 {
- "web": 56,
- "bundle": "web-56.zip",
+ "web": 57,
+ "bundle": "web-57.zip",
  "bundleMB": 24,
- "apk": 56,
+ "apk": 57,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.1",
+ "apkName": "5.2",
  "apkMB": 103,
- "notes": "• The Upshifts Shona Bible is built into the app and reads without internet\n• Tap the Bible name under the chapter title to change Bibles\n• Book names in Shona when you read in Shona\n• No English audio while you read in another language"
+ "notes": "• Your main Bible speaks everywhere: Who I am in Christ cards, wallpaper verses, verse of the day and the morning notification use its words and book names"
 }
