@@ -1,10 +1,10 @@
 {
- "web": 53,
- "bundle": "web-53.zip",
+ "web": 54,
+ "bundle": "web-54.zip",
  "bundleMB": 23,
  "apk": 53,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "4.9",
  "apkMB": 101,
- "notes": "• The app icon shows the whole logo on a white rounded tile, like your other icons"
+ "notes": "• Your Shona Bible is ready in the Bibles list, and you can add your own Shona NWT file\n• Find more Bibles online: over 1,500 free Bibles in hundreds of languages\n• NKJV, NIV, NASB, AMP and others with your own free API.Bible key\n• Choose your main Bible at the top of the Bibles list\n• Compare on your phone verse by verse, side by side"
 }
