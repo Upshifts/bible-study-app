@@ -4318,6 +4318,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 57, n: '5.2', items: [['Your main Bible now speaks everywhere: the Who I am in Christ cards, the wallpaper verses, the verse of the day and the morning notification all use its words and book names. Choose Shona and they come in Shona', 'home']] },
       { v: 55, n: '5.1', items: [['The Upshifts Shona Bible is now built into the app like the KJV: it opens straight away and reads without internet, with its own Shona section titles', 'read'], ['Change Bibles in one tap: the Bible\'s name sits under the chapter title. Tap it to choose another, or to compare side by side', 'read'], ['When you read in Shona, book names show in Shona too: Genesisi, Johani, Zvakazarurwa', 'read'], ['Audio no longer plays English while you read a Bible in another language', 'read']] },
       { v: 54, n: '5.0', items: [['Your Shona Bible is here: the Biblica Open Shona Contemporary Bible (BDRSC), ready in the Bibles list. Read it online, or save it on your phone to read without internet', 'read'], ['Find more Bibles online: over 1,500 free Bibles in hundreds of languages. Open Bibles, then Find more Bibles online', 'read'], ['NKJV, NIV, NASB, Amplified and other licensed versions can be read with your own free API.Bible key (Bibles, Find more Bibles online, Licensed)', 'read'], ['Choose your main Bible at the top of the Bibles list. It opens first and gives the daily verses', 'read'], ['Comparing on your phone now goes verse by verse, side by side. Tap + Add to bring in another Bible, or Whole chapters to read them one after another', 'read']] },
       { v: 53, n: '4.9', items: [['The app icon now shows the whole logo on a soft white rounded tile, the same shape as your other icons', 'home']] },
@@ -5483,7 +5484,7 @@
       var ls = 'font-family:\'' + D.lf + '\',Georgia,serif';
       return '<figure class="dvk dvk-' + D.lay + (light ? ' dvlt' : '') + (where ? ' dvk-' + where : '') + '" style="--p0:' + P[0] + ';--p1:' + P[1] + ';--p2:' + P[2] + ';--p3:' + P[3] + ';--p4:' + P[4] + '" data-pic="' + pid + '">' +
         '<div class="dvart">' + (a || '<div class="dvph"></div>') + '</div><figcaption class="dvbody"><div class="dvtop"><span class="dvlab" style="' + ls + '">' + esc(x.title || 'Today’s verse') + '</span><span class="dvdate">' + esc(dstr) + '</span></div>' +
-        '<blockquote class="dvtxt" style="' + vs + '">' + esc(x.t) + '</blockquote><cite class="dvref">' + esc(x.ref) + ' · KJV</cite>' + (x.note ? '<p class="dvnote">' + esc(x.note) + '</p>' : '') + '</figcaption></figure>';
+        '<blockquote class="dvtxt" style="' + vs + '">' + esc(x.t) + '</blockquote><cite class="dvref">' + esc(x.ref) + ' · ' + esc(window.mainBible ? window.mainBible() : 'KJV') + '</cite>' + (x.note ? '<p class="dvnote">' + esc(x.note) + '</p>' : '') + '</figcaption></figure>';
     };
     window.DVCARD = card;
     // ---- home: the verse of the day becomes the card, with arrows for earlier days ----
@@ -5623,6 +5624,8 @@
       return '<h4>Background</h4>' + prev + '<div class="wpsw2">' + WPB.map(function (x) { var bgx = x[2] || 'conic-gradient(#FFFDF8 0 50%,#0B1530 0)'; return '<button class="' + (ch === x[0] ? 'on' : '') + '" data-wp="bg" data-v="' + x[0] + '" title="' + x[1] + '"><i style="background:' + bgx + '">' + (x[3] ? '<em style="background:' + x[3] + '"></em>' : '') + '</i><span>' + x[1] + '</span></button>'; }).join('') +
         '<label class="' + (/^custom:/.test(ch) ? 'on' : '') + '"><i style="background:' + cust + '"><input type="color" value="' + cust + '" data-wp="col" aria-label="Choose any colour"></i><span>Any colour</span></label></div>' + (PEND ? '<button class="pri wpapply" data-wp="apply">' + ic('check', 15) + ' Apply this background to my wallpaper</button><p class="dim small">Or just leave the app: it is applied when you do.</p>' : '');
     };
+    // the main Bible's words, quietly, when the main Bible changes (the schedule stays as it is)
+    window.__wpResend = function () { try { var st = JSON.parse(AndroidApp.wallpaperState() || '{}'); if (st.on) AndroidApp.setWallpaper(true, st.minutes || 60, st.target || 'both', verses()); } catch (e) {} };
     var save = function (msg) { try { localStorage.setItem('wpOpenAt', String(Date.now())); localStorage.setItem('appSeen', String(Date.now())); } catch (e) {} try { AndroidApp.setWallpaper(S.on, S.minutes, S.target, verses()); } catch (e) { toast('Could not change the wallpaper setting'); } if (msg) toast(msg); setTimeout(draw, 400); setTimeout(function () { if (document.getElementById('wpsheet')) draw(); }, 3000); };
     var bind = function (w) {
       w.querySelectorAll('[data-wp]').forEach(function (el) {
@@ -6163,7 +6166,7 @@
       if (ip) for (var k in ip) sp.style.setProperty('--i-' + k, ip[k]);
       sp.querySelector('#ida').textContent = x[1];
       sp.querySelector('#idv').textContent = '“' + x[2] + '”';
-      sp.querySelector('#idr').textContent = x[0] + ' · KJV';
+      sp.querySelector('#idr').textContent = x[3] || (x[0] + ' \u00b7 KJV');
       window.__idsplash = x;
       var wp = sp.querySelector('#idwp'); try { if (wp) wp.hidden = !(window.AndroidApp && AndroidApp.setWallpaper); } catch (e) {}
       document.body.insertBefore(sp, document.body.firstChild);
@@ -6501,10 +6504,11 @@
       }
       return null;
     };
+    window.__swapBooks = function (roots, v) { try { swap(roots, v); } catch (e) {} };
     window.bookName = function (b, v) { var m = langOf(v || reading()) !== 'English' && names(v || reading()); return (m && m[b]) || b; };
     // swap English book names for the reading Bible's own, in the places that show them (not in the Bible text)
-    var swap = function (roots) {
-      var v = reading(); if (langOf(v) === 'English') return; var m = names(v); if (!m) return;
+    var swap = function (roots, v) {
+      v = v || reading(); if (langOf(v) === 'English') return; var m = names(v); if (!m) return;
       var keys = Object.keys(m).sort(function (a, b) { return b.length - a.length; });
       var re = new RegExp('(^|[^A-Za-z])(' + keys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![A-Za-z])', 'g');
       roots.forEach(function (sel) {
@@ -6615,11 +6619,62 @@
           document.querySelectorAll('.cmphd .cmpc').forEach(function (c) { var b = c.querySelector('b'); if (!b || b.dataset.sw) return; b.dataset.sw = 1; b.setAttribute('role', 'button'); b.addEventListener('click', function () { open('switch', Math.max(0, LAY.indexOf(b.textContent))); }); });
           document.querySelectorAll('.cmphd .cmpa[data-act="picker"]').forEach(function (x) { x.dataset.act = 'vadd'; });
         }
-        swap(ROOTS); stopIfForeign();
+        swap(ROOTS); if (view !== 'read') swap(['.votd', '.vod', '.home .svrow a', '.home .card a[data-r]'], window.mainBible ? window.mainBible() : null); stopIfForeign();
       } catch (e) {}
       return r;
     };
     setTimeout(rer, 0);
+  })();
+  /* 68. Your main Bible everywhere: the "Who I am in Christ" cards, the wallpaper verses, the verse of the day (in the app
+     and in the morning notification) all use the main Bible's words and book names, when it has that verse. */
+  (function () {
+    if (typeof VL === 'undefined') return;
+    var main = function () { var m = (typeof mainV === 'function' ? mainV() : S.main) || 'KJV'; return m === 'HEB' ? 'KJV' : m; };
+    window.mainBible = main;
+    var EN = (window.__idlist || []).map(function (x) { return x.slice(0, 3); });
+    var bn = function (b, v) { return window.bookName ? window.bookName(b, v) : b; };
+    var refLabel = function (ref, v) { var m = /^(.+?) (\d+:[\d-]+)$/.exec(ref); var r = m ? bn(m[1], v) + ' ' + m[2] : ref; return r + ' · ' + v; };
+    // the main Bible's words for a reference ("Ephesians 2:4-5"), or null when it does not have them (yet)
+    var textMain = function (ref, v) {
+      var m = /^(.+?) (\d+):(\d+)(?:-(\d+))?$/.exec(ref); if (!m) return null; var b = m[1] === 'Psalm' ? 'Psalms' : m[1], out = [];
+      for (var n = +m[3]; n <= +(m[4] || m[3]); n++) { var t = null; try { t = gv(v, b, +m[2], n); } catch (e) {} if (!t) return null; out.push(plain(t)); }
+      return out.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim() || null;
+    };
+    var ready = function (v) { return v === 'KJV' || (typeof BIB !== 'undefined' && BIB[v]); };
+    var listFor = function (v) {
+      if (v === 'KJV') return EN.map(function (x) { return x.slice(); });
+      return EN.map(function (x) { var t = textMain(x[0], v); return t ? [x[0], x[1], t, refLabel(x[0], v)] : [x[0], x[1], x[2], x[0] + ' · KJV']; });
+    };
+    var handed = '';
+    var apply = function () {
+      var v = main(); if (!ready(v)) return;
+      if (EN.length) window.__idlist = listFor(v);
+      // the card on screen now
+      var sp = document.getElementById('bsplash'), cur = window.__idsplash;
+      if (sp && cur) { var L = window.__idlist, x = L && L.filter(function (y) { return y[0] === cur[0]; })[0]; if (x) { var iv = sp.querySelector('#idv'), ir = sp.querySelector('#idr'); if (iv) iv.textContent = '“' + x[2] + '”'; if (ir) ir.textContent = x[3] || (x[0] + ' · KJV'); window.__idsplash = x; } }
+      // the wallpaper verses on the phone
+      try { if (window.AndroidApp && AndroidApp.wallpaperState) { var st = JSON.parse(AndroidApp.wallpaperState() || '{}'); if (st.on && window.__wpResend) window.__wpResend(); } } catch (e) {}
+      // the morning verse for the next 30 days
+      try {
+        if (window.AndroidApp && AndroidApp.setDailyVerses && window.DVFOR && handed !== v) {
+          var out = [], d = new Date(), ds = function (x) { return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); };
+          for (var k = 0; k < 30; k++) { var x2 = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k), dv = window.DVFOR(ds(x2)); if (!dv) continue; var tm = v === 'KJV' ? dv.t : textMain(dv.ref, v); out.push({ d: ds(x2), r: dv.ref, t: tm || dv.t, l: tm && v !== 'KJV' ? refLabel(dv.ref, v) : dv.ref }); }
+          if (out.length) { AndroidApp.setDailyVerses(JSON.stringify(out)); handed = v; }
+        }
+      } catch (e) {}
+    };
+    window.__mainApply = apply;
+    var load = function () {
+      var v = main(); if (ready(v)) { apply(); return; }
+      try { if (typeof loadVer === 'function') loadVer(v).then(function () { apply(); try { render(); } catch (e) {} }); } catch (e) {}
+    };
+    // Bibles read online fill in as their chapters arrive
+    var tries = 0, iv2 = setInterval(function () { tries++; load(); if (tries > 12) clearInterval(iv2); }, 2500);
+    setTimeout(load, 200);
+    var actD = act;
+    act = function (a, d) { var r = actD.apply(this, arguments); if (a === 'setmain') { handed = ''; setTimeout(load, 50); } return r; };
+    // book names in the pop-ups that show a verse
+    new MutationObserver(function () { var v = main(); if (window.__swapBooks) window.__swapBooks(['#dvpop', '#bsplash #idr', '.vcov'], v); }).observe(document.body, { childList: true });
   })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics') view = v0;
