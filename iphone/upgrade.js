@@ -4318,6 +4318,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 55, n: '5.1', items: [['The Upshifts Shona Bible is now built into the app like the KJV: it opens straight away and reads without internet, with its own Shona section titles', 'read'], ['Change Bibles in one tap: the Bible\'s name sits under the chapter title. Tap it to choose another, or to compare side by side', 'read'], ['When you read in Shona, book names show in Shona too: Genesisi, Johani, Zvakazarurwa', 'read'], ['Audio no longer plays English while you read a Bible in another language', 'read']] },
       { v: 54, n: '5.0', items: [['Your Shona Bible is here: the Biblica Open Shona Contemporary Bible (BDRSC), ready in the Bibles list. Read it online, or save it on your phone to read without internet', 'read'], ['Find more Bibles online: over 1,500 free Bibles in hundreds of languages. Open Bibles, then Find more Bibles online', 'read'], ['NKJV, NIV, NASB, Amplified and other licensed versions can be read with your own free API.Bible key (Bibles, Find more Bibles online, Licensed)', 'read'], ['Choose your main Bible at the top of the Bibles list. It opens first and gives the daily verses', 'read'], ['Comparing on your phone now goes verse by verse, side by side. Tap + Add to bring in another Bible, or Whole chapters to read them one after another', 'read']] },
       { v: 53, n: '4.9', items: [['The app icon now shows the whole logo on a soft white rounded tile, the same shape as your other icons', 'home']] },
       { v: 52, n: '4.8', items: [['The copyright line at the foot of every page is gone, so pages are clean again', 'read'], ['A fuller, bigger app icon on your home screen', 'home']] },
@@ -6110,7 +6111,7 @@
       return '<h5>About &amp; copyright</h5><div class="cpabout">'
         + '<p><b>Upshifts Bible</b> \u00A9 ' + YEAR + ' UPSHIFTS. All rights reserved.</p>'
         + '<p>The app itself — its design, code, layout, section titles and arrangement, study tools, games and audio production — belongs to UPSHIFTS. You may read, study and share Scripture freely. You may not print, copy, sell or hand out this app or its contents without written permission from UPSHIFTS.</p>'
-        + '<p class="cpsmall">The Bible texts keep their own terms: the King James Version, Berean Standard Bible, World English Bible, ASV, YLT, Darby, Geneva, Bishops and Coverdale are public domain; the Literal Standard Version is CC BY-SA; the New Living Translation is © Tyndale House Foundation, shown from Tyndale’s own service. Speaker data: MACULA, © Clear Bible, Inc., CC BY 4.0. Section titles follow the Berean Standard Bible (public domain). Sound effects: CC0. Audio readings: LibriVox (public domain).</p></div>';
+        + '<p class="cpsmall">The Bible texts keep their own terms: the King James Version, Berean Standard Bible, World English Bible, ASV, YLT, Darby, Geneva, Bishops and Coverdale are public domain; the Literal Standard Version is CC BY-SA; the Upshifts Shona Bible is adapted by UPSHIFTS from the Open Shona Contemporary Bible \u00A9 2005, 2018 Biblica, Inc. (free at www.biblica.com and open.bible), shared under CC BY-SA 4.0; the New Living Translation is © Tyndale House Foundation, shown from Tyndale’s own service. Speaker data: MACULA, © Clear Bible, Inc., CC BY 4.0. Section titles follow the Berean Standard Bible (public domain). Sound effects: CC0. Audio readings: LibriVox (public domain).</p></div>';
     };
     if (typeof settingsHtml === 'function') { var _sh = settingsHtml; settingsHtml = function () { return _sh.apply(this, arguments) + window.COPYRIGHT_HTML(); }; }
   })();
@@ -6200,7 +6201,13 @@
 
     /* ---------- online Bibles ---------- */
     var OB = ls.g('obibles', null);
-    if (!OB) { OB = { BDRSC: { src: 'hao', tid: 'sna_bib', name: 'Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi', lang: 'Shona', books: 66 } }; ls.s('obibles', OB); }
+    if (!OB) { OB = {}; ls.s('obibles', OB); }
+    // 5.0 added the Shona Bible online as BDRSC; it is now built in as the Upshifts Shona Bible (SHONA)
+    if (!ls.g('ob_mig1', false)) {
+      if (OB.BDRSC && !OB.BDRSC.offline) { delete OB.BDRSC; ls.s('obibles', OB); }
+      try { if (LAY.indexOf('BDRSC') >= 0 && !OB.BDRSC) { LAY = LAY.map(function (x) { return x === 'BDRSC' ? 'SHONA' : x; }); if (typeof loadVer === 'function') loadVer('SHONA').then(rer); } if (S.main === 'BDRSC' && !OB.BDRSC) S.main = 'SHONA'; sv(); } catch (e) {}
+      ls.s('ob_mig1', true);
+    }
     var CACHE = {}, BUSY = {}, MISS = {}, NOTE = {}, warned = false, DEV = ls.g('fumsdev', null), SESS = Math.random().toString(36).slice(2);
     if (!DEV) { DEV = Math.random().toString(36).slice(2) + Date.now().toString(36); ls.s('fumsdev', DEV); }
     var keepIdx = ls.g('oc_idx', []);
@@ -6395,7 +6402,10 @@
 
     /* ---------- reading: notes under online chapters, and verse-by-verse comparing on phones ---------- */
     var shonaNote = 'Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™ · Kopakodzero © 2005, 2018 ne Biblica, Inc. · Biblica® Open Shona Contemporary Bible™ · CC BY-SA 4.0';
+    var SHONA_NOTE = 'Upshifts Shona Bible: adapted by UPSHIFTS from the Open Shona Contemporary Bible (Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi), \u00A9 2005, 2018 Biblica, Inc. The original work by Biblica, Inc. is available for free at www.biblica.com and open.bible. Changes: verses arranged to the app\u2019s book and verse layout, footnote marks removed, punctuation spacing tidied, and shown with section titles, red letters for Jesus and purple for God\u2019s words. Shared under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).';
+    var SHH = null; try { SHH = JSON.parse((document.getElementById('shona-heads') || {}).textContent || 'null'); } catch (e) {}
     var noteFor = function (id) {
+      if (id === 'SHONA') return SHONA_NOTE;
       var o = OB[id]; if (!o) return '';
       if (o.tid === 'sna_bib') return shonaNote;
       if (o.src === 'apib') return NOTE[id] || (o.name + ' · via API.Bible');
@@ -6444,12 +6454,168 @@
           if (rd) {
             // a book this translation does not have
             rd.querySelectorAll('.pane').forEach(function (p) { var v = verOf(p); if (v && OB[v] && MISS[v + '|' + cur.b + '|' + cur.c]) { var d = p.querySelector('.txt .dim'); if (d) d.textContent = MISS[v + '|' + cur.b + '|' + cur.c] === 2 ? 'This needs your API.Bible key (Bibles, Find more Bibles online, Licensed).' : 'This translation does not include ' + cur.b + ' ' + cur.c + '.'; } });
+            // the Shona Bible's own section titles (before verse-by-verse rows are built, so they move with their verses)
+            if (SHH && S.heads !== 0 && SHH[cur.b] && SHH[cur.b][cur.c]) {
+              var hh = SHH[cur.b][cur.c];
+              Object.keys(hh).forEach(function (vn) {
+                var el = rd.querySelector('.vs[data-vk="SHONA|' + cur.b + ' ' + cur.c + ':' + vn + '"]'); if (!el) return;
+                var pr = el.previousElementSibling; if (pr && pr.classList.contains('sechd')) return;
+                var t = document.createElement('div'); t.className = 'sechd'; t.textContent = hh[vn]; el.parentNode.insertBefore(t, el);
+              });
+            }
             verseRows();
-            var notes = LAY.filter(function (v) { return OB[v]; }).map(noteFor).filter(Boolean);
+            var notes = LAY.filter(function (v) { return OB[v] || v === 'SHONA'; }).map(noteFor).filter(Boolean);
             rd.querySelectorAll('.obnote').forEach(function (x) { x.remove(); });
             if (notes.length) { var p = document.createElement('p'); p.className = 'nltc obnote'; p.textContent = notes.join('   ·   '); var nav = rd.querySelector('.nav'); if (nav) rd.insertBefore(p, nav); else rd.appendChild(p); }
           }
         }
+      } catch (e) {}
+      return r;
+    };
+    setTimeout(rer, 0);
+  })();
+  /* 67. Reading in another language: book names in that language, no English audio for a Bible that has none,
+     and a clean way to change the Bible you are reading (tap its name at the top of the text). */
+  (function () {
+    if (typeof VL === 'undefined') return;
+    var BN = { SHONA: {"Genesis":"Genesisi","Exodus":"Ekisodho","Leviticus":"Revhitiko","Numbers":"Numeri","Deuteronomy":"Dhuteronomi","Joshua":"Joshua","Judges":"Vatongi","Ruth":"Rute","1 Samuel":"1 Samueri","2 Samuel":"2 Samueri","1 Kings":"1 Madzimambo","2 Kings":"2 Madzimambo","1 Chronicles":"1 Makoronike","2 Chronicles":"2 Makoronike","Ezra":"Ezira","Nehemiah":"Nehemia","Esther":"Esteri","Job":"Jobho","Psalms":"Mapisarema","Proverbs":"Zvirevo","Ecclesiastes":"Muparidzi","Song of Solomon":"Rwiyo Rukuru rwaSoromoni","Isaiah":"Isaya","Jeremiah":"Jeremia","Lamentations":"Kuungudza kwaJeremia","Ezekiel":"Ezekieri","Daniel":"Dhanieri","Hosea":"Hosea","Joel":"Joere","Amos":"Amosi","Obadiah":"Obhadhia","Jonah":"Jona","Micah":"Mika","Nahum":"Nahumi","Habakkuk":"Habhakuki","Zephaniah":"Zefania","Haggai":"Hagai","Zechariah":"Zekaria","Malachi":"Maraki","Matthew":"Mateo","Mark":"Mako","Luke":"Ruka","John":"Johani","Acts":"Mabasa aVapostori","Romans":"VaRoma","1 Corinthians":"1 VaKorinde","2 Corinthians":"2 VaKorinde","Galatians":"VaGaratia","Ephesians":"VaEfeso","Philippians":"VaFiripi","Colossians":"VaKorose","1 Thessalonians":"1 VaTesaronika","2 Thessalonians":"2 VaTesaronika","1 Timothy":"1 Timoti","2 Timothy":"2 Timoti","Titus":"Tito","Philemon":"Firimoni","Hebrews":"VaHebheru","James":"Jakobho","1 Peter":"1 Petro","2 Peter":"2 Petro","1 John":"1 Johani","2 John":"2 Johani","3 John":"3 Johani","Jude":"Judha","Revelation":"Zvakazarurwa"} };
+    var esc3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var ls = { g: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, s: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+    var say = function (t) { try { toast(t); } catch (e) {} };
+    var rer = function () { try { render(); } catch (e) {} };
+    var reading = function () { return (LAY && LAY[0]) || 'KJV'; };
+    var langOf = function (v) { return (typeof VLANG !== 'undefined' && VLANG[v]) || 'English'; };
+    // book names that online Bibles give for themselves
+    var OBN = ls.g('obooknames', {});
+    var names = function (v) {
+      if (BN[v]) return BN[v]; if (OBN[v]) return OBN[v];
+      var ob = ls.g('obibles', {}), o = ob[v];
+      if (o && o.src === 'hao' && !names.busy) {
+        names.busy = 1;
+        fetch('https://bible.helloao.org/api/' + o.tid + '/books.json').then(function (r) { return r.json(); }).then(function (d) {
+          var C = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' '), m = {};
+          var EN = Object.keys(BN.SHONA);
+          (d.books || []).forEach(function (b) { var i = C.indexOf(b.id); if (i >= 0) { var n = b.commonName || b.name; m[EN[i]] = n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n; } });
+          OBN[v] = m; ls.s('obooknames', OBN); names.busy = 0; rer(); try { if (typeof nv !== 'undefined' && nv) renderNav(); } catch (e) {}
+        }).catch(function () { names.busy = 0; });
+      }
+      return null;
+    };
+    window.bookName = function (b, v) { var m = langOf(v || reading()) !== 'English' && names(v || reading()); return (m && m[b]) || b; };
+    // swap English book names for the reading Bible's own, in the places that show them (not in the Bible text)
+    var swap = function (roots) {
+      var v = reading(); if (langOf(v) === 'English') return; var m = names(v); if (!m) return;
+      var keys = Object.keys(m).sort(function (a, b) { return b.length - a.length; });
+      var re = new RegExp('(^|[^A-Za-z])(' + keys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![A-Za-z])', 'g');
+      roots.forEach(function (sel) {
+        document.querySelectorAll(sel).forEach(function (root) {
+          var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, list = [];
+          while ((n = w.nextNode())) { if (n.parentElement && n.parentElement.closest('.txt, input, textarea, .sechd')) continue; list.push(n); }
+          list.forEach(function (t) { var s = t.nodeValue, r = s.replace(re, function (a, p, k) { return p + m[k]; }); if (r !== s) t.nodeValue = r; });
+        });
+      });
+      // short labels on the book grid
+      document.querySelectorAll('#nav .bk[data-nb]').forEach(function (b) { var nm = m[b.dataset.nb], x = b.querySelector('b'); if (nm && x) x.textContent = nm.replace(/^(\d) ?/, '$1').slice(0, nm.match(/^\d/) ? 5 : 4); });
+    };
+    var ROOTS = ['#refb', '#rd .ct', '#rd .chead', '.hv-card', '#nav .crumbs', '#nav .bk small', '#nav .nvb h5', '.cmphd'];
+    var rN = renderNav;
+    renderNav = function () { var r = rN.apply(this, arguments); try { swap(['#nav']); } catch (e) {} return r; };
+
+    /* ---------- no English recording for a Bible in another language ---------- */
+    var noAudio = function () { var v = reading(); return langOf(v) !== 'English'; };
+    var aWarned = 0;
+    var stopIfForeign = function () {
+      try { var A = window.__audio; if (noAudio() && A && A.AU && A.AU.el && !A.AU.el.paused) { A.AU.el.pause(); if (aWarned++ < 1) say('Audio paused: the recordings are in English.'); } } catch (e) {}
+    };
+
+    /* ---------- change the Bible you are reading ---------- */
+    var SW = null, mode = 'switch', slot = 0, qq = '';
+    var rowsHtml = function () {
+      var t = qq.trim().toLowerCase(), groups = {}, order = [];
+      VL.forEach(function (v) {
+        if (v === 'HEB' && mode === 'switch') return;
+        var nm = (VINFO[v] || [v])[0], lg = langOf(v);
+        if (t && (v + ' ' + nm + ' ' + lg).toLowerCase().indexOf(t) < 0) return;
+        if (!groups[lg]) { groups[lg] = []; order.push(lg); } groups[lg].push(v);
+      });
+      var LO = (typeof LANG_ORDER !== 'undefined' ? LANG_ORDER : ['English']);
+      order.sort(function (a, b) { var x = LO.indexOf(a), y = LO.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.localeCompare(b); });
+      var cur0 = LAY[slot], mainV0 = (typeof mainV === 'function' ? mainV() : S.main) || 'KJV';
+      return order.map(function (lg) {
+        return '<h6>' + esc3(lg) + '</h6>' + groups[lg].map(function (v) {
+          var on = mode === 'switch' ? v === cur0 : LAY.indexOf(v) >= 0, info = (VINFO[v] || ['', ''])[1] || '';
+          return '<button class="vsr' + (on ? ' on' : '') + '" data-vs="' + esc3(v) + '"><span class="vsa">' + esc3(v) + '</span><span class="vsn"><b>' + esc3((VINFO[v] || [v])[0]) + '</b>' + (v === mainV0 ? '<small>Main Bible</small>' : '') + '</span>' + (on ? '<span class="vsk" aria-label="Selected">✓</span>' : '') + '</button>';
+        }).join('');
+      }).join('') || '<p class="vse">No Bible matches. Try another word, or look online.</p>';
+    };
+    var draw = function () {
+      if (!SW) return;
+      SW.querySelector('.vsh b').textContent = mode === 'switch' ? (LAY.length > 1 ? 'Change this Bible' : 'Choose a Bible') : 'Compare with';
+      SW.querySelector('.vsl').innerHTML = rowsHtml();
+      SW.querySelector('.vsf').innerHTML = mode === 'switch'
+        ? '<button data-vf="cmp">Compare side by side</button><button data-vf="online">More Bibles online</button><button data-vf="lib">Manage</button>'
+        : '<button data-vf="done" class="pri">Done</button>';
+    };
+    var open = function (m, s) {
+      mode = m || 'switch'; slot = s || 0; qq = '';
+      if (!SW) {
+        SW = document.createElement('div'); SW.id = 'vswitch';
+        SW.innerHTML = '<div class="vsp" role="dialog" aria-label="Choose a Bible"><div class="vsh"><b></b><button class="vsx" data-vf="x" aria-label="Close">✕</button></div><input class="vsq" placeholder="Search Bibles" autocomplete="off"><div class="vsl"></div><div class="vsf"></div></div>';
+        document.body.appendChild(SW);
+        SW.addEventListener('input', function (e) { if (e.target.classList.contains('vsq')) { qq = e.target.value; draw(); } });
+        SW.addEventListener('click', function (e) {
+          if (e.target === SW) { close(); return; }
+          var b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.vs) {
+            var v = b.dataset.vs;
+            if (mode === 'switch') { LAY[slot] = v; LAY = LAY.filter(function (x, i) { return LAY.indexOf(x) === i; }); close(); }
+            else { var i = LAY.indexOf(v); if (i >= 0) { if (LAY.length > 1) LAY.splice(i, 1); } else LAY.push(v); draw(); }
+            try { if (typeof loadVer === 'function' && v !== 'KJV' && v !== 'HEB') loadVer(v).then(rer); } catch (x) {}
+            view = 'read'; try { sv(); } catch (x) {} rer(); return;
+          }
+          var f = b.dataset.vf;
+          if (f === 'x' || f === 'done') close();
+          else if (f === 'cmp') { mode = 'add'; qq = ''; SW.querySelector('.vsq').value = ''; draw(); }
+          else if (f === 'online') { close(); if (window.openOnlineBibles) window.openOnlineBibles(); }
+          else if (f === 'lib') { close(); act('picker'); }
+        });
+      }
+      SW.style.display = 'flex'; SW.querySelector('.vsq').value = ''; draw();
+    };
+    var close = function () { if (SW) SW.style.display = 'none'; };
+    window.openBibleSwitch = open;
+
+    var actC = act;
+    act = function (a, d) {
+      if (a === 'vswitch') { open('switch', d && d.slot ? +d.slot : 0); return; }
+      if (a === 'vadd') { open('add'); return; }
+      if (a === 'aplay' && noAudio()) { say('No audio for this Bible yet. The recordings are in English (KJV).'); return; }
+      return actC.apply(this, arguments);
+    };
+    var rC = render;
+    render = function () {
+      var r = rC.apply(this, arguments);
+      try {
+        if (view === 'read') {
+          // the name at the top of the text is the switch
+          document.querySelectorAll('#rd .pane .ph').forEach(function (ph, i) {
+            if (ph.querySelector('.vswb')) return; var b = ph.querySelector('b'), sp = ph.querySelector(':scope > span'); if (!b) return;
+            var v = b.textContent, btn = document.createElement('button'); btn.className = 'vswb'; btn.dataset.act = 'vswitch'; btn.dataset.slot = String(Math.max(0, LAY.indexOf(v)));
+            btn.innerHTML = '<span class="vsa">' + esc3(v) + '</span><span class="vsn">' + esc3((VINFO[v] || [v])[0]) + '</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            btn.title = 'Change Bible'; b.replaceWith(btn); if (sp) sp.remove();
+          });
+          // one Bible open: its name sits under the chapter title, and tapping it changes the Bible
+          var hd = document.querySelector('#rd .chead');
+          if (hd && LAY.length === 1 && !hd.querySelector('.vswb')) {
+            var v1 = LAY[0], bt = document.createElement('button'); bt.className = 'vswb vswh'; bt.dataset.act = 'vswitch'; bt.dataset.slot = '0'; bt.title = 'Change Bible';
+            bt.innerHTML = '<span class="vsa">' + esc3(v1) + '</span><span class="vsn">' + esc3((VINFO[v1] || [v1])[0]) + '</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            var h1 = hd.querySelector('h1'); if (h1 && h1.nextSibling) hd.insertBefore(bt, h1.nextSibling); else hd.appendChild(bt);
+          }
+          // in the comparing bar, tap a name to change that Bible, + Add opens the same list
+          document.querySelectorAll('.cmphd .cmpc').forEach(function (c) { var b = c.querySelector('b'); if (!b || b.dataset.sw) return; b.dataset.sw = 1; b.setAttribute('role', 'button'); b.addEventListener('click', function () { open('switch', Math.max(0, LAY.indexOf(b.textContent))); }); });
+          document.querySelectorAll('.cmphd .cmpa[data-act="picker"]').forEach(function (x) { x.dataset.act = 'vadd'; });
+        }
+        swap(ROOTS); stopIfForeign();
       } catch (e) {}
       return r;
     };
