@@ -1,6 +1,6 @@
 {
- "build": 103,
- "version": "1.4.103",
+ "build": 104,
+ "version": "1.4.104",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• Good morning summary now includes Price to charge today: a safe buy price in MZN/g with the chance price falls below it\n• Good morning summary on the first open each day: what price did since yesterday, what we expect, today's news and a buy more / buy normal / buy less outlook\n• The highest price between 7 and 8 AM your time is now logged every day, even days the app was not opened\n• Backup is required on the first open each day and again from 7 PM; other users have a 💾 button to back up any time\n• Today's pattern: trade check, boxes and a picture you can save"
+ "notes": "• Reminder on the owner's phone at 7:20 and 7:40 (Monday to Saturday) if today's price is not set yet\n• Good morning summary now includes Price to charge today: a safe buy price in MZN/g with the chance price falls below it\n• Good morning summary on the first open each day: what price did since yesterday, what we expect, today's news and a buy more / buy normal / buy less outlook\n• The highest price between 7 and 8 AM your time is now logged every day, even days the app was not opened\n• Backup is required on the first open each day and again from 7 PM; other users have a 💾 button to back up any time\n• Today's pattern: trade check, boxes and a picture you can save"
 }
