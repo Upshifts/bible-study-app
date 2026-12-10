@@ -1,6 +1,6 @@
 {
- "build": 99,
- "version": "1.4.99",
+ "build": 101,
+ "version": "1.4.101",
  "apk": "https://upshifts.github.io/bible-study-app/moza/MozaBuying.apk",
- "notes": "• Today's pattern now follows the base model on 5 minute candles: failure swing, stop hunt, CSD, MSS and zoom entry with stop loss and targets\n• Trade check shows where you would have entered and whether it made a profit or a loss\n• Save the pattern as a picture with the UPSHIFTS design\n• Boxes button measures moves in accumulation boxes\n• Backup is now required on the first open each day and again from 7 PM\n• Saved picture follows your light or dark theme; Boxes shows coloured boxes above and below plus the day's high and low"
+ "notes": "• Good morning summary on the first open each day: what price did since yesterday, what we expect, today's news and a buy more / buy normal / buy less outlook\n• The highest price between 7 and 8 AM New York is now logged every day, even days the app was not opened\n• Backup is required on the first open each day and again from 7 PM; other users have a 💾 button to back up any time\n• Today's pattern: trade check, boxes and a picture you can save"
 }
