@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Upshifts server setup</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#231C3D;background:linear-gradient(160deg,#F4F0FF,#FFFFFF 50%,#E6F8F6)}
+  main{max-width:460px;margin:0 auto;padding:28px 20px 60px}
+  h1{font:700 25px/1.25 Georgia,serif;margin:0 0 6px}
+  p{color:#5E5778;margin:0 0 18px}
+  .step{background:#fff;border-radius:20px;padding:18px;margin:0 0 14px;box-shadow:0 10px 30px -18px rgba(91,63,200,.45)}
+  .step b{display:block;font-size:15px;color:#8B6FE8;margin-bottom:4px}
+  button,a.btn{display:block;width:100%;text-align:center;padding:16px;border-radius:999px;border:0;font:700 17px system-ui,sans-serif;text-decoration:none;cursor:pointer;margin-top:10px}
+  .pri{background:linear-gradient(135deg,#8B6FE8,#7A5BE0);color:#fff}
+  .tq{background:#1FBFB4;color:#fff}
+  #st{font-size:14px;margin-top:10px;min-height:1.4em;color:#0E8C84}
+  textarea{width:100%;height:110px;margin-top:10px;font:12px ui-monospace,monospace;border-radius:12px;border:1px solid #E6E1F5;padding:8px;display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up the Upshifts server</h1>
+  <p>Two taps on this phone. This turns on MANNA and Upshifts Together.</p>
+  <div class="step"><b>Step 1</b>Copy the setup.
+    <button class="pri" id="copy" disabled>Loading…</button>
+    <div id="st"></div>
+    <textarea id="ta" readonly></textarea>
+  </div>
+  <div class="step"><b>Step 2</b>Open your Supabase SQL Editor, tap inside the empty editor, choose <strong>Paste</strong>, then tap <strong>Run</strong>.
+    <a class="btn tq" href="https://supabase.com/dashboard/project/eoljxzgdirhacqgycojs/sql/new" target="_blank" rel="noopener">Open SQL Editor</a>
+  </div>
+  <p>When it says “Success. No rows returned”, you're done. It is safe to run again.</p>
+</main>
+<script>
+  var sql = '', b = document.getElementById('copy'), st = document.getElementById('st'), ta = document.getElementById('ta');
+  fetch('upshifts-setup.sql?v=' + Date.now()).then(function (r) { return r.text(); }).then(function (t) { sql = t; ta.value = t; b.disabled = false; b.textContent = 'Copy setup'; })
+    .catch(function () { b.textContent = 'Could not load. Refresh the page.'; });
+  b.onclick = function () {
+    var done = function () { st.textContent = '✓ Copied (' + Math.round(sql.length / 1000) + ' KB). Now do step 2.'; b.textContent = 'Copied'; };
+    var manual = function () { ta.style.display = 'block'; ta.focus(); ta.select(); try { if (document.execCommand('copy')) return done(); } catch (e) {} st.textContent = 'Press and hold in the box, Select all, then Copy.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(sql).then(done, manual); else manual();
+  };
+</script>
+</body>
+</html>
