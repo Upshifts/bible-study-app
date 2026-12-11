@@ -1770,3 +1770,12 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .upinvite{text-align:center}.upinvite h2{font:700 19px var(--ff,inherit);margin:0 0 6px;color:var(--ink)}.upinvite .upb{margin-top:12px}
 #side .prof .av.upimg{background:center/cover no-repeat}
 .tgav.tgimg{background:center/cover no-repeat;color:transparent}
+.uppw{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding-right:6px}
+.uppw input{border:0!important;background:none!important}
+.upforgot{align-self:center}
+.upmsg.ok{color:#0E8C84}
+.upwait{text-align:center}.upwait h2,.uph2{font:700 20px var(--ff,inherit);margin:4px 0 0;color:var(--ink)}
+.upwait form{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.upcodeform{border-top:1px solid var(--line);padding-top:14px;text-align:left}
+.upmail{width:64px;height:64px;margin:0 auto;border-radius:20px;background:linear-gradient(135deg,var(--mn-pl),var(--mn-tl));position:relative}
+.upmail:after{content:'';position:absolute;left:14px;right:14px;top:20px;bottom:20px;border:2.5px solid var(--mn-p);border-radius:4px;background:linear-gradient(to bottom right,transparent 48%,var(--mn-p) 49%,var(--mn-p) 51%,transparent 52%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 48%,var(--mn-p) 49%,var(--mn-p) 51%,transparent 52%) right/50% 100% no-repeat}

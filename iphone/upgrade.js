@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 64, n: '5.6.1', items: [['Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page', 'upacct']] },
       { v: 62, n: '5.6', items: [['Upshifts accounts: sign up with your email and a username, verify with a code, and add your photo. Reading the Bible stays free for everyone', 'upacct'], ['Reading groups now show each member\u2019s photo and username', 'together']] },
       { v: 61, n: '5.5.1', items: [['MANNA and Upshifts Together are now live: sign in from My Journey or Upshifts Together with your email', 'together']] },
       { v: 60, n: '5.5', items: [['Upshifts Together: read a plan with family and friends. Create a group around any reading plan, invite people with a link or WhatsApp, and see who has read today, live', 'together'], ['MANNA is now switched on: sign in from My Journey to start earning', 'journey']] },
@@ -6732,7 +6733,7 @@
 
     /* ---------- the server ---------- */
     var hdr = function (auth) { var h = { 'Content-Type': 'application/json', apikey: CFG.key }; if (auth && SES) h.Authorization = 'Bearer ' + SES.access_token; return h; };
-    var keep = function (j) { SES = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), user: { id: j.user && j.user.id, email: j.user && j.user.email } }; ls.s('manna_sess', SES); };
+    var keep = function (j) { SES = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), user: { id: j.user && j.user.id, email: j.user && j.user.email, meta: (j.user && j.user.user_metadata) || {} } }; ls.s('manna_sess', SES); };
     var refreshing = null;
     var fresh = function () {
       if (!SES) return Promise.reject('signed-out');
@@ -6986,8 +6987,18 @@
       return fetch(CFG.url + '/auth/v1/verify', { method: 'POST', headers: hdr(false), body: JSON.stringify({ type: 'email', email: email, token: code }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.access_token) throw 'code'; keep(j); return j; }); });
     };
+    var AUTHPAGE = 'https://upshifts.github.io/bible-study-app/auth.html';
+    var authErr = function (r, j) { var m = ((j && (j.error_code || j.code || '')) + ' ' + ((j && (j.msg || j.message || j.error_description || j.error)) || '')).toLowerCase();
+      return r.status === 429 || /rate|seconds|over_email/.test(m) ? 'wait' : /not.?confirmed/.test(m) ? 'unconfirmed' : /invalid.?(login|credentials|grant)/.test(m) ? 'badpw' : /weak|password should/.test(m) ? 'weak' : /already|registered|exists/.test(m) ? 'exists' : /email.*invalid|invalid.*email/.test(m) ? 'bademail' : 'net'; };
+    var post = function (path, body) { return fetch(CFG.url + path, { method: 'POST', headers: hdr(false), body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw authErr(r, j); return j; }); }, function () { throw 'net'; }); };
+    // email + password accounts; the confirmation email is a link (or a code, if the email template shows one)
+    var signUp = function (email, password, data) { return post('/auth/v1/signup?redirect_to=' + encodeURIComponent(AUTHPAGE), { email: email, password: password, data: data || {} }).then(function (j) { if (j.access_token) keep(j); return j; }); };
+    var signInPw = function (email, password) { return post('/auth/v1/token?grant_type=password', { email: email, password: password }).then(function (j) { keep(j); return j; }); };
+    var resend = function (email) { return post('/auth/v1/resend?redirect_to=' + encodeURIComponent(AUTHPAGE), { type: 'signup', email: email }); };
+    var recover = function (email) { return post('/auth/v1/recover?redirect_to=' + encodeURIComponent(AUTHPAGE), { email: email }); };
+    var verifyType = function (email, code, type) { return post('/auth/v1/verify', { type: type, email: email, token: code }).then(function (j) { if (!j.access_token) throw 'code'; keep(j); return j; }); };
     var signOut = function () { var s = SES; signOutLocal(); if (s) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + s.access_token } }).catch(function () {}); };
-    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, setState: setState,
+    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, signUp: signUp, signInPw: signInPw, resend: resend, recover: recover, verifyType: verifyType, setState: setState,
       signInHtml: function () { var s = SES; SES = null; var h = journeyHtml(); SES = s; var m = /<section class="mncard mnwel">[\s\S]*?<\/section>/.exec(h); return m ? m[0] : ''; } };
     applyUnlocks(); hello();
     if (ON && SES) setTimeout(function () { rpc('manna_state').then(function (j) { setState(j); rer(); }).catch(function () {}); }, 1500);
@@ -7324,19 +7335,26 @@
     var opt = function (list, v, ph) { return '<option value="">' + (ph || 'Choose…') + '</option>' + list.map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + e3(o) + '</option>'; }).join(''); };
     var head = function (t) { return '<header class="uphead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>' + t + '</h1></div></header>'; };
     var avatar = function (p, cls) { var u = (A.photoUrl || (p && p.photo_url)); return u ? '<span class="' + cls + '" style="background-image:url(\'' + e3(u) + '\')"></span>' : '<span class="' + cls + ' upini">' + e3(((p && p.display_name) || A.username || '?').charAt(0).toUpperCase()) + '</span>'; };
+    var pwField = function (name, ph, ac) { return '<span class="uppw"><input name="' + name + '" type="' + (A.showPw ? 'text' : 'password') + '" autocomplete="' + ac + '" placeholder="' + ph + '"><button type="button" class="uplink" data-act="uppwshow">' + (A.showPw ? 'Hide' : 'Show') + '</button></span>'; };
     var signHtml = function () {
       var up = A.tab === 'up', h = '';
       if (A.gate) h += '<p class="upgate">' + e3(A.gate) + '</p>';
+      if (A.step === 'confirm') return h + '<section class="upform upwait"><div class="upmail" aria-hidden="true"></div><h2>Confirm your email</h2><p class="updim">We sent an email to <b>' + e3(A.email) + '</b>. Open it and tap <b>Confirm</b>, then come back here. It can take a minute; check spam too.</p>' +
+        '<form data-upform="confirm"><button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Checking…' : 'I have confirmed my email') + '</button></form>' +
+        '<form data-upform="code" class="upcodeform"><label>Or type the code from the email<input id="upcode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label><button class="upb" type="submit">Verify code</button></form>' +
+        (A.msg ? '<p class="upmsg" role="alert">' + e3(A.msg) + '</p>' : '') +
+        '<div class="uprow"><button type="button" class="uplink" data-act="upresend">Send the email again</button><button type="button" class="uplink" data-act="upback">Change email</button></div></section>';
+      if (A.step === 'forgot') return h + '<form class="upform" data-upform="forgot"><h2 class="uph2">Reset your password</h2><p class="updim">Enter your email. We will send a link to choose a new password.</p>' +
+        '<label>Email<input name="email" type="email" autocomplete="email" required value="' + e3(A.email) + '"></label>' + (A.msg ? '<p class="upmsg' + (A.msgOk ? ' ok' : '') + '" role="alert">' + e3(A.msg) + '</p>' : '') +
+        '<button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Sending…' : 'Send reset link') + '</button><button type="button" class="upb" data-act="upback">Back to sign in</button></form>';
       h += '<nav class="uptabs" role="tablist"><button role="tab" aria-selected="' + up + '" data-act="uptab" data-t="up">Create account</button><button role="tab" aria-selected="' + !up + '" data-act="uptab" data-t="in">Sign in</button></nav>';
-      if (A.step === 'code') return h + '<form class="upform" data-upform="code"><p class="updim">We sent a 6-digit code to <b>' + e3(A.email) + '</b>. It can take a minute; check spam too.</p>' +
-        '<label>Code<input id="upcode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required placeholder="123456"></label>' + (A.msg ? '<p class="upmsg" role="alert">' + e3(A.msg) + '</p>' : '') +
-        '<button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Checking…' : 'Verify') + '</button><div class="uprow"><button type="button" class="uplink" data-act="upresend">Send a new code</button><button type="button" class="uplink" data-act="upback">Change email</button></div></form>';
       return h + '<form class="upform" data-upform="' + (up ? 'up' : 'in') + '">' +
         '<label>Email<input name="email" type="email" autocomplete="email" required value="' + e3(A.email) + '" placeholder="you@example.com"></label>' +
         (up ? '<label>Username<span class="upat"><i>@</i><input name="username" autocomplete="username" autocapitalize="none" maxlength="20" required value="' + e3(A.username) + '" placeholder="grace.m"></span><small id="upu" class="' + (A.uOk === false ? 'bad' : A.uOk ? 'good' : '') + '">' + e3(A.uMsg || '3–20 letters, numbers, dots or underscores') + '</small></label>' : '') +
-        (A.msg ? '<p class="upmsg" role="alert">' + e3(A.msg) + '</p>' : '') +
-        '<button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Sending…' : up ? 'Send verification code' : 'Send sign-in code') + '</button>' +
-        '<p class="updim upsmall">' + (up ? 'We will email you a code to verify the address. There is no password to remember.' : 'We will email you a code to sign in.') + '</p></form>';
+        '<label>Password' + pwField('password', up ? 'At least 8 characters' : 'Your password', up ? 'new-password' : 'current-password') + '</label>' +
+        (A.msg ? '<p class="upmsg' + (A.msgOk ? ' ok' : '') + '" role="alert">' + e3(A.msg) + '</p>' : '') +
+        '<button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? (up ? 'Creating…' : 'Signing in…') : up ? 'Create account' : 'Sign in') + '</button>' +
+        (up ? '<p class="updim upsmall">We will email you a link to confirm the address.</p>' : '<button type="button" class="uplink upforgot" data-act="upforgot">Forgot your password?</button>') + '</form>';
     };
     var profileForm = function () {
       var p = A.prof || {}, f = A.form || (A.form = { username: p.username || A.username || '', display: p.display_name || (P && P.name && P.name !== 'Friend' ? P.name : ''), bio: p.bio || '', age: p.age_group || '', country: p.country || '', lang: p.lang || 'English', church: p.church || '', role: p.role || '' });
@@ -7401,33 +7419,59 @@
       if (t.name === 'email') A.email = t.value;
     }, true);
 
-    var friendly = function (x) { return x === 'wait' ? 'Too many codes were asked for. Wait a minute, then try again.' : x === 'nouser' ? 'There is no account with that email yet. Tap Create account.' : x === 'code' ? 'That code did not work. Check it, or send a new one.' : x === 'send' ? 'The code could not be sent. Check the email address.' : 'No connection. Try again when you are online.'; };
+    var friendly = function (x) { return ({ wait: 'Too many emails were asked for. Wait a few minutes, then try again.', badpw: 'The email or password is not right. Try again, or tap Forgot your password.', unconfirmed: 'Your email is not confirmed yet. Open the email we sent and tap Confirm.', weak: 'Choose a stronger password: at least 8 characters.', exists: 'This email already has an account. Tap Sign in.', bademail: 'Check the email address.', code: 'That code did not work. Check it, or tap the link in the email.', taken: 'That username is taken. Try another.' })[x] || 'No connection. Try again when you are online.'; };
     var afterSignIn = function () {
+      stopPoll();
       return loadProf().then(function (p) {
-        A.busy = false; A.step = 'form'; A.msg = '';
+        A.busy = false; A.step = 'form'; A.msg = ''; A.pw = '';
+        var meta = (M.session() && M.session().user && M.session().user.meta) || {};
+        if (!p && meta.username && !A.username) A.username = meta.username;
         if (p) { say('Welcome back, ' + p.display_name); M.hello(); goBack(); } else rer();
       });
     };
     var goBack = function () { var to = A.after; A.after = null; A.gate = ''; if (to && to !== 'upacct') { try { act(to); return; } catch (e) {} } rer(); };
+    // while the confirmation email is open in another app, try signing in now and then
+    var poll = null, stopPoll = function () { clearInterval(poll); poll = null; };
+    var startPoll = function () { stopPoll(); var n = 0; poll = setInterval(function () { if (++n > 120 || A.step !== 'confirm' || !A.pw) return stopPoll(); if (document.visibilityState !== 'visible' || A.busy) return; M.signInPw(A.email, A.pw).then(afterSignIn).catch(function () {}); }, 6000); };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && A.step === 'confirm' && A.pw && !A.busy) M.signInPw(A.email, A.pw).then(afterSignIn).catch(function () {}); });
     document.addEventListener('submit', function (e) {
-      var f = e.target.closest && e.target.closest('[data-upform]'); if (!f) return; e.preventDefault(); if (A.busy) return; A.msg = '';
-      var kind = f.dataset.upform;
+      var f = e.target.closest && e.target.closest('[data-upform]'); if (!f) return; e.preventDefault(); if (A.busy) return; A.msg = ''; A.msgOk = false;
+      var kind = f.dataset.upform, val = function (n) { var el = f.querySelector('[name=' + n + ']'); return el ? el.value : ''; };
       if (kind === 'up' || kind === 'in') {
-        A.email = (f.querySelector('[name=email]').value || '').trim().toLowerCase();
+        A.email = val('email').trim().toLowerCase(); var pw = val('password');
         if (!EMX.test(A.email)) { A.msg = 'Check the email address.'; rer(); return; }
-        var un = kind === 'up' ? (f.querySelector('[name=username]').value || '').trim().toLowerCase() : '';
-        if (kind === 'up' && !URX.test(un)) { A.msg = 'Choose a username of 3–20 letters, numbers, dots or underscores.'; rer(); return; }
+        if (pw.length < 8) { A.msg = kind === 'up' ? 'Choose a password of at least 8 characters.' : 'Enter your password.'; rer(); return; }
+        if (kind === 'in') {
+          A.busy = true; rer();
+          M.signInPw(A.email, pw).then(afterSignIn).catch(function (x) { A.busy = false; if (x === 'unconfirmed') { A.pw = pw; A.step = 'confirm'; startPoll(); } A.msg = friendly(x); rer(); });
+          return;
+        }
+        var un = val('username').trim().toLowerCase();
+        if (!URX.test(un)) { A.msg = 'Choose a username of 3–20 letters, numbers, dots or underscores.'; rer(); return; }
         A.busy = true; rer();
-        (kind === 'up' ? M.anon('username_available', { p_username: un }) : Promise.resolve(true)).then(function (free) {
+        M.anon('username_available', { p_username: un }).then(function (free) {
           if (!free) throw 'taken';
-          A.username = un || A.username; return M.sendCode(A.email, kind === 'up', kind === 'up' ? { username: un } : null);
-        }).then(function () { A.busy = false; A.step = 'code'; rer(); setTimeout(function () { var c = document.getElementById('upcode'); if (c) c.focus(); }, 60); })
-          .catch(function (x) { A.busy = false; A.msg = x === 'taken' ? '@' + un + ' is taken. Try another username.' : friendly(x); rer(); });
-      } else if (kind === 'code') {
-        var code = (f.querySelector('[name=code]').value || '').replace(/\D/g, '');
-        if (code.length < 6) { A.msg = 'Enter the 6-digit code from the email.'; rer(); return; }
+          A.username = un; return M.signUp(A.email, pw, { username: un });
+        }).then(function (j) {
+          A.busy = false; A.pw = pw;
+          if (M.session()) return afterSignIn();                                   // email confirmation is switched off
+          if (j && j.user && Array.isArray(j.user.identities) && !j.user.identities.length) { A.tab = 'in'; A.msg = friendly('exists'); rer(); return; }
+          A.step = 'confirm'; rer(); startPoll();
+        }).catch(function (x) { A.busy = false; A.msg = x === 'taken' ? '@' + un + ' is taken. Try another username.' : friendly(x); rer(); });
+      } else if (kind === 'confirm') {
+        if (!A.pw) { A.step = 'form'; A.tab = 'in'; A.msg = 'Sign in with your email and password.'; rer(); return; }
         A.busy = true; rer();
-        M.verify(A.email, code).then(afterSignIn).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); });
+        M.signInPw(A.email, A.pw).then(afterSignIn).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); });
+      } else if (kind === 'code') {
+        var code = val('code').replace(/\D/g, '');
+        if (code.length < 6) { A.msg = 'Type the 6-digit code from the email, or tap the link in it.'; rer(); return; }
+        A.busy = true; rer();
+        M.verifyType(A.email, code, 'signup').catch(function () { return M.verifyType(A.email, code, 'email'); }).then(afterSignIn).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); });
+      } else if (kind === 'forgot') {
+        A.email = val('email').trim().toLowerCase(); if (!EMX.test(A.email)) { A.msg = 'Check the email address.'; rer(); return; }
+        A.busy = true; rer();
+        M.recover(A.email).then(function () { A.busy = false; A.msgOk = true; A.msg = 'If ' + A.email + ' has an account, a reset link is on its way. Open it, choose a new password, then sign in here.'; rer(); })
+          .catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); });
       } else if (kind === 'prof') {
         keepForm(); var F = A.form, un2 = (F.username || '').trim().toLowerCase();
         if (!URX.test(un2)) { A.msg = 'Choose a username of 3–20 letters, numbers, dots or underscores.'; rer(); return; }
@@ -7451,9 +7495,11 @@
       d = d || {};
       switch (a) {
         case 'upacct': open(); return;
-        case 'uptab': A.tab = d.t; A.step = 'form'; A.msg = ''; rer(); return;
-        case 'upback': A.step = 'form'; A.msg = ''; rer(); return;
-        case 'upresend': A.busy = true; rer(); M.sendCode(A.email, A.tab === 'up', A.tab === 'up' ? { username: A.username } : null).then(function () { A.busy = false; A.msg = ''; say('A new code is on its way'); rer(); }).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); }); return;
+        case 'uptab': A.tab = d.t; A.step = 'form'; A.msg = ''; stopPoll(); rer(); return;
+        case 'upback': A.step = 'form'; A.msg = ''; stopPoll(); if (A.tab !== 'up') A.tab = 'in'; rer(); return;
+        case 'upforgot': A.step = 'forgot'; A.msg = ''; rer(); return;
+        case 'uppwshow': { var v = document.querySelector('.uppw input'); A.showPw = !A.showPw; if (v) { v.type = A.showPw ? 'text' : 'password'; var bt = document.querySelector('[data-act="uppwshow"]'); if (bt) bt.textContent = A.showPw ? 'Hide' : 'Show'; } return; }
+        case 'upresend': A.busy = true; rer(); M.resend(A.email).then(function () { A.busy = false; A.msg = ''; say('The email is on its way again'); rer(); }).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); }); return;
         case 'upedit': A.edit = true; A.form = null; A.uMsg = ''; A.uOk = null; rer(); return;
         case 'upeditx': A.edit = false; A.form = null; A.photo = null; A.photoUrl = ''; A.msg = ''; rer(); return;
         case 'upout': M.signOut(); setProf(null); A.step = 'form'; A.tab = 'in'; A.form = null; A.edit = false; say('You are signed out. Reading stays open.'); rer(); return;
@@ -7469,11 +7515,12 @@
       return aU.apply(this, arguments);
     };
     // MANNA and Together send people here instead of their own sign-in
-    M.signInHtml = function () { return '<section class="upcard upinvite"><h2>Your Upshifts account</h2><p class="updim">Sign up with your email and a username, verify it with a code, and add a photo. Reading stays free for everyone.</p><button class="upb pri" data-act="upacct">Create account or sign in</button></section>'; };
+    M.signInHtml = function () { return '<section class="upcard upinvite"><h2>Your Upshifts account</h2><p class="updim">Sign up with your email, a username and a password, confirm your email, and add a photo. Reading stays free for everyone.</p><button class="upb pri" data-act="upacct">Create account or sign in</button></section>'; };
 
     var rU = render;
     render = function () {
       if (SB() && GATED.indexOf(view) >= 0 && !ready() && ACC.state !== 'checking') { A.after = view; view = 'upacct'; }
+      if (view !== 'read' && view !== 'analyze') { var wp = document.getElementById('wpop'); if (wp && wp.style.display !== 'none') wp.style.display = 'none'; }
       var r = rU.apply(this, arguments);
       if (view === 'upacct') {
         var mn = document.getElementById('main'); if (mn) mn.innerHTML = pageHtml();
