@@ -1,10 +1,10 @@
 {
- "web": 64,
- "bundle": "web-64.zip",
+ "web": 65,
+ "bundle": "web-65.zip",
  "bundleMB": 24,
- "apk": 64,
+ "apk": 65,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.6.1",
+ "apkName": "5.7",
  "apkMB": 103,
- "notes": "• Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page"
+ "notes": "• Check for updates: find it in the menu and on your account page. It shows your version and gets the newest one when there is one"
 }
