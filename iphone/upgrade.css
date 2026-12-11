@@ -1779,3 +1779,7 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .upcodeform{border-top:1px solid var(--line);padding-top:14px;text-align:left}
 .upmail{width:64px;height:64px;margin:0 auto;border-radius:20px;background:linear-gradient(135deg,var(--mn-pl),var(--mn-tl));position:relative}
 .upmail:after{content:'';position:absolute;left:14px;right:14px;top:20px;bottom:20px;border:2.5px solid var(--mn-p);border-radius:4px;background:linear-gradient(to bottom right,transparent 48%,var(--mn-p) 49%,var(--mn-p) 51%,transparent 52%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 48%,var(--mn-p) 49%,var(--mn-p) 51%,transparent 52%) right/50% 100% no-repeat}
+.chkupd .lb small{display:block;font-size:11px;opacity:.7;font-weight:400}
+.upupd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--pane);color:var(--mute);font-size:13px}
+.upupd .upb{padding:9px 14px;font-size:13.5px}
+.accbar{flex-wrap:wrap}.accbar>span{flex:1 1 160px;min-width:0}

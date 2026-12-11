@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 65, n: '5.7', items: [['Check for updates: find it in the menu and on your account page. It shows your version and gets the newest one when there is one', 'upacct']] },
       { v: 64, n: '5.6.1', items: [['Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page', 'upacct']] },
       { v: 62, n: '5.6', items: [['Upshifts accounts: sign up with your email and a username, verify with a code, and add your photo. Reading the Bible stays free for everyone', 'upacct'], ['Reading groups now show each member\u2019s photo and username', 'together']] },
       { v: 61, n: '5.5.1', items: [['MANNA and Upshifts Together are now live: sign in from My Journey or Upshifts Together with your email', 'together']] },
@@ -7552,9 +7553,55 @@
       accBar = function () {
         if (!SB()) return bar0();
         if (ACC.hide || ready() || view === 'upacct' || view === 'read') return '';
-        return '<div id="accbar" class="accbar" role="status">' + ic('user', 16) + '<span>' + (M.session() ? 'Finish your profile to save notes, highlights and plans, and to use MANNA and reading groups.' : 'Reading is free. Create an account to save notes, highlights and plans, and to use MANNA and reading groups.') + '</span><button class="pri" data-act="upacct">' + (M.session() ? 'Finish profile' : 'Create account') + '</button><button class="ib" data-act="accbarx" aria-label="Close">' + ic('cl', 14) + '</button></div>';
+        return '<div id="accbar" class="accbar" role="status">' + ic('user', 16) + '<span>' + (M.session() ? 'Finish your profile to save your notes and use MANNA and groups.' : 'Reading is free. Create an account to save notes and use MANNA and groups.') + '</span><button class="pri" data-act="upacct">' + (M.session() ? 'Finish profile' : 'Create account') + '</button><button class="ib" data-act="accbarx" aria-label="Close">' + ic('cl', 14) + '</button></div>';
       };
     }
+  })();
+  /* 72. Check for updates: a button in the side menu and on the account page. On Android it asks the app, which
+     downloads the new content (or the new installer) after saying what is new; on iPhone and the website it fetches
+     the newest pages and reloads. The automatic check at start-up stays as it was. */
+  (function () {
+    var SITE = 'https://upshifts.github.io/bible-study-app/';
+    var say = function (t) { try { toast(t); } catch (e) {} };
+    var mine = function () { var w = window.WHATSNEW && window.WHATSNEW[0]; return w ? { v: w.v, n: w.n } : { v: 0, n: '' }; };
+    var android = function () { try { return window.AndroidApp && typeof AndroidApp.checkUpdates === 'function'; } catch (e) { return false; } };
+    var label = function () {
+      var m = mine(); try { if (window.AndroidApp && AndroidApp.appVersion) { var a = JSON.parse(AndroidApp.appVersion()); if (a.name) return 'Version ' + m.n + ' (app ' + a.name + ')'; } } catch (e) {}
+      return m.n ? 'Version ' + m.n : '';
+    };
+    var busy = false;
+    var check = function () {
+      if (busy) return; busy = true; setTimeout(function () { busy = false; }, 4000);
+      if (android()) { say('Checking for updates…'); try { AndroidApp.checkUpdates(); } catch (e) { say('Could not check right now.'); } return; }
+      say('Checking for updates…');
+      fetch(SITE + 'update.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (u) {
+        var m = mine();
+        if (!(u.web > m.v)) { say('You have the latest version' + (m.n ? ' (' + m.n + ')' : '')); return; }
+        say('Downloading version ' + (u.apkName || u.web) + '…');
+        // refresh the cached page first so the reload really gets the new one
+        return fetch(location.pathname + '?t=' + Date.now(), { cache: 'reload' }).catch(function () {}).then(function () { return fetch(location.href, { cache: 'reload' }).catch(function () {}); })
+          .then(function () { location.reload(); });
+      }).catch(function () { say('Couldn’t reach the update site. Check your connection and try again.'); });
+    };
+    window.__checkUpdates = check;
+    var aK = act;
+    act = function (a) { if (a === 'chkupd') { check(); return; } return aK.apply(this, arguments); };
+    var rK = render;
+    render = function () {
+      var r = rK.apply(this, arguments);
+      try {
+        var navs = document.querySelectorAll('#side nav'), sd = navs.length ? navs[navs.length - 1] : document.getElementById('side');
+        if (sd && !document.querySelector('#side [data-act="chkupd"]')) {
+          var b = document.createElement('button'); b.dataset.act = 'chkupd'; b.title = 'Check for updates'; b.className = 'chkupd';
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="lb">Check for updates<small>' + label() + '</small></span>';
+          sd.appendChild(b);
+        }
+        if (view === 'upacct') {
+          var pg = document.querySelector('.uppage'); if (pg && !pg.querySelector('.upupd')) { var d = document.createElement('div'); d.className = 'upupd'; d.innerHTML = '<span>' + label() + '</span><button class="upb" data-act="chkupd">Check for updates</button>'; pg.appendChild(d); }
+        }
+      } catch (e) {}
+      return r;
+    };
   })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct') view = v0;
