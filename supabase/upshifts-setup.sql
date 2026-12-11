@@ -1,0 +1,1840 @@
+-- ============================================================================
+-- MANNA: Bible engagement and rewards for Upshifts Bible  (Supabase / Postgres)
+-- Run this whole file once in Supabase: SQL Editor -> New query -> paste -> Run.
+-- Safe to run again: it only creates what is missing and replaces the functions.
+--
+-- Security model
+--   * Every table has Row Level Security. Signed-in users can READ their own rows.
+--   * Nobody can INSERT, UPDATE or DELETE from the app. All changes go through the
+--     functions below (SECURITY DEFINER), which check everything on the server,
+--     use the server's clock, and write the ledger and the balance together.
+--   * Every award has a unique (user, kind, ref) key, so the same award can never
+--     be given twice. Every client call carries a unique transaction id, so a
+--     replayed request does nothing.
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------- tables ----------
+create table if not exists public.manna_chapters (
+  book text not null, chapter int not null, verses int not null check (verses > 0),
+  primary key (book, chapter)
+);
+
+create table if not exists public.manna_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  balance int not null default 0 check (balance >= 0),
+  lifetime int not null default 0 check (lifetime >= 0),
+  streak int not null default 0, best_streak int not null default 0,
+  last_goal_day date,
+  grace_days int not null default 0 check (grace_days between 0 and 3),
+  chapters_total int not null default 0, seconds_total bigint not null default 0,
+  tz text not null default 'UTC', tz_changed_at timestamptz,
+  last_beat timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.manna_ledger (
+  id bigint generated always as identity primary key,
+  tx uuid not null unique default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('login','minutes10','verse','chapter','twochapters','streak7','streak30','redeem','grace_used')),
+  amount int not null,
+  ref text not null,
+  day date not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, kind, ref)
+);
+create index if not exists manna_ledger_user_time on public.manna_ledger (user_id, created_at desc);
+
+create table if not exists public.manna_days (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  active_seconds int not null default 0 check (active_seconds >= 0),
+  verses int not null default 0, verse_awards int not null default 0,
+  chapters int not null default 0, chapter_awards int not null default 0,
+  goal_met boolean not null default false,
+  primary key (user_id, day)
+);
+
+create table if not exists public.manna_reading (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null, book text not null, chapter int not null,
+  seconds int not null default 0, seen int[] not null default '{}', done boolean not null default false,
+  primary key (user_id, day, book, chapter),
+  foreign key (book, chapter) references public.manna_chapters (book, chapter)
+);
+
+create table if not exists public.manna_beats (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  tx uuid not null, at timestamptz not null default now(),
+  primary key (user_id, tx)
+);
+
+create table if not exists public.manna_items (
+  id text primary key,
+  kind text not null check (kind in ('theme','voice','plan','badge','grace')),
+  name text not null, note text not null default '',
+  cost int not null check (cost > 0),
+  active boolean not null default true,
+  sort int not null default 0
+);
+
+create table if not exists public.manna_unlocks (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  item_id text not null references public.manna_items (id),
+  created_at timestamptz not null default now(),
+  primary key (user_id, item_id)
+);
+
+-- ---------- the store ----------
+insert into public.manna_items (id, kind, name, note, cost, sort) values
+  ('theme:rose','theme','Rose Night','A deep rose night theme',500,10),
+  ('theme:peach','theme','Peach Night','A warm peach night theme',500,11),
+  ('theme:lavender','theme','Lavender Night','A soft lavender night theme',500,12),
+  ('theme:violet','theme','Violet','A rich violet theme',500,13),
+  ('theme:walnut','theme','Walnut','A warm walnut theme',500,14),
+  ('theme:rosewood','theme','Dusty Rose','A dusty rose theme',500,15),
+  ('theme:manna','theme','Manna','Light purple, turquoise and white',500,1),
+  ('theme:jordan','theme','Jordan','Clear turquoise waters',500,2),
+  ('theme:royal','theme','Royal','Royal purple and gold, for evening reading',500,3),
+  ('theme:pearl','theme','Pearl','Pearl white with a turquoise edge',500,4),
+  ('voice:darren-genesis','voice','Genesis read by Darren L. Slider','A second narrator for Genesis, the same voice as Exodus and Leviticus',1000,20),
+  ('plan:names-of-god','plan','The Names of God','21 days with the names God gives Himself',1500,30),
+  ('plan:prayers-of-the-bible','plan','Prayers of the Bible','30 days praying with the great prayers of Scripture',1500,31),
+  ('plan:promises','plan','Promises to Stand On','14 days in the promises of God',1500,32),
+  ('badge:faithful','badge','Faithful Reader','A badge for your journey page',3000,40),
+  ('badge:psalmist','badge','Psalmist','A badge for your journey page',3000,41),
+  ('badge:berean','badge','Berean','They searched the Scriptures daily (Acts 17:11)',3000,42),
+  ('badge:lamp','badge','Lamp to My Feet','Thy word is a lamp unto my feet (Psalm 119:105)',3000,43),
+  ('grace','grace','Grace Day','Protects your streak for one missed day. Keep up to 3.',200,50)
+on conflict (id) do update set kind = excluded.kind, name = excluded.name, note = excluded.note, cost = excluded.cost, sort = excluded.sort;
+
+-- ---------- Row Level Security: read your own rows, write nothing ----------
+alter table public.manna_chapters enable row level security;
+alter table public.manna_profiles enable row level security;
+alter table public.manna_ledger enable row level security;
+alter table public.manna_days enable row level security;
+alter table public.manna_reading enable row level security;
+alter table public.manna_beats enable row level security;
+alter table public.manna_items enable row level security;
+alter table public.manna_unlocks enable row level security;
+
+drop policy if exists "read chapters" on public.manna_chapters;
+create policy "read chapters" on public.manna_chapters for select to authenticated using (true);
+drop policy if exists "read items" on public.manna_items;
+create policy "read items" on public.manna_items for select to anon, authenticated using (active);
+drop policy if exists "own profile" on public.manna_profiles;
+create policy "own profile" on public.manna_profiles for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own ledger" on public.manna_ledger;
+create policy "own ledger" on public.manna_ledger for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own days" on public.manna_days;
+create policy "own days" on public.manna_days for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own reading" on public.manna_reading;
+create policy "own reading" on public.manna_reading for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own unlocks" on public.manna_unlocks;
+create policy "own unlocks" on public.manna_unlocks for select to authenticated using (user_id = auth.uid());
+
+grant select on public.manna_chapters, public.manna_profiles, public.manna_ledger, public.manna_days, public.manna_reading, public.manna_items, public.manna_unlocks to authenticated;
+grant select on public.manna_items to anon;
+revoke insert, update, delete, truncate on public.manna_chapters, public.manna_profiles, public.manna_ledger, public.manna_days,
+  public.manna_reading, public.manna_beats, public.manna_items, public.manna_unlocks from anon, authenticated;
+
+-- ---------- helpers (not callable from the app) ----------
+create or replace function public._manna_uid() returns uuid language plpgsql stable as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  return u;
+end $$;
+
+create or replace function public._manna_today(p_tz text) returns date language sql stable as $$
+  select (now() at time zone coalesce(p_tz, 'UTC'))::date
+$$;
+
+-- give an award once; returns the amount given (0 if it was already given)
+create or replace function public._manna_award(p_uid uuid, p_kind text, p_amount int, p_ref text, p_day date)
+returns int language plpgsql as $$
+declare n int;
+begin
+  insert into public.manna_ledger (user_id, kind, amount, ref, day) values (p_uid, p_kind, p_amount, p_ref, p_day)
+  on conflict (user_id, kind, ref) do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then return 0; end if;
+  update public.manna_profiles set balance = balance + p_amount, lifetime = lifetime + greatest(p_amount, 0) where user_id = p_uid;
+  return p_amount;
+end $$;
+
+-- ---------- the state the app shows ----------
+create or replace function public.manna_state() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); p public.manna_profiles; d date; r jsonb;
+begin
+  select * into p from public.manna_profiles where user_id = uid;
+  if not found then
+    insert into public.manna_profiles (user_id) values (uid) on conflict do nothing;
+    select * into p from public.manna_profiles where user_id = uid;
+  end if;
+  d := public._manna_today(p.tz);
+  select jsonb_build_object(
+    'balance', p.balance, 'lifetime', p.lifetime,
+    'streak', case when p.last_goal_day >= d - 1 or (p.last_goal_day = d - 2 and p.grace_days > 0) then p.streak else 0 end,
+    'best_streak', p.best_streak, 'grace_days', p.grace_days,
+    'chapters_total', p.chapters_total, 'seconds_total', p.seconds_total, 'tz', p.tz, 'today', d,
+    'today_stats', coalesce((select to_jsonb(x) - 'user_id' from public.manna_days x where x.user_id = uid and x.day = d), jsonb_build_object('day', d, 'active_seconds', 0, 'verses', 0, 'chapters', 0, 'goal_met', false)),
+    'week', coalesce((select jsonb_agg(jsonb_build_object('day', g::date, 'seconds', coalesce(x.active_seconds, 0), 'chapters', coalesce(x.chapters, 0), 'goal', coalesce(x.goal_met, false)) order by g)
+              from generate_series(d - 6, d, interval '1 day') g left join public.manna_days x on x.user_id = uid and x.day = g::date), '[]'::jsonb),
+    'unlocks', coalesce((select jsonb_agg(item_id order by created_at) from public.manna_unlocks where user_id = uid), '[]'::jsonb),
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'name', name, 'note', note, 'cost', cost) order by sort) from public.manna_items where active), '[]'::jsonb),
+    'recent', coalesce((select jsonb_agg(jsonb_build_object('kind', kind, 'amount', amount, 'ref', ref, 'at', created_at) order by created_at desc)
+              from (select * from public.manna_ledger where user_id = uid order by created_at desc limit 25) l), '[]'::jsonb)
+  ) into r;
+  return r;
+end $$;
+
+-- ---------- opening the app: the daily login award ----------
+create or replace function public.manna_hello(p_tz text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); p public.manna_profiles; d date; got int;
+begin
+  insert into public.manna_profiles (user_id) values (uid) on conflict do nothing;
+  select * into p from public.manna_profiles where user_id = uid for update;
+  -- the phone's time zone sets when the day turns over; it may change at most once a day (travel), so days cannot be gamed
+  if p_tz is not null and p_tz <> p.tz and exists (select 1 from pg_timezone_names where name = p_tz)
+     and (p.tz_changed_at is null or p.tz_changed_at < now() - interval '20 hours') then
+    update public.manna_profiles set tz = p_tz, tz_changed_at = now() where user_id = uid;
+    p.tz := p_tz;
+  end if;
+  d := public._manna_today(p.tz);
+  got := public._manna_award(uid, 'login', 10, 'login:' || d, d);
+  return public.manna_state() || jsonb_build_object('awarded', case when got > 0 then jsonb_build_array(jsonb_build_object('kind', 'login', 'amount', got)) else '[]'::jsonb end);
+end $$;
+
+-- ---------- reading: a heartbeat every ~30 seconds while the reader is really being read ----------
+-- p_tx: unique id of this beat (a replay does nothing); p_book/p_chapter: the chapter on screen;
+-- p_seen: verse numbers that were on screen long enough to be read since the last beat.
+create or replace function public.manna_beat(p_tx uuid, p_book text, p_chapter int, p_seen int[] default '{}')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := public._manna_uid(); p public.manna_profiles; d date; nv int; delta int := 0;
+  rd public.manna_reading; dy public.manna_days; allowed int; add_v int[]; v int; got int; aw jsonb := '[]'::jsonb;
+  was_goal boolean; n int;
+begin
+  if p_tx is null then raise exception 'missing transaction id'; end if;
+  insert into public.manna_beats (user_id, tx) values (uid, p_tx) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then return jsonb_build_object('duplicate', true); end if;
+
+  select verses into nv from public.manna_chapters where book = p_book and chapter = p_chapter;
+  if nv is null then raise exception 'unknown chapter %', p_book || ' ' || p_chapter; end if;
+
+  insert into public.manna_profiles (user_id) values (uid) on conflict do nothing;
+  select * into p from public.manna_profiles where user_id = uid for update;   -- one beat at a time per reader
+  d := public._manna_today(p.tz);
+
+  -- active time comes from the server clock: the gap since the last beat, only if beats are close together, at most 35 s
+  if p.last_beat is not null and now() - p.last_beat <= interval '75 seconds' then
+    delta := least(35, greatest(0, floor(extract(epoch from now() - p.last_beat))::int));
+  end if;
+  update public.manna_profiles set last_beat = now(), seconds_total = seconds_total + delta where user_id = uid;
+
+  insert into public.manna_days (user_id, day) values (uid, d) on conflict do nothing;
+  select * into dy from public.manna_days where user_id = uid and day = d for update;
+  was_goal := dy.goal_met;
+  update public.manna_days set active_seconds = active_seconds + delta where user_id = uid and day = d returning * into dy;
+
+  insert into public.manna_reading (user_id, day, book, chapter) values (uid, d, p_book, p_chapter) on conflict do nothing;
+  update public.manna_reading set seconds = seconds + delta where user_id = uid and day = d and book = p_book and chapter = p_chapter returning * into rd;
+
+  -- verses count as read only at a believable pace: at least 2 seconds a verse on this chapter today
+  allowed := least(nv, floor(rd.seconds / 2.0)::int) - coalesce(cardinality(rd.seen), 0);
+  if allowed > 0 then
+    select coalesce(array_agg(x order by x), '{}') into add_v
+      from (select distinct x from unnest(coalesce(p_seen, '{}')) x where x between 1 and nv and not (x = any (rd.seen)) order by x limit allowed) s;
+    if cardinality(add_v) > 0 then
+      update public.manna_reading set seen = (select array_agg(distinct y order by y) from unnest(seen || add_v) y)
+        where user_id = uid and day = d and book = p_book and chapter = p_chapter returning * into rd;
+      update public.manna_days set verses = verses + cardinality(add_v) where user_id = uid and day = d returning * into dy;
+      -- +5 a verse, for up to 30 verses a day
+      foreach v in array add_v loop
+        exit when dy.verse_awards >= 30;
+        got := public._manna_award(uid, 'verse', 5, 'v:' || d || ':' || p_book || ':' || p_chapter || ':' || v, d);
+        if got > 0 then
+          update public.manna_days set verse_awards = verse_awards + 1 where user_id = uid and day = d returning * into dy;
+          aw := aw || jsonb_build_object('kind', 'verse', 'amount', got);
+        end if;
+      end loop;
+    end if;
+  end if;
+
+  -- 10 active minutes: +30 once a day
+  if dy.active_seconds >= 600 then
+    got := public._manna_award(uid, 'minutes10', 30, 'm10:' || d, d);
+    if got > 0 then aw := aw || jsonb_build_object('kind', 'minutes10', 'amount', got); end if;
+  end if;
+
+  -- a chapter is complete when every verse was read and enough time was spent on it: +50 (up to 12 chapters a day)
+  if not rd.done and cardinality(rd.seen) >= nv and rd.seconds >= greatest(45, nv * 2) then
+    update public.manna_reading set done = true where user_id = uid and day = d and book = p_book and chapter = p_chapter;
+    update public.manna_days set chapters = chapters + 1 where user_id = uid and day = d returning * into dy;
+    update public.manna_profiles set chapters_total = chapters_total + 1 where user_id = uid;
+    if dy.chapter_awards < 12 then
+      got := public._manna_award(uid, 'chapter', 50, 'ch:' || d || ':' || p_book || ':' || p_chapter, d);
+      if got > 0 then
+        update public.manna_days set chapter_awards = chapter_awards + 1 where user_id = uid and day = d returning * into dy;
+        aw := aw || jsonb_build_object('kind', 'chapter', 'amount', got, 'ref', p_book || ' ' || p_chapter);
+      end if;
+    end if;
+    if dy.chapters >= 2 then
+      got := public._manna_award(uid, 'twochapters', 100, 'two:' || d, d);
+      if got > 0 then aw := aw || jsonb_build_object('kind', 'twochapters', 'amount', got); end if;
+    end if;
+  end if;
+
+  -- the daily reading goal: 10 active minutes or one whole chapter. It moves the streak once a day.
+  if not was_goal and (dy.active_seconds >= 600 or dy.chapters >= 1) then
+    update public.manna_days set goal_met = true where user_id = uid and day = d;
+    select * into p from public.manna_profiles where user_id = uid;
+    if p.last_goal_day = d - 1 then
+      p.streak := p.streak + 1;
+    elsif p.last_goal_day = d - 2 and p.grace_days > 0 then
+      -- a Grace Day covers yesterday
+      perform public._manna_award(uid, 'grace_used', 0, 'grace:' || (d - 1), d);
+      update public.manna_profiles set grace_days = grace_days - 1 where user_id = uid;
+      p.streak := p.streak + 1;
+      aw := aw || jsonb_build_object('kind', 'grace_used', 'amount', 0);
+    elsif p.last_goal_day is distinct from d then
+      p.streak := 1;
+    end if;
+    update public.manna_profiles set streak = p.streak, best_streak = greatest(best_streak, p.streak), last_goal_day = d where user_id = uid;
+    if p.streak > 0 and p.streak % 7 = 0 then
+      got := public._manna_award(uid, 'streak7', 200, 'st7:' || d, d);
+      if got > 0 then aw := aw || jsonb_build_object('kind', 'streak7', 'amount', got, 'streak', p.streak); end if;
+    end if;
+    if p.streak > 0 and p.streak % 30 = 0 then
+      got := public._manna_award(uid, 'streak30', 1000, 'st30:' || d, d);
+      if got > 0 then aw := aw || jsonb_build_object('kind', 'streak30', 'amount', got, 'streak', p.streak); end if;
+    end if;
+    aw := aw || jsonb_build_object('kind', 'goal', 'amount', 0, 'streak', p.streak);
+  end if;
+
+  delete from public.manna_beats where user_id = uid and at < now() - interval '3 days';
+  select balance into n from public.manna_profiles where user_id = uid;
+  return jsonb_build_object('awarded', aw, 'balance', n, 'credited', delta,
+    'today', jsonb_build_object('active_seconds', dy.active_seconds, 'verses', dy.verses, 'chapters', dy.chapters),
+    'chapter', jsonb_build_object('seen', cardinality(rd.seen), 'verses', nv, 'seconds', rd.seconds, 'done', rd.done or (cardinality(rd.seen) >= nv and rd.seconds >= greatest(45, nv * 2))));
+end $$;
+
+-- ---------- the store: redeem atomically ----------
+create or replace function public.manna_redeem(p_tx uuid, p_item text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); p public.manna_profiles; it public.manna_items; d date;
+begin
+  if p_tx is null then raise exception 'missing transaction id'; end if;
+  if exists (select 1 from public.manna_ledger where tx = p_tx) then
+    return public.manna_state() || jsonb_build_object('ok', true, 'duplicate', true);
+  end if;
+  insert into public.manna_profiles (user_id) values (uid) on conflict do nothing;
+  select * into p from public.manna_profiles where user_id = uid for update;
+  select * into it from public.manna_items where id = p_item and active;
+  if not found then return jsonb_build_object('ok', false, 'error', 'This reward is not available.'); end if;
+  if it.kind = 'grace' then
+    if p.grace_days >= 3 then return jsonb_build_object('ok', false, 'error', 'You already keep 3 Grace Days, the most you can hold.'); end if;
+  elsif exists (select 1 from public.manna_unlocks where user_id = uid and item_id = it.id) then
+    return jsonb_build_object('ok', false, 'error', 'You already have this.');
+  end if;
+  if p.balance < it.cost then return jsonb_build_object('ok', false, 'error', 'Not enough Manna yet.'); end if;
+  d := public._manna_today(p.tz);
+  insert into public.manna_ledger (tx, user_id, kind, amount, ref, day) values (p_tx, uid, 'redeem', -it.cost, 'redeem:' || p_tx, d);
+  update public.manna_profiles set balance = balance - it.cost,
+    grace_days = grace_days + case when it.kind = 'grace' then 1 else 0 end where user_id = uid;
+  if it.kind <> 'grace' then insert into public.manna_unlocks (user_id, item_id) values (uid, it.id); end if;
+  return public.manna_state() || jsonb_build_object('ok', true, 'item', it.id);
+end $$;
+
+-- only signed-in users may call the four public functions; the helpers are internal
+revoke all on function public._manna_uid(), public._manna_today(text), public._manna_award(uuid, text, int, text, date) from public, anon, authenticated;
+revoke all on function public.manna_state(), public.manna_hello(text), public.manna_beat(uuid, text, int, int[]), public.manna_redeem(uuid, text) from public, anon;
+grant execute on function public.manna_state(), public.manna_hello(text), public.manna_beat(uuid, text, int, int[]), public.manna_redeem(uuid, text) to authenticated;
+
+-- ---------- verse counts for every chapter (used to check that a chapter was read through) ----------
+insert into public.manna_chapters(book,chapter,verses) values
+('Genesis',1,31),
+('Genesis',2,25),
+('Genesis',3,24),
+('Genesis',4,26),
+('Genesis',5,32),
+('Genesis',6,22),
+('Genesis',7,24),
+('Genesis',8,22),
+('Genesis',9,29),
+('Genesis',10,32),
+('Genesis',11,32),
+('Genesis',12,20),
+('Genesis',13,18),
+('Genesis',14,24),
+('Genesis',15,21),
+('Genesis',16,16),
+('Genesis',17,27),
+('Genesis',18,33),
+('Genesis',19,38),
+('Genesis',20,18),
+('Genesis',21,34),
+('Genesis',22,24),
+('Genesis',23,20),
+('Genesis',24,67),
+('Genesis',25,34),
+('Genesis',26,35),
+('Genesis',27,46),
+('Genesis',28,22),
+('Genesis',29,35),
+('Genesis',30,43),
+('Genesis',31,55),
+('Genesis',32,32),
+('Genesis',33,20),
+('Genesis',34,31),
+('Genesis',35,29),
+('Genesis',36,43),
+('Genesis',37,36),
+('Genesis',38,30),
+('Genesis',39,23),
+('Genesis',40,23),
+('Genesis',41,57),
+('Genesis',42,38),
+('Genesis',43,34),
+('Genesis',44,34),
+('Genesis',45,28),
+('Genesis',46,34),
+('Genesis',47,31),
+('Genesis',48,22),
+('Genesis',49,33),
+('Genesis',50,26),
+('Exodus',1,22),
+('Exodus',2,25),
+('Exodus',3,22),
+('Exodus',4,31),
+('Exodus',5,23),
+('Exodus',6,30),
+('Exodus',7,25),
+('Exodus',8,32),
+('Exodus',9,35),
+('Exodus',10,29),
+('Exodus',11,10),
+('Exodus',12,51),
+('Exodus',13,22),
+('Exodus',14,31),
+('Exodus',15,27),
+('Exodus',16,36),
+('Exodus',17,16),
+('Exodus',18,27),
+('Exodus',19,25),
+('Exodus',20,26),
+('Exodus',21,36),
+('Exodus',22,31),
+('Exodus',23,33),
+('Exodus',24,18),
+('Exodus',25,40),
+('Exodus',26,37),
+('Exodus',27,21),
+('Exodus',28,43),
+('Exodus',29,46),
+('Exodus',30,38),
+('Exodus',31,18),
+('Exodus',32,35),
+('Exodus',33,23),
+('Exodus',34,35),
+('Exodus',35,35),
+('Exodus',36,38),
+('Exodus',37,29),
+('Exodus',38,31),
+('Exodus',39,43),
+('Exodus',40,38),
+('Leviticus',1,17),
+('Leviticus',2,16),
+('Leviticus',3,17),
+('Leviticus',4,35),
+('Leviticus',5,19),
+('Leviticus',6,30),
+('Leviticus',7,38),
+('Leviticus',8,36),
+('Leviticus',9,24),
+('Leviticus',10,20),
+('Leviticus',11,47),
+('Leviticus',12,8),
+('Leviticus',13,59),
+('Leviticus',14,57),
+('Leviticus',15,33),
+('Leviticus',16,34),
+('Leviticus',17,16),
+('Leviticus',18,30),
+('Leviticus',19,37),
+('Leviticus',20,27),
+('Leviticus',21,24),
+('Leviticus',22,33),
+('Leviticus',23,44),
+('Leviticus',24,23),
+('Leviticus',25,55),
+('Leviticus',26,46),
+('Leviticus',27,34),
+('Numbers',1,54),
+('Numbers',2,34),
+('Numbers',3,51),
+('Numbers',4,49),
+('Numbers',5,31),
+('Numbers',6,27),
+('Numbers',7,89),
+('Numbers',8,26),
+('Numbers',9,23),
+('Numbers',10,36),
+('Numbers',11,35),
+('Numbers',12,16),
+('Numbers',13,33),
+('Numbers',14,45),
+('Numbers',15,41),
+('Numbers',16,50),
+('Numbers',17,13),
+('Numbers',18,32),
+('Numbers',19,22),
+('Numbers',20,29),
+('Numbers',21,35),
+('Numbers',22,41),
+('Numbers',23,30),
+('Numbers',24,25),
+('Numbers',25,18),
+('Numbers',26,65),
+('Numbers',27,23),
+('Numbers',28,31),
+('Numbers',29,40),
+('Numbers',30,16),
+('Numbers',31,54),
+('Numbers',32,42),
+('Numbers',33,56),
+('Numbers',34,29),
+('Numbers',35,34),
+('Numbers',36,13),
+('Deuteronomy',1,46),
+('Deuteronomy',2,37),
+('Deuteronomy',3,29),
+('Deuteronomy',4,49),
+('Deuteronomy',5,33),
+('Deuteronomy',6,25),
+('Deuteronomy',7,26),
+('Deuteronomy',8,20),
+('Deuteronomy',9,29),
+('Deuteronomy',10,22),
+('Deuteronomy',11,32),
+('Deuteronomy',12,32),
+('Deuteronomy',13,18),
+('Deuteronomy',14,29),
+('Deuteronomy',15,23),
+('Deuteronomy',16,22),
+('Deuteronomy',17,20),
+('Deuteronomy',18,22),
+('Deuteronomy',19,21),
+('Deuteronomy',20,20),
+('Deuteronomy',21,23),
+('Deuteronomy',22,30),
+('Deuteronomy',23,25),
+('Deuteronomy',24,22),
+('Deuteronomy',25,19),
+('Deuteronomy',26,19),
+('Deuteronomy',27,26),
+('Deuteronomy',28,68),
+('Deuteronomy',29,29),
+('Deuteronomy',30,20),
+('Deuteronomy',31,30),
+('Deuteronomy',32,52),
+('Deuteronomy',33,29),
+('Deuteronomy',34,12),
+('Joshua',1,18),
+('Joshua',2,24),
+('Joshua',3,17),
+('Joshua',4,24),
+('Joshua',5,15),
+('Joshua',6,27),
+('Joshua',7,26),
+('Joshua',8,35),
+('Joshua',9,27),
+('Joshua',10,43),
+('Joshua',11,23),
+('Joshua',12,24),
+('Joshua',13,33),
+('Joshua',14,15),
+('Joshua',15,63),
+('Joshua',16,10),
+('Joshua',17,18),
+('Joshua',18,28),
+('Joshua',19,51),
+('Joshua',20,9),
+('Joshua',21,45),
+('Joshua',22,34),
+('Joshua',23,16),
+('Joshua',24,33),
+('Judges',1,36),
+('Judges',2,23),
+('Judges',3,31),
+('Judges',4,24),
+('Judges',5,31),
+('Judges',6,40),
+('Judges',7,25),
+('Judges',8,35),
+('Judges',9,57),
+('Judges',10,18),
+('Judges',11,40),
+('Judges',12,15),
+('Judges',13,25),
+('Judges',14,20),
+('Judges',15,20),
+('Judges',16,31),
+('Judges',17,13),
+('Judges',18,31),
+('Judges',19,30),
+('Judges',20,48),
+('Judges',21,25),
+('Ruth',1,22),
+('Ruth',2,23),
+('Ruth',3,18),
+('Ruth',4,22),
+('1 Samuel',1,28),
+('1 Samuel',2,36),
+('1 Samuel',3,21),
+('1 Samuel',4,22),
+('1 Samuel',5,12),
+('1 Samuel',6,21),
+('1 Samuel',7,17),
+('1 Samuel',8,22),
+('1 Samuel',9,27),
+('1 Samuel',10,27),
+('1 Samuel',11,15),
+('1 Samuel',12,25),
+('1 Samuel',13,23),
+('1 Samuel',14,52),
+('1 Samuel',15,35),
+('1 Samuel',16,23),
+('1 Samuel',17,58),
+('1 Samuel',18,30),
+('1 Samuel',19,24),
+('1 Samuel',20,42),
+('1 Samuel',21,15),
+('1 Samuel',22,23),
+('1 Samuel',23,29),
+('1 Samuel',24,22),
+('1 Samuel',25,44),
+('1 Samuel',26,25),
+('1 Samuel',27,12),
+('1 Samuel',28,25),
+('1 Samuel',29,11),
+('1 Samuel',30,31),
+('1 Samuel',31,13),
+('2 Samuel',1,27),
+('2 Samuel',2,32),
+('2 Samuel',3,39),
+('2 Samuel',4,12),
+('2 Samuel',5,25),
+('2 Samuel',6,23),
+('2 Samuel',7,29),
+('2 Samuel',8,18),
+('2 Samuel',9,13),
+('2 Samuel',10,19),
+('2 Samuel',11,27),
+('2 Samuel',12,31),
+('2 Samuel',13,39),
+('2 Samuel',14,33),
+('2 Samuel',15,37),
+('2 Samuel',16,23),
+('2 Samuel',17,29),
+('2 Samuel',18,33),
+('2 Samuel',19,43),
+('2 Samuel',20,26),
+('2 Samuel',21,22),
+('2 Samuel',22,51),
+('2 Samuel',23,39),
+('2 Samuel',24,25),
+('1 Kings',1,53),
+('1 Kings',2,46),
+('1 Kings',3,28),
+('1 Kings',4,34),
+('1 Kings',5,18),
+('1 Kings',6,38),
+('1 Kings',7,51),
+('1 Kings',8,66),
+('1 Kings',9,28),
+('1 Kings',10,29),
+('1 Kings',11,43),
+('1 Kings',12,33),
+('1 Kings',13,34),
+('1 Kings',14,31),
+('1 Kings',15,34),
+('1 Kings',16,34),
+('1 Kings',17,24),
+('1 Kings',18,46),
+('1 Kings',19,21),
+('1 Kings',20,43),
+('1 Kings',21,29),
+('1 Kings',22,53),
+('2 Kings',1,18),
+('2 Kings',2,25),
+('2 Kings',3,27),
+('2 Kings',4,44),
+('2 Kings',5,27),
+('2 Kings',6,33),
+('2 Kings',7,20),
+('2 Kings',8,29),
+('2 Kings',9,37),
+('2 Kings',10,36),
+('2 Kings',11,21),
+('2 Kings',12,21),
+('2 Kings',13,25),
+('2 Kings',14,29),
+('2 Kings',15,38),
+('2 Kings',16,20),
+('2 Kings',17,41),
+('2 Kings',18,37),
+('2 Kings',19,37),
+('2 Kings',20,21),
+('2 Kings',21,26),
+('2 Kings',22,20),
+('2 Kings',23,37),
+('2 Kings',24,20),
+('2 Kings',25,30),
+('1 Chronicles',1,54),
+('1 Chronicles',2,55),
+('1 Chronicles',3,24),
+('1 Chronicles',4,43),
+('1 Chronicles',5,26),
+('1 Chronicles',6,81),
+('1 Chronicles',7,40),
+('1 Chronicles',8,40),
+('1 Chronicles',9,44),
+('1 Chronicles',10,14),
+('1 Chronicles',11,47),
+('1 Chronicles',12,40),
+('1 Chronicles',13,14),
+('1 Chronicles',14,17),
+('1 Chronicles',15,29),
+('1 Chronicles',16,43),
+('1 Chronicles',17,27),
+('1 Chronicles',18,17),
+('1 Chronicles',19,19),
+('1 Chronicles',20,8),
+('1 Chronicles',21,30),
+('1 Chronicles',22,19),
+('1 Chronicles',23,32),
+('1 Chronicles',24,31),
+('1 Chronicles',25,31),
+('1 Chronicles',26,32),
+('1 Chronicles',27,34),
+('1 Chronicles',28,21),
+('1 Chronicles',29,30),
+('2 Chronicles',1,17),
+('2 Chronicles',2,18),
+('2 Chronicles',3,17),
+('2 Chronicles',4,22),
+('2 Chronicles',5,14),
+('2 Chronicles',6,42),
+('2 Chronicles',7,22),
+('2 Chronicles',8,18),
+('2 Chronicles',9,31),
+('2 Chronicles',10,19),
+('2 Chronicles',11,23),
+('2 Chronicles',12,16),
+('2 Chronicles',13,22),
+('2 Chronicles',14,15),
+('2 Chronicles',15,19),
+('2 Chronicles',16,14),
+('2 Chronicles',17,19),
+('2 Chronicles',18,34),
+('2 Chronicles',19,11),
+('2 Chronicles',20,37),
+('2 Chronicles',21,20),
+('2 Chronicles',22,12),
+('2 Chronicles',23,21),
+('2 Chronicles',24,27),
+('2 Chronicles',25,28),
+('2 Chronicles',26,23),
+('2 Chronicles',27,9),
+('2 Chronicles',28,27),
+('2 Chronicles',29,36),
+('2 Chronicles',30,27),
+('2 Chronicles',31,21),
+('2 Chronicles',32,33),
+('2 Chronicles',33,25),
+('2 Chronicles',34,33),
+('2 Chronicles',35,27),
+('2 Chronicles',36,23),
+('Ezra',1,11),
+('Ezra',2,70),
+('Ezra',3,13),
+('Ezra',4,24),
+('Ezra',5,17),
+('Ezra',6,22),
+('Ezra',7,28),
+('Ezra',8,36),
+('Ezra',9,15),
+('Ezra',10,44),
+('Nehemiah',1,11),
+('Nehemiah',2,20),
+('Nehemiah',3,32),
+('Nehemiah',4,23),
+('Nehemiah',5,19),
+('Nehemiah',6,19),
+('Nehemiah',7,73),
+('Nehemiah',8,18),
+('Nehemiah',9,38),
+('Nehemiah',10,39),
+('Nehemiah',11,36),
+('Nehemiah',12,47),
+('Nehemiah',13,31),
+('Esther',1,22),
+('Esther',2,23),
+('Esther',3,15),
+('Esther',4,17),
+('Esther',5,14),
+('Esther',6,14),
+('Esther',7,10),
+('Esther',8,17),
+('Esther',9,32),
+('Esther',10,3),
+('Job',1,22),
+('Job',2,13),
+('Job',3,26),
+('Job',4,21),
+('Job',5,27),
+('Job',6,30),
+('Job',7,21),
+('Job',8,22),
+('Job',9,35),
+('Job',10,22),
+('Job',11,20),
+('Job',12,25),
+('Job',13,28),
+('Job',14,22),
+('Job',15,35),
+('Job',16,22),
+('Job',17,16),
+('Job',18,21),
+('Job',19,29),
+('Job',20,29),
+('Job',21,34),
+('Job',22,30),
+('Job',23,17),
+('Job',24,25),
+('Job',25,6),
+('Job',26,14),
+('Job',27,23),
+('Job',28,28),
+('Job',29,25),
+('Job',30,31),
+('Job',31,40),
+('Job',32,22),
+('Job',33,33),
+('Job',34,37),
+('Job',35,16),
+('Job',36,33),
+('Job',37,24),
+('Job',38,41),
+('Job',39,30),
+('Job',40,24),
+('Job',41,34),
+('Job',42,17),
+('Psalms',1,6),
+('Psalms',2,12),
+('Psalms',3,8),
+('Psalms',4,8),
+('Psalms',5,12),
+('Psalms',6,10),
+('Psalms',7,17),
+('Psalms',8,9),
+('Psalms',9,20),
+('Psalms',10,18),
+('Psalms',11,7),
+('Psalms',12,8),
+('Psalms',13,6),
+('Psalms',14,7),
+('Psalms',15,5),
+('Psalms',16,11),
+('Psalms',17,15),
+('Psalms',18,50),
+('Psalms',19,14),
+('Psalms',20,9),
+('Psalms',21,13),
+('Psalms',22,31),
+('Psalms',23,6),
+('Psalms',24,10),
+('Psalms',25,22),
+('Psalms',26,12),
+('Psalms',27,14),
+('Psalms',28,9),
+('Psalms',29,11),
+('Psalms',30,12),
+('Psalms',31,24),
+('Psalms',32,11),
+('Psalms',33,22),
+('Psalms',34,22),
+('Psalms',35,28),
+('Psalms',36,12),
+('Psalms',37,40),
+('Psalms',38,22),
+('Psalms',39,13),
+('Psalms',40,17),
+('Psalms',41,13),
+('Psalms',42,11),
+('Psalms',43,5),
+('Psalms',44,26),
+('Psalms',45,17),
+('Psalms',46,11),
+('Psalms',47,9),
+('Psalms',48,14),
+('Psalms',49,20),
+('Psalms',50,23),
+('Psalms',51,19),
+('Psalms',52,9),
+('Psalms',53,6),
+('Psalms',54,7),
+('Psalms',55,23),
+('Psalms',56,13),
+('Psalms',57,11),
+('Psalms',58,11),
+('Psalms',59,17),
+('Psalms',60,12),
+('Psalms',61,8),
+('Psalms',62,12),
+('Psalms',63,11),
+('Psalms',64,10),
+('Psalms',65,13),
+('Psalms',66,20),
+('Psalms',67,7),
+('Psalms',68,35),
+('Psalms',69,36),
+('Psalms',70,5),
+('Psalms',71,24),
+('Psalms',72,20),
+('Psalms',73,28),
+('Psalms',74,23),
+('Psalms',75,10),
+('Psalms',76,12),
+('Psalms',77,20),
+('Psalms',78,72),
+('Psalms',79,13),
+('Psalms',80,19),
+('Psalms',81,16),
+('Psalms',82,8),
+('Psalms',83,18),
+('Psalms',84,12),
+('Psalms',85,13),
+('Psalms',86,17),
+('Psalms',87,7),
+('Psalms',88,18),
+('Psalms',89,52),
+('Psalms',90,17),
+('Psalms',91,16),
+('Psalms',92,15),
+('Psalms',93,5),
+('Psalms',94,23),
+('Psalms',95,11),
+('Psalms',96,13),
+('Psalms',97,12),
+('Psalms',98,9),
+('Psalms',99,9),
+('Psalms',100,5),
+('Psalms',101,8),
+('Psalms',102,28),
+('Psalms',103,22),
+('Psalms',104,35),
+('Psalms',105,45),
+('Psalms',106,48),
+('Psalms',107,43),
+('Psalms',108,13),
+('Psalms',109,31),
+('Psalms',110,7),
+('Psalms',111,10),
+('Psalms',112,10),
+('Psalms',113,9),
+('Psalms',114,8),
+('Psalms',115,18),
+('Psalms',116,19),
+('Psalms',117,2),
+('Psalms',118,29),
+('Psalms',119,176),
+('Psalms',120,7),
+('Psalms',121,8),
+('Psalms',122,9),
+('Psalms',123,4),
+('Psalms',124,8),
+('Psalms',125,5),
+('Psalms',126,6),
+('Psalms',127,5),
+('Psalms',128,6),
+('Psalms',129,8),
+('Psalms',130,8),
+('Psalms',131,3),
+('Psalms',132,18),
+('Psalms',133,3),
+('Psalms',134,3),
+('Psalms',135,21),
+('Psalms',136,26),
+('Psalms',137,9),
+('Psalms',138,8),
+('Psalms',139,24),
+('Psalms',140,13),
+('Psalms',141,10),
+('Psalms',142,7),
+('Psalms',143,12),
+('Psalms',144,15),
+('Psalms',145,21),
+('Psalms',146,10),
+('Psalms',147,20),
+('Psalms',148,14),
+('Psalms',149,9),
+('Psalms',150,6),
+('Proverbs',1,33),
+('Proverbs',2,22),
+('Proverbs',3,35),
+('Proverbs',4,27),
+('Proverbs',5,23),
+('Proverbs',6,35),
+('Proverbs',7,27),
+('Proverbs',8,36),
+('Proverbs',9,18),
+('Proverbs',10,32),
+('Proverbs',11,31),
+('Proverbs',12,28),
+('Proverbs',13,25),
+('Proverbs',14,35),
+('Proverbs',15,33),
+('Proverbs',16,33),
+('Proverbs',17,28),
+('Proverbs',18,24),
+('Proverbs',19,29),
+('Proverbs',20,30),
+('Proverbs',21,31),
+('Proverbs',22,29),
+('Proverbs',23,35),
+('Proverbs',24,34),
+('Proverbs',25,28),
+('Proverbs',26,28),
+('Proverbs',27,27),
+('Proverbs',28,28),
+('Proverbs',29,27),
+('Proverbs',30,33),
+('Proverbs',31,31),
+('Ecclesiastes',1,18),
+('Ecclesiastes',2,26),
+('Ecclesiastes',3,22),
+('Ecclesiastes',4,16),
+('Ecclesiastes',5,20),
+('Ecclesiastes',6,12),
+('Ecclesiastes',7,29),
+('Ecclesiastes',8,17),
+('Ecclesiastes',9,18),
+('Ecclesiastes',10,20),
+('Ecclesiastes',11,10),
+('Ecclesiastes',12,14),
+('Song of Solomon',1,17),
+('Song of Solomon',2,17),
+('Song of Solomon',3,11),
+('Song of Solomon',4,16),
+('Song of Solomon',5,16),
+('Song of Solomon',6,13),
+('Song of Solomon',7,13),
+('Song of Solomon',8,14),
+('Isaiah',1,31),
+('Isaiah',2,22),
+('Isaiah',3,26),
+('Isaiah',4,6),
+('Isaiah',5,30),
+('Isaiah',6,13),
+('Isaiah',7,25),
+('Isaiah',8,22),
+('Isaiah',9,21),
+('Isaiah',10,34),
+('Isaiah',11,16),
+('Isaiah',12,6),
+('Isaiah',13,22),
+('Isaiah',14,32),
+('Isaiah',15,9),
+('Isaiah',16,14),
+('Isaiah',17,14),
+('Isaiah',18,7),
+('Isaiah',19,25),
+('Isaiah',20,6),
+('Isaiah',21,17),
+('Isaiah',22,25),
+('Isaiah',23,18),
+('Isaiah',24,23),
+('Isaiah',25,12),
+('Isaiah',26,21),
+('Isaiah',27,13),
+('Isaiah',28,29),
+('Isaiah',29,24),
+('Isaiah',30,33),
+('Isaiah',31,9),
+('Isaiah',32,20),
+('Isaiah',33,24),
+('Isaiah',34,17),
+('Isaiah',35,10),
+('Isaiah',36,22),
+('Isaiah',37,38),
+('Isaiah',38,22),
+('Isaiah',39,8),
+('Isaiah',40,31),
+('Isaiah',41,29),
+('Isaiah',42,25),
+('Isaiah',43,28),
+('Isaiah',44,28),
+('Isaiah',45,25),
+('Isaiah',46,13),
+('Isaiah',47,15),
+('Isaiah',48,22),
+('Isaiah',49,26),
+('Isaiah',50,11),
+('Isaiah',51,23),
+('Isaiah',52,15),
+('Isaiah',53,12),
+('Isaiah',54,17),
+('Isaiah',55,13),
+('Isaiah',56,12),
+('Isaiah',57,21),
+('Isaiah',58,14),
+('Isaiah',59,21),
+('Isaiah',60,22),
+('Isaiah',61,11),
+('Isaiah',62,12),
+('Isaiah',63,19),
+('Isaiah',64,12),
+('Isaiah',65,25),
+('Isaiah',66,24),
+('Jeremiah',1,19),
+('Jeremiah',2,37),
+('Jeremiah',3,25),
+('Jeremiah',4,31),
+('Jeremiah',5,31),
+('Jeremiah',6,30),
+('Jeremiah',7,34),
+('Jeremiah',8,22),
+('Jeremiah',9,26),
+('Jeremiah',10,25),
+('Jeremiah',11,23),
+('Jeremiah',12,17),
+('Jeremiah',13,27),
+('Jeremiah',14,22),
+('Jeremiah',15,21),
+('Jeremiah',16,21),
+('Jeremiah',17,27),
+('Jeremiah',18,23),
+('Jeremiah',19,15),
+('Jeremiah',20,18),
+('Jeremiah',21,14),
+('Jeremiah',22,30),
+('Jeremiah',23,40),
+('Jeremiah',24,10),
+('Jeremiah',25,38),
+('Jeremiah',26,24),
+('Jeremiah',27,22),
+('Jeremiah',28,17),
+('Jeremiah',29,32),
+('Jeremiah',30,24),
+('Jeremiah',31,40),
+('Jeremiah',32,44),
+('Jeremiah',33,26),
+('Jeremiah',34,22),
+('Jeremiah',35,19),
+('Jeremiah',36,32),
+('Jeremiah',37,21),
+('Jeremiah',38,28),
+('Jeremiah',39,18),
+('Jeremiah',40,16),
+('Jeremiah',41,18),
+('Jeremiah',42,22),
+('Jeremiah',43,13),
+('Jeremiah',44,30),
+('Jeremiah',45,5),
+('Jeremiah',46,28),
+('Jeremiah',47,7),
+('Jeremiah',48,47),
+('Jeremiah',49,39),
+('Jeremiah',50,46),
+('Jeremiah',51,64),
+('Jeremiah',52,34),
+('Lamentations',1,22),
+('Lamentations',2,22),
+('Lamentations',3,66),
+('Lamentations',4,22),
+('Lamentations',5,22),
+('Ezekiel',1,28),
+('Ezekiel',2,10),
+('Ezekiel',3,27),
+('Ezekiel',4,17),
+('Ezekiel',5,17),
+('Ezekiel',6,14),
+('Ezekiel',7,27),
+('Ezekiel',8,18),
+('Ezekiel',9,11),
+('Ezekiel',10,22),
+('Ezekiel',11,25),
+('Ezekiel',12,28),
+('Ezekiel',13,23),
+('Ezekiel',14,23),
+('Ezekiel',15,8),
+('Ezekiel',16,63),
+('Ezekiel',17,24),
+('Ezekiel',18,32),
+('Ezekiel',19,14),
+('Ezekiel',20,49),
+('Ezekiel',21,32),
+('Ezekiel',22,31),
+('Ezekiel',23,49),
+('Ezekiel',24,27),
+('Ezekiel',25,17),
+('Ezekiel',26,21),
+('Ezekiel',27,36),
+('Ezekiel',28,26),
+('Ezekiel',29,21),
+('Ezekiel',30,26),
+('Ezekiel',31,18),
+('Ezekiel',32,32),
+('Ezekiel',33,33),
+('Ezekiel',34,31),
+('Ezekiel',35,15),
+('Ezekiel',36,38),
+('Ezekiel',37,28),
+('Ezekiel',38,23),
+('Ezekiel',39,29),
+('Ezekiel',40,49),
+('Ezekiel',41,26),
+('Ezekiel',42,20),
+('Ezekiel',43,27),
+('Ezekiel',44,31),
+('Ezekiel',45,25),
+('Ezekiel',46,24),
+('Ezekiel',47,23),
+('Ezekiel',48,35),
+('Daniel',1,21),
+('Daniel',2,49),
+('Daniel',3,30),
+('Daniel',4,37),
+('Daniel',5,31),
+('Daniel',6,28),
+('Daniel',7,28),
+('Daniel',8,27),
+('Daniel',9,27),
+('Daniel',10,21),
+('Daniel',11,45),
+('Daniel',12,13),
+('Hosea',1,11),
+('Hosea',2,23),
+('Hosea',3,5),
+('Hosea',4,19),
+('Hosea',5,15),
+('Hosea',6,11),
+('Hosea',7,16),
+('Hosea',8,14),
+('Hosea',9,17),
+('Hosea',10,15),
+('Hosea',11,12),
+('Hosea',12,14),
+('Hosea',13,16),
+('Hosea',14,9),
+('Joel',1,20),
+('Joel',2,32),
+('Joel',3,21),
+('Amos',1,15),
+('Amos',2,16),
+('Amos',3,15),
+('Amos',4,13),
+('Amos',5,27),
+('Amos',6,14),
+('Amos',7,17),
+('Amos',8,14),
+('Amos',9,15),
+('Obadiah',1,21),
+('Jonah',1,17),
+('Jonah',2,10),
+('Jonah',3,10),
+('Jonah',4,11),
+('Micah',1,16),
+('Micah',2,13),
+('Micah',3,12),
+('Micah',4,13),
+('Micah',5,15),
+('Micah',6,16),
+('Micah',7,20),
+('Nahum',1,15),
+('Nahum',2,13),
+('Nahum',3,19),
+('Habakkuk',1,17),
+('Habakkuk',2,20),
+('Habakkuk',3,19),
+('Zephaniah',1,18),
+('Zephaniah',2,15),
+('Zephaniah',3,20),
+('Haggai',1,15),
+('Haggai',2,23),
+('Zechariah',1,21),
+('Zechariah',2,13),
+('Zechariah',3,10),
+('Zechariah',4,14),
+('Zechariah',5,11),
+('Zechariah',6,15),
+('Zechariah',7,14),
+('Zechariah',8,23),
+('Zechariah',9,17),
+('Zechariah',10,12),
+('Zechariah',11,17),
+('Zechariah',12,14),
+('Zechariah',13,9),
+('Zechariah',14,21),
+('Malachi',1,14),
+('Malachi',2,17),
+('Malachi',3,18),
+('Malachi',4,6),
+('Matthew',1,25),
+('Matthew',2,23),
+('Matthew',3,17),
+('Matthew',4,25),
+('Matthew',5,48),
+('Matthew',6,34),
+('Matthew',7,29),
+('Matthew',8,34),
+('Matthew',9,38),
+('Matthew',10,42),
+('Matthew',11,30),
+('Matthew',12,50),
+('Matthew',13,58),
+('Matthew',14,36),
+('Matthew',15,39),
+('Matthew',16,28),
+('Matthew',17,27),
+('Matthew',18,35),
+('Matthew',19,30),
+('Matthew',20,34),
+('Matthew',21,46),
+('Matthew',22,46),
+('Matthew',23,39),
+('Matthew',24,51),
+('Matthew',25,46),
+('Matthew',26,75),
+('Matthew',27,66),
+('Matthew',28,20),
+('Mark',1,45),
+('Mark',2,28),
+('Mark',3,35),
+('Mark',4,41),
+('Mark',5,43),
+('Mark',6,56),
+('Mark',7,37),
+('Mark',8,38),
+('Mark',9,50),
+('Mark',10,52),
+('Mark',11,33),
+('Mark',12,44),
+('Mark',13,37),
+('Mark',14,72),
+('Mark',15,47),
+('Mark',16,20),
+('Luke',1,80),
+('Luke',2,52),
+('Luke',3,38),
+('Luke',4,44),
+('Luke',5,39),
+('Luke',6,49),
+('Luke',7,50),
+('Luke',8,56),
+('Luke',9,62),
+('Luke',10,42),
+('Luke',11,54),
+('Luke',12,59),
+('Luke',13,35),
+('Luke',14,35),
+('Luke',15,32),
+('Luke',16,31),
+('Luke',17,37),
+('Luke',18,43),
+('Luke',19,48),
+('Luke',20,47),
+('Luke',21,38),
+('Luke',22,71),
+('Luke',23,56),
+('Luke',24,53),
+('John',1,51),
+('John',2,25),
+('John',3,36),
+('John',4,54),
+('John',5,47),
+('John',6,71),
+('John',7,53),
+('John',8,59),
+('John',9,41),
+('John',10,42),
+('John',11,57),
+('John',12,50),
+('John',13,38),
+('John',14,31),
+('John',15,27),
+('John',16,33),
+('John',17,26),
+('John',18,40),
+('John',19,42),
+('John',20,31),
+('John',21,25),
+('Acts',1,26),
+('Acts',2,47),
+('Acts',3,26),
+('Acts',4,37),
+('Acts',5,42),
+('Acts',6,15),
+('Acts',7,60),
+('Acts',8,40),
+('Acts',9,43),
+('Acts',10,48),
+('Acts',11,30),
+('Acts',12,25),
+('Acts',13,52),
+('Acts',14,28),
+('Acts',15,41),
+('Acts',16,40),
+('Acts',17,34),
+('Acts',18,28),
+('Acts',19,41),
+('Acts',20,38),
+('Acts',21,40),
+('Acts',22,30),
+('Acts',23,35),
+('Acts',24,27),
+('Acts',25,27),
+('Acts',26,32),
+('Acts',27,44),
+('Acts',28,31),
+('Romans',1,32),
+('Romans',2,29),
+('Romans',3,31),
+('Romans',4,25),
+('Romans',5,21),
+('Romans',6,23),
+('Romans',7,25),
+('Romans',8,39),
+('Romans',9,33),
+('Romans',10,21),
+('Romans',11,36),
+('Romans',12,21),
+('Romans',13,14),
+('Romans',14,23),
+('Romans',15,33),
+('Romans',16,27),
+('1 Corinthians',1,31),
+('1 Corinthians',2,16),
+('1 Corinthians',3,23),
+('1 Corinthians',4,21),
+('1 Corinthians',5,13),
+('1 Corinthians',6,20),
+('1 Corinthians',7,40),
+('1 Corinthians',8,13),
+('1 Corinthians',9,27),
+('1 Corinthians',10,33),
+('1 Corinthians',11,34),
+('1 Corinthians',12,31),
+('1 Corinthians',13,13),
+('1 Corinthians',14,40),
+('1 Corinthians',15,58),
+('1 Corinthians',16,24),
+('2 Corinthians',1,24),
+('2 Corinthians',2,17),
+('2 Corinthians',3,18),
+('2 Corinthians',4,18),
+('2 Corinthians',5,21),
+('2 Corinthians',6,18),
+('2 Corinthians',7,16),
+('2 Corinthians',8,24),
+('2 Corinthians',9,15),
+('2 Corinthians',10,18),
+('2 Corinthians',11,33),
+('2 Corinthians',12,21),
+('2 Corinthians',13,14),
+('Galatians',1,24),
+('Galatians',2,21),
+('Galatians',3,29),
+('Galatians',4,31),
+('Galatians',5,26),
+('Galatians',6,18),
+('Ephesians',1,23),
+('Ephesians',2,22),
+('Ephesians',3,21),
+('Ephesians',4,32),
+('Ephesians',5,33),
+('Ephesians',6,24),
+('Philippians',1,30),
+('Philippians',2,30),
+('Philippians',3,21),
+('Philippians',4,23),
+('Colossians',1,29),
+('Colossians',2,23),
+('Colossians',3,25),
+('Colossians',4,18),
+('1 Thessalonians',1,10),
+('1 Thessalonians',2,20),
+('1 Thessalonians',3,13),
+('1 Thessalonians',4,18),
+('1 Thessalonians',5,28),
+('2 Thessalonians',1,12),
+('2 Thessalonians',2,17),
+('2 Thessalonians',3,18),
+('1 Timothy',1,20),
+('1 Timothy',2,15),
+('1 Timothy',3,16),
+('1 Timothy',4,16),
+('1 Timothy',5,25),
+('1 Timothy',6,21),
+('2 Timothy',1,18),
+('2 Timothy',2,26),
+('2 Timothy',3,17),
+('2 Timothy',4,22),
+('Titus',1,16),
+('Titus',2,15),
+('Titus',3,15),
+('Philemon',1,25),
+('Hebrews',1,14),
+('Hebrews',2,18),
+('Hebrews',3,19),
+('Hebrews',4,16),
+('Hebrews',5,14),
+('Hebrews',6,20),
+('Hebrews',7,28),
+('Hebrews',8,13),
+('Hebrews',9,28),
+('Hebrews',10,39),
+('Hebrews',11,40),
+('Hebrews',12,29),
+('Hebrews',13,25),
+('James',1,27),
+('James',2,26),
+('James',3,18),
+('James',4,17),
+('James',5,20),
+('1 Peter',1,25),
+('1 Peter',2,25),
+('1 Peter',3,22),
+('1 Peter',4,19),
+('1 Peter',5,14),
+('2 Peter',1,21),
+('2 Peter',2,22),
+('2 Peter',3,18),
+('1 John',1,10),
+('1 John',2,29),
+('1 John',3,24),
+('1 John',4,21),
+('1 John',5,21),
+('2 John',1,13),
+('3 John',1,14),
+('Jude',1,25),
+('Revelation',1,20),
+('Revelation',2,29),
+('Revelation',3,22),
+('Revelation',4,11),
+('Revelation',5,14),
+('Revelation',6,17),
+('Revelation',7,17),
+('Revelation',8,13),
+('Revelation',9,21),
+('Revelation',10,11),
+('Revelation',11,19),
+('Revelation',12,17),
+('Revelation',13,18),
+('Revelation',14,20),
+('Revelation',15,8),
+('Revelation',16,21),
+('Revelation',17,18),
+('Revelation',18,24),
+('Revelation',19,21),
+('Revelation',20,15),
+('Revelation',21,27),
+('Revelation',22,21)
+on conflict (book,chapter) do update set verses=excluded.verses;
+-- ============================================================================
+-- UPSHIFTS TOGETHER: group Bible reading (Supabase / Postgres). Builds on MANNA (run the MANNA part first).
+-- A group points at an existing reading plan by its id (plans.json is the one source of truth); no plan,
+-- schedule or passage is copied here. Each member's progress is their own row; nobody can mark anyone else's.
+-- ============================================================================
+
+create table if not exists public.together_groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  description text not null default '' check (char_length(description) <= 400),
+  cover_url text check (cover_url is null or cover_url ~ '^https?://'),
+  plan_id text not null check (plan_id ~ '^[a-z0-9][a-z0-9-]{0,63}$'),
+  plan_days int not null check (plan_days between 1 and 1500),
+  start_date date not null,
+  owner uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.together_members (
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  role text not null default 'member' check (role in ('admin', 'member')),
+  display_name text not null default 'Reader' check (char_length(display_name) between 1 and 40),
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create index if not exists together_members_user on public.together_members (user_id);
+
+create table if not exists public.together_invites (
+  code text primary key check (code ~ '^[A-HJ-NP-Z2-9]{10}$'),
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  created_by uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  uses int not null default 0
+);
+create index if not exists together_invites_group on public.together_invites (group_id);
+
+create table if not exists public.together_progress (
+  group_id uuid not null,
+  user_id uuid not null,
+  day_index int not null check (day_index >= 0),
+  done_at timestamptz not null default now(),
+  primary key (group_id, user_id, day_index),
+  foreign key (group_id, user_id) references public.together_members (group_id, user_id) on delete cascade
+);
+
+alter table public.together_groups enable row level security;
+alter table public.together_members enable row level security;
+alter table public.together_invites enable row level security;
+alter table public.together_progress enable row level security;
+
+-- membership check that does not recurse through the policies
+create or replace function public._together_is_member(p_group uuid, p_admin boolean default false) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.together_members where group_id = p_group and user_id = auth.uid() and (not p_admin or role = 'admin'))
+$$;
+
+drop policy if exists "members read group" on public.together_groups;
+create policy "members read group" on public.together_groups for select to authenticated using (public._together_is_member(id));
+drop policy if exists "members read members" on public.together_members;
+create policy "members read members" on public.together_members for select to authenticated using (public._together_is_member(group_id));
+drop policy if exists "admins read invites" on public.together_invites;
+create policy "admins read invites" on public.together_invites for select to authenticated using (public._together_is_member(group_id, true));
+drop policy if exists "members read progress" on public.together_progress;
+create policy "members read progress" on public.together_progress for select to authenticated using (public._together_is_member(group_id));
+
+grant select on public.together_groups, public.together_members, public.together_invites, public.together_progress to authenticated;
+revoke insert, update, delete, truncate on public.together_groups, public.together_members, public.together_invites, public.together_progress from anon, authenticated;
+
+-- a 10-character invitation code from an alphabet without look-alikes (I/O/1/0): 32^10 = 10^15 possibilities
+create or replace function public._together_code() returns text language plpgsql as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := gen_random_bytes(10); s text := ''; i int;
+begin
+  for i in 0..9 loop s := s || substr(a, (get_byte(b, i) % 32) + 1, 1); end loop;
+  return s;
+end $$;
+
+create or replace function public._together_name(p text) returns text language sql immutable as $$
+  select left(coalesce(nullif(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), ''), 'Reader'), 40)
+$$;
+
+-- today's day of the plan for this reader (their own time zone from MANNA, else UTC)
+create or replace function public._together_today(p_uid uuid) returns date language sql stable as $$
+  select (now() at time zone coalesce((select tz from public.manna_profiles where user_id = p_uid), 'UTC'))::date
+$$;
+
+-- ---------- create ----------
+create or replace function public.together_create(p_name text, p_description text, p_plan text, p_days int, p_start date, p_display text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid; c text; n int := 0;
+begin
+  if p_start is null or p_start < public._together_today(uid) - 365 or p_start > public._together_today(uid) + 365 then
+    raise exception 'Choose a start date within a year from today.';
+  end if;
+  if (select count(*) from public.together_members where user_id = uid) >= 50 then raise exception 'You are already in 50 groups.'; end if;
+  insert into public.together_groups (name, description, plan_id, plan_days, start_date, owner)
+    values (btrim(p_name), btrim(coalesce(p_description, '')), p_plan, p_days, p_start, uid) returning id into g;
+  insert into public.together_members (group_id, user_id, role, display_name) values (g, uid, 'admin', public._together_name(p_display));
+  loop
+    c := public._together_code(); n := n + 1;
+    begin insert into public.together_invites (code, group_id, created_by) values (c, g, uid); exit;
+    exception when unique_violation then if n > 5 then raise; end if; end;
+  end loop;
+  return jsonb_build_object('group_id', g, 'code', c);
+end $$;
+
+-- ---------- invitations ----------
+create or replace function public.together_invite(p_group uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); c text; n int := 0;
+begin
+  if not public._together_is_member(p_group, true) then raise exception 'Only a group admin can make invitations.'; end if;
+  loop
+    c := public._together_code(); n := n + 1;
+    begin insert into public.together_invites (code, group_id, created_by) values (c, p_group, uid); exit;
+    exception when unique_violation then if n > 5 then raise; end if; end;
+  end loop;
+  return jsonb_build_object('code', c);
+end $$;
+
+create or replace function public.together_revoke(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g uuid;
+begin
+  perform public._manna_uid();
+  select group_id into g from public.together_invites where code = upper(p_code);
+  if g is null or not public._together_is_member(g, true) then raise exception 'Only a group admin can cancel this invitation.'; end if;
+  update public.together_invites set revoked_at = coalesce(revoked_at, now()) where code = upper(p_code);
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- what an invitation is for, before joining (signed-in readers only)
+create or replace function public.together_peek(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare i public.together_invites; gr public.together_groups;
+begin
+  perform public._manna_uid();
+  select * into i from public.together_invites where code = upper(btrim(p_code));
+  if not found or i.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'This invitation is not valid any more. Ask the group admin for a new link.'); end if;
+  select * into gr from public.together_groups where id = i.group_id;
+  return jsonb_build_object('ok', true, 'group_id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'plan_id', gr.plan_id,
+    'start_date', gr.start_date, 'members', (select count(*) from public.together_members where group_id = gr.id), 'member', public._together_is_member(gr.id));
+end $$;
+
+create or replace function public.together_join(p_code text, p_display text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); i public.together_invites; n int;
+begin
+  select * into i from public.together_invites where code = upper(btrim(p_code)) for update;
+  if not found or i.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'This invitation is not valid any more. Ask the group admin for a new link.'); end if;
+  if (select count(*) from public.together_members where group_id = i.group_id) >= 500 then return jsonb_build_object('ok', false, 'error', 'This group is full.'); end if;
+  insert into public.together_members (group_id, user_id, display_name) values (i.group_id, uid, public._together_name(p_display)) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then update public.together_invites set uses = uses + 1 where code = i.code; end if;
+  return jsonb_build_object('ok', true, 'group_id', i.group_id, 'already', n = 0);
+end $$;
+
+-- ---------- membership ----------
+create or replace function public.together_leave(p_group uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); was_admin boolean; nxt uuid;
+begin
+  select role = 'admin' into was_admin from public.together_members where group_id = p_group and user_id = uid;
+  if was_admin is null then return jsonb_build_object('ok', true); end if;
+  delete from public.together_members where group_id = p_group and user_id = uid;
+  if not exists (select 1 from public.together_members where group_id = p_group) then
+    delete from public.together_groups where id = p_group;
+  elsif was_admin and not exists (select 1 from public.together_members where group_id = p_group and role = 'admin') then
+    select user_id into nxt from public.together_members where group_id = p_group order by joined_at limit 1;
+    update public.together_members set role = 'admin' where group_id = p_group and user_id = nxt;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.together_manage(p_group uuid, p_user uuid, p_action text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if not public._together_is_member(p_group, true) then raise exception 'Only a group admin can manage members.'; end if;
+  if p_user = uid then raise exception 'Use Leave group for yourself.'; end if;
+  if p_action = 'remove' then delete from public.together_members where group_id = p_group and user_id = p_user;
+  elsif p_action = 'admin' then update public.together_members set role = 'admin' where group_id = p_group and user_id = p_user;
+  elsif p_action = 'member' then update public.together_members set role = 'member' where group_id = p_group and user_id = p_user;
+  else raise exception 'Unknown action'; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.together_update(p_group uuid, p_name text, p_description text, p_cover text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._manna_uid();
+  if not public._together_is_member(p_group, true) then raise exception 'Only a group admin can change the group.'; end if;
+  update public.together_groups set name = coalesce(nullif(btrim(p_name), ''), name), description = coalesce(btrim(p_description), description),
+    cover_url = case when p_cover = '' then null else coalesce(p_cover, cover_url) end where id = p_group;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.together_set_name(p_display text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  update public.together_members set display_name = public._together_name(p_display) where user_id = uid;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------- progress: only your own ----------
+create or replace function public.together_mark(p_group uuid, p_days int[], p_done boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); gr public.together_groups;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  select * into gr from public.together_groups where id = p_group;
+  if p_done then
+    insert into public.together_progress (group_id, user_id, day_index)
+      select p_group, uid, d from unnest(coalesce(p_days, '{}')) d where d between 0 and gr.plan_days - 1
+      on conflict do nothing;
+  else
+    delete from public.together_progress where group_id = p_group and user_id = uid and day_index = any (coalesce(p_days, '{}'));
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------- what the app shows ----------
+create or replace function public.together_my_groups() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); t date := public._together_today(uid);
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', g.id, 'name', g.name, 'cover_url', g.cover_url, 'plan_id', g.plan_id, 'plan_days', g.plan_days, 'start_date', g.start_date,
+      'today', (t - g.start_date), 'role', m.role,
+      'members', (select count(*) from public.together_members x where x.group_id = g.id),
+      'done_today', (select count(*) from public.together_progress p where p.group_id = g.id and p.day_index = t - g.start_date),
+      'my_done', (select count(*) from public.together_progress p where p.group_id = g.id and p.user_id = uid)) order by g.created_at desc)
+    from public.together_members m join public.together_groups g on g.id = m.group_id where m.user_id = uid), '[]'::jsonb);
+end $$;
+
+create or replace function public.together_dashboard(p_group uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); gr public.together_groups; t date; ti int; admin boolean;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  select * into gr from public.together_groups where id = p_group;
+  t := public._together_today(uid); ti := t - gr.start_date; admin := public._together_is_member(p_group, true);
+  return jsonb_build_object(
+    'group', jsonb_build_object('id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'plan_id', gr.plan_id,
+       'plan_days', gr.plan_days, 'start_date', gr.start_date, 'today', ti),
+    'me', uid, 'admin', admin,
+    'members', coalesce((select jsonb_agg(jsonb_build_object(
+        'user_id', m.user_id, 'name', m.display_name, 'role', m.role, 'joined_at', m.joined_at,
+        'done', (select count(*) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id),
+        'days', coalesce((select jsonb_agg(p.day_index order by p.day_index) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id), '[]'::jsonb),
+        'today_done', exists (select 1 from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id and p.day_index = ti),
+        'reading_now', coalesce((select mp.last_beat > now() - interval '2 minutes' from public.manna_profiles mp where mp.user_id = m.user_id), false),
+        'last_done', (select max(done_at) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id))
+      order by m.role, m.joined_at) from public.together_members m where m.group_id = gr.id), '[]'::jsonb),
+    'invites', case when admin then coalesce((select jsonb_agg(jsonb_build_object('code', i.code, 'uses', i.uses, 'created_at', i.created_at) order by i.created_at desc)
+        from public.together_invites i where i.group_id = gr.id and i.revoked_at is null), '[]'::jsonb) else '[]'::jsonb end,
+    'stamp', (select greatest(max(p.done_at), max(m.joined_at)) from public.together_members m left join public.together_progress p on p.group_id = m.group_id and p.user_id = m.user_id where m.group_id = gr.id)
+  );
+end $$;
+
+revoke all on function public._together_is_member(uuid, boolean), public._together_code(), public._together_name(text), public._together_today(uuid) from public, anon, authenticated;
+grant execute on function public._together_is_member(uuid, boolean) to authenticated;   -- used inside the row policies
+revoke all on function public.together_create(text, text, text, int, date, text), public.together_invite(uuid), public.together_revoke(text), public.together_peek(text),
+  public.together_join(text, text), public.together_leave(uuid), public.together_manage(uuid, uuid, text), public.together_update(uuid, text, text, text),
+  public.together_set_name(text), public.together_mark(uuid, int[], boolean), public.together_my_groups(), public.together_dashboard(uuid) from public, anon;
+grant execute on function public.together_create(text, text, text, int, date, text), public.together_invite(uuid), public.together_revoke(text), public.together_peek(text),
+  public.together_join(text, text), public.together_leave(uuid), public.together_manage(uuid, uuid, text), public.together_update(uuid, text, text, text),
+  public.together_set_name(text), public.together_mark(uuid, int[], boolean), public.together_my_groups(), public.together_dashboard(uuid) to authenticated;
+
+-- ---------- group cover pictures (Supabase Storage) ----------
+-- Public bucket; only a group's admins may upload into the folder named after the group id.
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('group-covers', 'group-covers', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+      on conflict (id) do update set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+    drop policy if exists "group admins add covers" on storage.objects;
+    create policy "group admins add covers" on storage.objects for insert to authenticated
+      with check (bucket_id = 'group-covers' and public._together_is_member(((storage.foldername(name))[1])::uuid, true));
+    drop policy if exists "group admins change covers" on storage.objects;
+    create policy "group admins change covers" on storage.objects for update to authenticated
+      using (bucket_id = 'group-covers' and public._together_is_member(((storage.foldername(name))[1])::uuid, true));
+    drop policy if exists "anyone sees covers" on storage.objects;
+    create policy "anyone sees covers" on storage.objects for select using (bucket_id = 'group-covers');
+  end if;
+end $$;
