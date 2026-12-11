@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 61, n: '5.5.1', items: [['MANNA and Upshifts Together are now live: sign in from My Journey or Upshifts Together with your email', 'together']] },
       { v: 60, n: '5.5', items: [['Upshifts Together: read a plan with family and friends. Create a group around any reading plan, invite people with a link or WhatsApp, and see who has read today, live', 'together'], ['MANNA is now switched on: sign in from My Journey to start earning', 'journey']] },
       { v: 59, n: '5.4', items: [['MANNA: earn Manna for your time in the Word (a daily visit, 10 minutes of reading, verses, whole chapters, two chapters in a day and reading streaks) and spend it on themes, a second Genesis narrator, devotional plans, badges and Grace Days. Open My Journey from the menu', 'journey'], ['Four new reward themes: Manna, Jordan, Royal and Pearl', 'journey']] },
       { v: 58, n: '5.3', items: [['Rich voice for the audio Bible: more body, bass and warmth, a clear front and a small warm room, on every book. Switch it in the player with Rich voice, next to Scenes', 'lvaudio']] },
@@ -6717,7 +6718,7 @@
      supabase/manna.sql): the app only reports what is on screen. Balances, the ledger, streaks and unlocks live on
      the server and follow the reader to every device. Nothing here can change a balance by itself. */
   (function () {
-    var CFG = { url: 'https://eoljxzgdirhacqgycojs.supabase.co', key: 'sb_publishable_IAfu5kTFGpjhWsU3djWq5w_En4hzlnI' };
+    var CFG = { url: 'https://tolqqpdhtrmthkprtazh.supabase.co', key: 'sb_publishable_IZWjpBML_G9SrwmGS0TkVQ_1Ka0NbAb' };
     try { var oc = JSON.parse(localStorage.getItem('manna_cfg') || 'null'); if (oc && oc.url && oc.key) CFG = oc; } catch (e) {}
     var ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.url) && CFG.key.length > 30 || /^http:\/\/127\.0\.0\.1:\d+$/.test(CFG.url);
     var ls = { g: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, s: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
