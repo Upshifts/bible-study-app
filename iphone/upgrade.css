@@ -1783,3 +1783,5 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .upupd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--pane);color:var(--mute);font-size:13px}
 .upupd .upb{padding:9px 14px;font-size:13.5px}
 .accbar{flex-wrap:wrap}.accbar>span{flex:1 1 160px;min-width:0}
+.upb.upg{width:100%;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;margin:0 0 4px}
+.upor{display:flex;align-items:center;gap:10px;margin:10px 0 12px;color:var(--mute);font-size:12.5px}.upor:before,.upor:after{content:'';flex:1;height:1px;background:var(--line)}

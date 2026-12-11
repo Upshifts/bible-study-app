@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 67, n: '5.8', items: [['Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile', 'upacct']] },
       { v: 66, n: '5.7.1', items: [['Signing up with an email that already has an account now tells you so, and points you to Sign in or Forgot your password', 'upacct']] },
       { v: 65, n: '5.7', items: [['Check for updates: find it in the menu and on your account page. It shows your version and gets the newest one when there is one', 'upacct']] },
       { v: 64, n: '5.6.1', items: [['Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page', 'upacct']] },
@@ -6999,8 +7000,15 @@
     var resend = function (email) { return post('/auth/v1/resend?redirect_to=' + encodeURIComponent(AUTHPAGE), { type: 'signup', email: email }); };
     var recover = function (email) { return post('/auth/v1/recover?redirect_to=' + encodeURIComponent(AUTHPAGE), { email: email }); };
     var verifyType = function (email, code, type) { return post('/auth/v1/verify', { type: type, email: email, token: code }).then(function (j) { if (!j.access_token) throw 'code'; keep(j); return j; }); };
+    // a session handed over by the Google sign-in page: look up who it is, then keep it
+    var adopt = function (j) {
+      return fetch(CFG.url + '/auth/v1/user', { headers: { apikey: CFG.key, Authorization: 'Bearer ' + j.access_token } })
+        .then(function (r) { if (!r.ok) throw 'net'; return r.json(); }).then(function (u) { j.user = u; keep(j); return j; });
+    };
+    var providers = function () { return fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(function (r) { return r.json(); }).then(function (s) { return (s && s.external) || {}; }); };
+    var oauthUrl = function (p) { return CFG.url + '/auth/v1/authorize?provider=' + encodeURIComponent(p); };
     var signOut = function () { var s = SES; signOutLocal(); if (s) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + s.access_token } }).catch(function () {}); };
-    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, signUp: signUp, signInPw: signInPw, resend: resend, recover: recover, verifyType: verifyType, setState: setState,
+    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, signUp: signUp, signInPw: signInPw, adopt: adopt, providers: providers, oauthUrl: oauthUrl, resend: resend, recover: recover, verifyType: verifyType, setState: setState,
       signInHtml: function () { var s = SES; SES = null; var h = journeyHtml(); SES = s; var m = /<section class="mncard mnwel">[\s\S]*?<\/section>/.exec(h); return m ? m[0] : ''; } };
     applyUnlocks(); hello();
     if (ON && SES) setTimeout(function () { rpc('manna_state').then(function (j) { setState(j); rer(); }).catch(function () {}); }, 1500);
@@ -7336,7 +7344,7 @@
     /* ---------- the account page ---------- */
     var opt = function (list, v, ph) { return '<option value="">' + (ph || 'Choose…') + '</option>' + list.map(function (o) { return '<option' + (v === o ? ' selected' : '') + '>' + e3(o) + '</option>'; }).join(''); };
     var head = function (t) { return '<header class="uphead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>' + t + '</h1></div></header>'; };
-    var avatar = function (p, cls) { var u = (A.photoUrl || (p && p.photo_url)); return u ? '<span class="' + cls + '" style="background-image:url(\'' + e3(u) + '\')"></span>' : '<span class="' + cls + ' upini">' + e3(((p && p.display_name) || A.username || '?').charAt(0).toUpperCase()) + '</span>'; };
+    var avatar = function (p, cls) { var u = (A.photoUrl || (p && p.photo_url) || (!A.prof && A.gPhoto)); return u ? '<span class="' + cls + '" style="background-image:url(\'' + e3(u) + '\')"></span>' : '<span class="' + cls + ' upini">' + e3(((p && p.display_name) || A.username || '?').charAt(0).toUpperCase()) + '</span>'; };
     var pwField = function (name, ph, ac) { return '<span class="uppw"><input name="' + name + '" type="' + (A.showPw ? 'text' : 'password') + '" autocomplete="' + ac + '" placeholder="' + ph + '"><button type="button" class="uplink" data-act="uppwshow">' + (A.showPw ? 'Hide' : 'Show') + '</button></span>'; };
     var signHtml = function () {
       var up = A.tab === 'up', h = '';
@@ -7350,6 +7358,7 @@
         '<label>Email<input name="email" type="email" autocomplete="email" required value="' + e3(A.email) + '"></label>' + (A.msg ? '<p class="upmsg' + (A.msgOk ? ' ok' : '') + '" role="alert">' + e3(A.msg) + '</p>' : '') +
         '<button class="upb pri" type="submit"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Sending…' : 'Send reset link') + '</button><button type="button" class="upb" data-act="upback">Back to sign in</button></form>';
       h += '<nav class="uptabs" role="tablist"><button role="tab" aria-selected="' + up + '" data-act="uptab" data-t="up">Create account</button><button role="tab" aria-selected="' + !up + '" data-act="uptab" data-t="in">Sign in</button></nav>';
+      if (A.google) h += '<button type="button" class="upb upg" data-act="upgoogle"' + (A.busy ? ' disabled' : '') + '><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button><div class="upor"><span>or with your email</span></div>';
       return h + '<form class="upform" data-upform="' + (up ? 'up' : 'in') + '">' +
         '<label>Email<input name="email" type="email" autocomplete="email" required value="' + e3(A.email) + '" placeholder="you@example.com"></label>' +
         (up ? '<label>Username<span class="upat"><i>@</i><input name="username" autocomplete="username" autocapitalize="none" maxlength="20" required value="' + e3(A.username) + '" placeholder="grace.m"></span><small id="upu" class="' + (A.uOk === false ? 'bad' : A.uOk ? 'good' : '') + '">' + e3(A.uMsg || '3–20 letters, numbers, dots or underscores') + '</small></label>' : '') +
@@ -7359,7 +7368,9 @@
         (up ? '<p class="updim upsmall">We will email you a link to confirm the address.</p>' : '<button type="button" class="uplink upforgot" data-act="upforgot">Forgot your password?</button>') + '</form>';
     };
     var profileForm = function () {
-      var p = A.prof || {}, f = A.form || (A.form = { username: p.username || A.username || '', display: p.display_name || (P && P.name && P.name !== 'Friend' ? P.name : ''), bio: p.bio || '', age: p.age_group || '', country: p.country || '', lang: p.lang || 'English', church: p.church || '', role: p.role || '' });
+      var gm = (M.session() && M.session().user && M.session().user.meta) || {};
+      if (!A.prof && !A.form) { if (!A.username && M.session().user.email) A.username = M.session().user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20); if (!A.gPhoto && /^https:/.test(gm.avatar_url || gm.picture || '')) A.gPhoto = gm.avatar_url || gm.picture; }
+      var p = A.prof || {}, f = A.form || (A.form = { username: p.username || A.username || gm.username || '', display: p.display_name || gm.full_name || gm.name || (P && P.name && P.name !== 'Friend' ? P.name : ''), bio: p.bio || '', age: p.age_group || '', country: p.country || '', lang: p.lang || 'English', church: p.church || '', role: p.role || '' });
       return '<form class="upform" data-upform="prof">' + (A.prof ? '' : '<p class="updim">Your email is verified. Now set up your profile.</p>') +
         '<label class="upphoto">' + avatar(A.prof || { display_name: f.display }, 'upav big') + '<span class="upb">' + (A.photoUrl || p.photo_url ? 'Change photo' : 'Add a photo') + '</span><input type="file" accept="image/*" data-upphoto hidden></label>' +
         '<label>Username<span class="upat"><i>@</i><input name="username" autocapitalize="none" maxlength="20" required value="' + e3(f.username) + '"></span><small id="upu" class="' + (A.uOk === false ? 'bad' : A.uOk ? 'good' : '') + '">' + e3(A.uMsg || '3–20 letters, numbers, dots or underscores') + '</small></label>' +
@@ -7481,7 +7492,7 @@
         if (!F.display.trim()) { A.msg = 'Enter your name.'; rer(); return; }
         if (!F.age) { A.msg = 'Choose your age group.'; rer(); return; }
         A.busy = true; var first = !A.prof; rer();
-        (A.photo ? upload(A.photo) : Promise.resolve(null)).then(function (url) {
+        (A.photo ? upload(A.photo) : Promise.resolve(first && A.gPhoto ? A.gPhoto : null)).then(function (url) {
           return M.rpc('profile_save', { p_username: un2, p_display: F.display.trim(), p_photo: url, p_bio: F.bio, p_age: F.age, p_country: F.country, p_lang: F.lang, p_church: F.church, p_role: F.role });
         }).then(function (r) {
           A.busy = false; if (!r.ok) { A.msg = r.error; rer(); return; }
@@ -7501,6 +7512,8 @@
         case 'uptab': A.tab = d.t; A.step = 'form'; A.msg = ''; stopPoll(); rer(); return;
         case 'upback': A.step = 'form'; A.msg = ''; stopPoll(); if (A.tab !== 'up') A.tab = 'in'; rer(); return;
         case 'upforgot': A.step = 'forgot'; A.msg = ''; rer(); return;
+        case 'upgoogle': A.busy = true; rer(); try { localStorage.setItem('up_after', JSON.stringify(A.after || null)); } catch (e) {}
+          location.href = M.oauthUrl('google'); setTimeout(function () { A.busy = false; rer(); }, 4000); return;
         case 'uppwshow': { var v = document.querySelector('.uppw input'); A.showPw = !A.showPw; if (v) { v.type = A.showPw ? 'text' : 'password'; var bt = document.querySelector('[data-act="uppwshow"]'); if (bt) bt.textContent = A.showPw ? 'Hide' : 'Show'; } return; }
         case 'upresend': A.busy = true; rer(); M.resend(A.email).then(function () { A.busy = false; A.msg = ''; say('The email is on its way again'); rer(); }).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); }); return;
         case 'upedit': A.edit = true; A.form = null; A.uMsg = ''; A.uOk = null; rer(); return;
@@ -7539,6 +7552,20 @@
       return r;
     };
 
+    window.__upOAuth = function (j) {
+      if (!j || !j.access_token) return;
+      try { localStorage.removeItem('up_oauth'); A.after = JSON.parse(localStorage.getItem('up_after') || 'null') || A.after; localStorage.removeItem('up_after'); } catch (e) {}
+      view = 'upacct'; A.busy = true; A.msg = ''; rer();
+      M.adopt(j).then(afterSignIn).catch(function () { A.busy = false; A.msg = 'Google sign-in could not finish. Check your connection and try again.'; rer(); });
+    };
+    try {
+      var oh = /[#&]oa=([^&]+)/.exec(location.hash);
+      if (oh) { var oj = JSON.parse(decodeURIComponent(oh[1])); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setTimeout(function () { window.__upOAuth(oj); }, 300); }
+      else { var sv = JSON.parse(localStorage.getItem('up_oauth') || 'null'); if (sv) setTimeout(function () { window.__upOAuth(sv); }, 300); }
+    } catch (e) {}
+    // show "Continue with Google" once Google sign-in is switched on in Supabase
+    A.google = ls.g('up_google', false);
+    setTimeout(function () { M.providers().then(function (x) { var g = !!x.google; if (g !== A.google) { A.google = g; ls.s('up_google', g); if (view === 'upacct') rer(); } }).catch(function () {}); }, 1500);
     // outside Claude (the Android app, iPhone and the website) the account is the Upshifts account
     setTimeout(function () {
       if (typeof ACC === 'undefined' || ACC.state !== 'local') return;
