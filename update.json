@@ -1,10 +1,10 @@
 {
- "web": 59,
- "bundle": "web-59.zip",
+ "web": 60,
+ "bundle": "web-60.zip",
  "bundleMB": 24,
- "apk": 57,
+ "apk": 60,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.2",
+ "apkName": "5.5",
  "apkMB": 103,
- "notes": "• MANNA: earn Manna for your reading and spend it on themes, a second narrator, devotional plans, badges and Grace Days. Open My Journey from the menu\n• Four new reward themes: Manna, Jordan, Royal and Pearl"
+ "notes": "• Upshifts Together: read a plan with family and friends. Create a group, invite people with a link or WhatsApp, and see who has read today, live\n• MANNA is now switched on: sign in from My Journey to start earning"
 }

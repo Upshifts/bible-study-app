@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a reading group · Upshifts Bible</title>
+<meta name="description" content="You have been invited to read the Bible together in Upshifts Bible.">
+<meta property="og:title" content="Join my Bible reading group">
+<meta property="og:description" content="Read the same plan together in Upshifts Bible.">
+<meta property="og:image" content="https://upshifts.github.io/bible-study-app/iphone/brand/icon-512.png">
+<link rel="icon" href="iphone/brand/icon-192.png">
+<style>
+  :root{--p:#8B6FE8;--t:#1FBFB4;--ink:#231C3D;--mute:#6E6788}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#F4F0FF 0%,#FFFFFF 45%,#E6F8F6 100%);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+  main{width:min(420px,92vw);text-align:center;padding:28px 22px;background:#fff;border-radius:26px;box-shadow:0 20px 50px -24px rgba(91,63,200,.45)}
+  img{width:84px;height:84px}
+  small{display:block;font-weight:700;font-size:11px;letter-spacing:.14em;color:var(--t);margin-top:10px}
+  h1{font:700 24px/1.25 Georgia,serif;margin:6px 0 8px}
+  p{color:var(--mute);margin:0 0 18px}
+  .code{display:inline-block;font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 12px;border-radius:10px;background:#F4F0FF;margin-bottom:18px}
+  a{display:block;padding:14px;border-radius:999px;text-decoration:none;font-weight:700;margin:10px 0}
+  .pri{background:linear-gradient(135deg,var(--p),#7A5BE0);color:#fff}
+  .sec{border:1px solid #E6E1F5;color:var(--ink)}
+  .fine{font-size:12.5px;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <img src="iphone/brand/icon-192.png" alt="Upshifts Bible">
+  <small>UPSHIFTS TOGETHER</small>
+  <h1>You're invited to read together</h1>
+  <p>Join a group reading the same Bible plan, day by day, and see each other's progress.</p>
+  <div class="code" id="code"></div>
+  <a class="pri" id="open" href="#">Open in Upshifts Bible</a>
+  <a class="sec" id="web" href="#">Open in this browser</a>
+  <a class="sec" href="UpshiftsBible.apk">Get the Android app</a>
+  <p class="fine">On iPhone, open in Safari, then Share → Add to Home Screen to keep the app.</p>
+</main>
+<script>
+  (function () {
+    var c = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    document.getElementById('code').textContent = c ? 'Code ' + c : 'No code in this link';
+    var web = 'https://upshifts.github.io/bible-study-app/iphone/?join=' + c;
+    document.getElementById('web').href = web;
+    var android = /Android/i.test(navigator.userAgent);
+    var open = document.getElementById('open');
+    open.href = android ? 'intent://join?c=' + c + '#Intent;scheme=upshifts;package=app.bible.study;S.browser_fallback_url=' + encodeURIComponent(web) + ';end' : web;
+  })();
+</script>
+</body>
+</html>
