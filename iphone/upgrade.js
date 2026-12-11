@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 66, n: '5.7.1', items: [['Signing up with an email that already has an account now tells you so, and points you to Sign in or Forgot your password', 'upacct']] },
       { v: 65, n: '5.7', items: [['Check for updates: find it in the menu and on your account page. It shows your version and gets the newest one when there is one', 'upacct']] },
       { v: 64, n: '5.6.1', items: [['Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page', 'upacct']] },
       { v: 62, n: '5.6', items: [['Upshifts accounts: sign up with your email and a username, verify with a code, and add your photo. Reading the Bible stays free for everyone', 'upacct'], ['Reading groups now show each member\u2019s photo and username', 'together']] },
@@ -7420,7 +7421,7 @@
       if (t.name === 'email') A.email = t.value;
     }, true);
 
-    var friendly = function (x) { return ({ wait: 'Too many emails were asked for. Wait a few minutes, then try again.', badpw: 'The email or password is not right. Try again, or tap Forgot your password.', unconfirmed: 'Your email is not confirmed yet. Open the email we sent and tap Confirm.', weak: 'Choose a stronger password: at least 8 characters.', exists: 'This email already has an account. Tap Sign in.', bademail: 'Check the email address.', code: 'That code did not work. Check it, or tap the link in the email.', taken: 'That username is taken. Try another.' })[x] || 'No connection. Try again when you are online.'; };
+    var friendly = function (x) { return ({ wait: 'Too many emails were asked for. Wait a few minutes, then try again.', badpw: 'The email or password is not right. Try again, or tap Forgot your password.', unconfirmed: 'Your email is not confirmed yet. Open the email we sent and tap Confirm.', weak: 'Choose a stronger password: at least 8 characters.', exists: 'This email already has an account. Sign in with your password, or tap Forgot your password to set a new one.', bademail: 'Check the email address.', code: 'That code did not work. Check it, or tap the link in the email.', taken: 'That username is taken. Try another.' })[x] || 'No connection. Try again when you are online.'; };
     var afterSignIn = function () {
       stopPoll();
       return loadProf().then(function (p) {
@@ -7456,7 +7457,8 @@
         }).then(function (j) {
           A.busy = false; A.pw = pw;
           if (M.session()) return afterSignIn();                                   // email confirmation is switched off
-          if (j && j.user && Array.isArray(j.user.identities) && !j.user.identities.length) { A.tab = 'in'; A.msg = friendly('exists'); rer(); return; }
+          var usr = (j && (j.user || j)) || {};                                     // with email confirmation on, Supabase answers with the user itself
+          if (Array.isArray(usr.identities) && !usr.identities.length) { A.tab = 'in'; A.msg = friendly('exists'); rer(); return; }
           A.step = 'confirm'; rer(); startPoll();
         }).catch(function (x) { A.busy = false; A.msg = x === 'taken' ? '@' + un + ' is taken. Try another username.' : friendly(x); rer(); });
       } else if (kind === 'confirm') {
