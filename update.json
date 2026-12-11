@@ -1,10 +1,10 @@
 {
- "web": 63,
- "bundle": "web-63.zip",
+ "web": 64,
+ "bundle": "web-64.zip",
  "bundleMB": 24,
- "apk": 63,
+ "apk": 64,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.6",
+ "apkName": "5.6.1",
  "apkMB": 103,
- "notes": "• Upshifts accounts: sign up with your email and a username, verify with a code, and add your photo. Reading the Bible stays free for everyone\n• Reading groups now show each member’s photo and username"
+ "notes": "• Accounts now use a password: create one with your email, username and password, confirm your email, and sign in any time. Forgot your password? Reset it from the sign-in page"
 }

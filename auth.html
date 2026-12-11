@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Upshifts account</title>
+<link rel="icon" href="iphone/brand/icon-192.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#F4F0FF 0%,#FFFFFF 45%,#E6F8F6 100%);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#231C3D}
+  main{width:min(420px,92vw);text-align:center;padding:28px 22px;background:#fff;border-radius:26px;box-shadow:0 20px 50px -24px rgba(91,63,200,.45)}
+  img{width:76px;height:76px}
+  h1{font:700 23px/1.25 Georgia,serif;margin:10px 0 8px}
+  p{color:#6E6788;margin:0 0 16px}
+  form{display:flex;flex-direction:column;gap:12px;text-align:left}
+  label{font-weight:600;font-size:14px;display:flex;flex-direction:column;gap:6px}
+  input{padding:13px;border-radius:12px;border:1px solid #E6E1F5;font-size:16px}
+  button,a.b{display:block;width:100%;padding:14px;border-radius:999px;border:0;font-weight:700;font-size:16px;background:linear-gradient(135deg,#8B6FE8,#7A5BE0);color:#fff;text-decoration:none;text-align:center;cursor:pointer}
+  .err{color:#B3261E;font-size:14px}
+</style>
+</head>
+<body>
+<main id="m">
+  <img src="iphone/brand/icon-192.png" alt="Upshifts Bible">
+  <h1>One moment…</h1>
+</main>
+<script>
+  (function () {
+    var URL0 = 'https://tolqqpdhtrmthkprtazh.supabase.co', KEY = 'sb_publishable_IZWjpBML_G9SrwmGS0TkVQ_1Ka0NbAb';
+    var h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search), m = document.getElementById('m');
+    var logo = '<img src="iphone/brand/icon-192.png" alt="Upshifts Bible">';
+    var app = /Android/i.test(navigator.userAgent) ? 'intent://open#Intent;scheme=upshifts;package=app.bible.study;S.browser_fallback_url=' + encodeURIComponent('https://upshifts.github.io/bible-study-app/iphone/') + ';end' : 'https://upshifts.github.io/bible-study-app/iphone/';
+    var show = function (t, p, extra) { m.innerHTML = logo + '<h1>' + t + '</h1><p>' + p + '</p>' + (extra || ''); };
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var err = h.get('error_description') || q.get('error_description');
+    if (err) { show('That link did not work', err.replace(/\+/g, ' ') + '. Links work once and expire after a while. Go back to the app to send a new one.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>'); return; }
+    var type = h.get('type'), tok = h.get('access_token');
+    if (type === 'recovery' && tok) {
+      show('Choose a new password', 'Use at least 8 characters.', '<form id="f"><label>New password<input id="pw" type="password" minlength="8" autocomplete="new-password" required></label><p class="err" id="e"></p><button type="submit">Save new password</button></form>');
+      document.getElementById('f').onsubmit = function (e) {
+        e.preventDefault(); var pw = document.getElementById('pw').value, el = document.getElementById('e');
+        if (pw.length < 8) { el.textContent = 'Use at least 8 characters.'; return; }
+        fetch(URL0 + '/auth/v1/user', { method: 'PUT', headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) })
+          .then(function (r) { if (!r.ok) throw r.status; show('Password changed', 'Go back to Upshifts Bible and sign in with your email and new password.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>'); })
+          .catch(function () { el.textContent = 'That did not work. The link may have expired: ask for a new one in the app.'; });
+      };
+      return;
+    }
+    if (tok || type) { show('Your email is confirmed', 'Go back to Upshifts Bible and tap “I have confirmed my email” to finish your account.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>'); return; }
+    show('Upshifts account', 'Open Upshifts Bible to sign in or create an account.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>');
+  })();
+</script>
+</body>
+</html>
