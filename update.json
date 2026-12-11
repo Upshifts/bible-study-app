@@ -1,10 +1,10 @@
 {
- "web": 66,
- "bundle": "web-66.zip",
+ "web": 67,
+ "bundle": "web-67.zip",
  "bundleMB": 24,
- "apk": 65,
+ "apk": 67,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.7",
+ "apkName": "5.8",
  "apkMB": 103,
- "notes": "• Signing up with an email that already has an account now tells you so, and points you to Sign in or Forgot your password"
+ "notes": "• Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile"
 }

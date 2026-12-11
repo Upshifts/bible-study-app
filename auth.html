@@ -47,6 +47,17 @@
       };
       return;
     }
+    // Google sign-in: hand the session to the app it started from
+    if (tok && (h.get('provider_token') || !type)) {
+      var at = tok, rt = h.get('refresh_token') || '', ei = h.get('expires_in') || '3600';
+      var web = 'https://upshifts.github.io/bible-study-app/iphone/#oa=' + encodeURIComponent(JSON.stringify({ access_token: at, refresh_token: rt, expires_in: +ei }));
+      if (/Android/i.test(navigator.userAgent)) {
+        var it = 'intent://auth?at=' + encodeURIComponent(at) + '&rt=' + encodeURIComponent(rt) + '&ei=' + encodeURIComponent(ei) + '#Intent;scheme=upshifts;package=app.bible.study;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+        show('Signed in with Google', 'Opening Upshifts Bible…', '<a class="b" href="' + it + '">Open Upshifts Bible</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser instead</a></p>');
+        location.href = it;
+      } else { show('Signed in with Google', 'Opening Upshifts Bible…', ''); location.replace(web); }
+      return;
+    }
     if (tok || type) { show('Your email is confirmed', 'Go back to Upshifts Bible and tap “I have confirmed my email” to finish your account.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>'); return; }
     show('Upshifts account', 'Open Upshifts Bible to sign in or create an account.', '<a class="b" href="' + app + '">Open Upshifts Bible</a>');
   })();
