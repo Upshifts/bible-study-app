@@ -1838,3 +1838,137 @@ begin
     create policy "anyone sees covers" on storage.objects for select using (bucket_id = 'group-covers');
   end if;
 end $$;
+-- ============================================================================
+-- ACCOUNTS: an Upshifts profile (username, name, photo) for everything beyond reading the Bible.
+-- Signing up: email + username -> a 6-digit code to the email -> the profile with a photo.
+-- The username is unique. Age group, country, language, church, role and bio stay private to the owner.
+-- MANNA and Upshifts Together refuse anyone who has not made a profile.
+-- ============================================================================
+
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9._]{3,20}$'),
+  display_name text not null check (char_length(btrim(display_name)) between 1 and 40),
+  photo_url text check (photo_url is null or photo_url ~ '^https?://'),
+  bio text not null default '' check (char_length(bio) <= 300),
+  age_group text not null default '' check (char_length(age_group) <= 30),
+  country text not null default '' check (char_length(country) <= 60),
+  lang text not null default '' check (char_length(lang) <= 30),
+  church text not null default '' check (char_length(church) <= 80),
+  role text not null default '' check (char_length(role) <= 40),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "own account" on public.profiles;
+create policy "own account" on public.profiles for select to authenticated using (user_id = (select auth.uid()));
+grant select on public.profiles to authenticated;
+revoke insert, update, delete, truncate on public.profiles from anon, authenticated;
+
+-- is a username free? (asked while signing up, before the email is verified)
+create or replace function public.username_available(p_username text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select lower(btrim(coalesce(p_username, ''))) ~ '^[a-z0-9._]{3,20}$'
+     and lower(btrim(p_username)) not in ('admin', 'upshifts', 'support', 'moderator', 'official', 'root', 'system')
+     and not exists (select 1 from public.profiles where username = lower(btrim(p_username)) and user_id is distinct from auth.uid())
+$$;
+
+create or replace function public.profile_get() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  return (select to_jsonb(p) - 'user_id' from public.profiles p where user_id = u);
+end $$;
+
+create or replace function public.profile_save(p_username text, p_display text, p_photo text, p_bio text, p_age text, p_country text, p_lang text, p_church text, p_role text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); un text := lower(btrim(coalesce(p_username, '')));
+begin
+  if u is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not public.username_available(un) then
+    return jsonb_build_object('ok', false, 'error', case when un !~ '^[a-z0-9._]{3,20}$' then 'Choose a username of 3 to 20 letters, numbers, dots or underscores.' else '@' || un || ' is taken. Try another username.' end);
+  end if;
+  if char_length(btrim(coalesce(p_display, ''))) not between 1 and 40 then return jsonb_build_object('ok', false, 'error', 'Enter your name (up to 40 letters).'); end if;
+  if p_photo is not null and p_photo <> '' and p_photo !~ '^https?://' then return jsonb_build_object('ok', false, 'error', 'That photo could not be used.'); end if;
+  begin
+    insert into public.profiles as x (user_id, username, display_name, photo_url, bio, age_group, country, lang, church, role)
+    values (u, un, btrim(p_display), nullif(p_photo, ''), left(btrim(coalesce(p_bio, '')), 300), left(coalesce(p_age, ''), 30), left(btrim(coalesce(p_country, '')), 60),
+            left(coalesce(p_lang, ''), 30), left(btrim(coalesce(p_church, '')), 80), left(coalesce(p_role, ''), 40))
+    on conflict (user_id) do update set username = excluded.username, display_name = excluded.display_name,
+      photo_url = case when p_photo is null then x.photo_url else excluded.photo_url end,
+      bio = excluded.bio, age_group = excluded.age_group, country = excluded.country, lang = excluded.lang, church = excluded.church, role = excluded.role, updated_at = now();
+  exception when unique_violation then
+    return jsonb_build_object('ok', false, 'error', '@' || un || ' is taken. Try another username.');
+  end;
+  -- the name shown in reading groups follows the profile
+  update public.together_members set display_name = left(btrim(p_display), 40) where user_id = u;
+  return jsonb_build_object('ok', true, 'profile', public.profile_get());
+end $$;
+
+create or replace function public.profile_delete() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  delete from public.profiles where user_id = u;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.username_available(text), public.profile_get(), public.profile_save(text, text, text, text, text, text, text, text, text), public.profile_delete() from public, anon;
+grant execute on function public.username_available(text) to anon, authenticated;
+grant execute on function public.profile_get(), public.profile_save(text, text, text, text, text, text, text, text, text), public.profile_delete() to authenticated;
+
+-- MANNA and Together need a profile: the one helper every one of their functions starts with checks it
+create or replace function public._manna_uid() returns uuid language plpgsql stable set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not exists (select 1 from public.profiles where user_id = u) then raise exception 'Create your Upshifts account first.' using errcode = '28000'; end if;
+  return u;
+end $$;
+revoke all on function public._manna_uid() from public, anon, authenticated;
+
+-- reading groups show each member's photo and username
+create or replace function public.together_dashboard(p_group uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); gr public.together_groups; t date; ti int; admin boolean;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  select * into gr from public.together_groups where id = p_group;
+  t := public._together_today(uid); ti := t - gr.start_date; admin := public._together_is_member(p_group, true);
+  return jsonb_build_object(
+    'group', jsonb_build_object('id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'plan_id', gr.plan_id,
+       'plan_days', gr.plan_days, 'start_date', gr.start_date, 'today', ti),
+    'me', uid, 'admin', admin,
+    'members', coalesce((select jsonb_agg(jsonb_build_object(
+        'user_id', m.user_id, 'name', coalesce(pf.display_name, m.display_name), 'username', pf.username, 'photo', pf.photo_url, 'role', m.role, 'joined_at', m.joined_at,
+        'done', (select count(*) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id),
+        'days', coalesce((select jsonb_agg(p.day_index order by p.day_index) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id), '[]'::jsonb),
+        'today_done', exists (select 1 from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id and p.day_index = ti),
+        'reading_now', coalesce((select mp.last_beat > now() - interval '2 minutes' from public.manna_profiles mp where mp.user_id = m.user_id), false),
+        'last_done', (select max(done_at) from public.together_progress p where p.group_id = gr.id and p.user_id = m.user_id))
+      order by m.role, m.joined_at) from public.together_members m left join public.profiles pf on pf.user_id = m.user_id where m.group_id = gr.id), '[]'::jsonb),
+    'invites', case when admin then coalesce((select jsonb_agg(jsonb_build_object('code', i.code, 'uses', i.uses, 'created_at', i.created_at) order by i.created_at desc)
+        from public.together_invites i where i.group_id = gr.id and i.revoked_at is null), '[]'::jsonb) else '[]'::jsonb end,
+    'stamp', (select greatest(max(p.done_at), max(m.joined_at)) from public.together_members m left join public.together_progress p on p.group_id = m.group_id and p.user_id = m.user_id where m.group_id = gr.id)
+  );
+end $$;
+
+-- profile photos: public pictures, each person writes only into their own folder
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('avatars', 'avatars', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+      on conflict (id) do update set public = true, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+    drop policy if exists "own avatar add" on storage.objects;
+    create policy "own avatar add" on storage.objects for insert to authenticated
+      with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+    drop policy if exists "own avatar change" on storage.objects;
+    create policy "own avatar change" on storage.objects for update to authenticated
+      using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+    drop policy if exists "anyone sees avatars" on storage.objects;
+    create policy "anyone sees avatars" on storage.objects for select using (bucket_id = 'avatars');
+  end if;
+end $$;

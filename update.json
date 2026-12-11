@@ -1,10 +1,10 @@
 {
- "web": 61,
- "bundle": "web-61.zip",
+ "web": 62,
+ "bundle": "web-62.zip",
  "bundleMB": 24,
  "apk": 60,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "5.5",
  "apkMB": 103,
- "notes": "• MANNA and Upshifts Together are now live: sign in from My Journey or Upshifts Together with your email"
+ "notes": "• Upshifts accounts: sign up with your email and a username, verify with a code, and add your photo. Reading the Bible stays free for everyone\n• Reading groups now show each member’s photo and username"
 }
