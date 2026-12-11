@@ -737,9 +737,9 @@
     if (on) { S2.done[d] = day(); p.days[d].forEach(function (r, k) { if (!S2.items[d + '.' + k]) S2.items[d + '.' + k] = day(); }); }
     else { delete S2.done[d]; p.days[d].forEach(function (r, k) { delete S2.items[d + '.' + k]; }); }
     var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } if (!pr.finished) delete S2.finishedAt;
-    rpsv();
+    rpsv(); try { if (window.__rpDayHook) window.__rpDayHook(id, d, !!S2.done[d]); } catch (e) {}
   }
-  function setItem(id, d, k, on) { var S2 = RP.plans[id], p = getPlan(id); if (!S2 || !p) return; if (on) S2.items[d + '.' + k] = day(); else { delete S2.items[d + '.' + k]; delete S2.done[d]; } if (dayDone(S2, d, p)) S2.done[d] = S2.done[d] || day(); var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } rpsv(); }
+  function setItem(id, d, k, on) { var S2 = RP.plans[id], p = getPlan(id); if (!S2 || !p) return; if (on) S2.items[d + '.' + k] = day(); else { delete S2.items[d + '.' + k]; delete S2.done[d]; } if (dayDone(S2, d, p)) S2.done[d] = S2.done[d] || day(); var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } rpsv(); try { if (window.__rpDayHook) window.__rpDayHook(id, d, !!S2.done[d]); } catch (e) {} }
 
   /* ---- cover art ---- */
   var RPI = {
@@ -960,6 +960,17 @@
     RP.custom = RP.custom || []; if (RP.custom.some(function (x) { return x.id === plan.id; })) return;
     var p2 = JSON.parse(JSON.stringify(plan)); p2.stats = { readings: p2.days.length }; RP.custom.push(p2); RPOK[p2.id] = rpValidate(p2); rpsv();
   };
+  // UPSHIFTS TOGETHER reads the same plan library and the reader's own progress (one source of truth)
+  window.__rpLib = function () { return RPD && RPD.plans ? RPD.plans : null; };
+  window.__rpGet = function (id) { return getPlan(id); };
+  window.__rpFollow = function (id, start) { if (!getPlan(id) || RP.plans[id]) return; RP.plans[id] = { start: start || day(), items: {}, done: {} }; rpsv(); };
+  window.__rpDone = function (id) { var S2 = RP.plans[id]; return S2 ? Object.keys(S2.done).map(Number) : []; };
+  window.__rpSetDone = function (id, days) {
+    var S2 = RP.plans[id], p = getPlan(id), ch = false; if (!S2 || !p) return;
+    days.forEach(function (d) { if (!S2.done[d] && p.days[d]) { S2.done[d] = day(); p.days[d].forEach(function (r, k) { if (!S2.items[d + '.' + k]) S2.items[d + '.' + k] = day(); }); ch = true; } });
+    if (ch) rpsv();
+  };
+  window.__rpLabel = function (r) { try { return rlabel(r); } catch (e) { return String(r); } };
   var actR = act;
   act = function (a, d) {
     d = d || {};
@@ -4326,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 60, n: '5.5', items: [['Upshifts Together: read a plan with family and friends. Create a group around any reading plan, invite people with a link or WhatsApp, and see who has read today, live', 'together'], ['MANNA is now switched on: sign in from My Journey to start earning', 'journey']] },
       { v: 59, n: '5.4', items: [['MANNA: earn Manna for your time in the Word (a daily visit, 10 minutes of reading, verses, whole chapters, two chapters in a day and reading streaks) and spend it on themes, a second Genesis narrator, devotional plans, badges and Grace Days. Open My Journey from the menu', 'journey'], ['Four new reward themes: Manna, Jordan, Royal and Pearl', 'journey']] },
       { v: 58, n: '5.3', items: [['Rich voice for the audio Bible: more body, bass and warmth, a clear front and a small warm room, on every book. Switch it in the player with Rich voice, next to Scenes', 'lvaudio']] },
       { v: 57, n: '5.2', items: [['Your main Bible now speaks everywhere: the Who I am in Christ cards, the wallpaper verses, the verse of the day and the morning notification all use its words and book names. Choose Shona and they come in Shona', 'home']] },
@@ -6705,7 +6717,7 @@
      supabase/manna.sql): the app only reports what is on screen. Balances, the ledger, streaks and unlocks live on
      the server and follow the reader to every device. Nothing here can change a balance by itself. */
   (function () {
-    var CFG = { url: '__MANNA_URL__', key: '__MANNA_KEY__' };
+    var CFG = { url: 'https://eoljxzgdirhacqgycojs.supabase.co', key: 'sb_publishable_IAfu5kTFGpjhWsU3djWq5w_En4hzlnI' };
     try { var oc = JSON.parse(localStorage.getItem('manna_cfg') || 'null'); if (oc && oc.url && oc.key) CFG = oc; } catch (e) {}
     var ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.url) && CFG.key.length > 30 || /^http:\/\/127\.0\.0\.1:\d+$/.test(CFG.url);
     var ls = { g: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, s: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -6963,12 +6975,304 @@
           }).catch(function () { UI.busy = false; UI.msg = 'No connection. Try again when you are online.'; rer(); });
       }
     }, true);
-    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello };
+    window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh,
+      signInHtml: function () { var s = SES; SES = null; var h = journeyHtml(); SES = s; var m = /<section class="mncard mnwel">[\s\S]*?<\/section>/.exec(h); return m ? m[0] : ''; } };
     applyUnlocks(); hello();
     if (ON && SES) setTimeout(function () { rpc('manna_state').then(function (j) { setState(j); rer(); }).catch(function () {}); }, 1500);
   })();
+  /* 70. UPSHIFTS TOGETHER: read an existing plan with others. The group points at the plan's id in the reading-plan
+     library; each member's ticks are their own, kept on the MANNA server (supabase/together.sql) and mirrored into
+     the reader's own plan progress. Reading in a group earns Manna exactly as reading alone does: once. */
+  (function () {
+    var M = window.__manna; if (!M) return;
+    var ls = { g: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, s: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var say = function (t) { try { toast(t); } catch (e) {} };
+    var rer = function () { try { render(); } catch (e) {} };
+    var today = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var SITE = 'https://upshifts.github.io/bible-study-app/';
+    var TG = { tab: 'mine', groups: ls.g('tg_groups', null), dash: null, gid: null, c: { name: '', desc: '', plan: null, start: today(), q: '', prev: null, cover: null, coverUrl: '' }, j: { code: '', peek: null }, busy: false, msg: '', invite: null, menu: null, edit: false };
+    var signed = function () { return M.on && M.session(); };
+    var me = function () { var s = M.session(); return (typeof P !== 'undefined' && P && P.name) || (s && s.user && s.user.email ? s.user.email.split('@')[0] : 'Reader'); };
+    var plans = function () { return (window.__rpLib && window.__rpLib()) || []; };
+    var plan = function (id) { return window.__rpGet ? window.__rpGet(id) : null; };
+    var lbl = function (r) { return window.__rpLabel ? window.__rpLabel(r) : e3(r); };
+    var fmtDate = function (s) { try { return new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return s; } };
+    var link = function (code) { return SITE + 'join.html?c=' + code; };
+
+    /* ---------- talking to the server ---------- */
+    var call = function (fn, args) { return M.rpc(fn, args || {}); };
+    var loadGroups = function () { if (!signed()) return Promise.resolve(); return call('together_my_groups').then(function (g) { TG.groups = g; ls.s('tg_groups', g); }); };
+    var lastSig = '';
+    var loadDash = function (quiet) {
+      if (!TG.gid) return Promise.resolve();
+      return call('together_dashboard', { p_group: TG.gid }).then(function (d) {
+        var sig = JSON.stringify([d.members, d.invites, d.group]); var changed = sig !== lastSig; lastSig = sig; TG.dash = d; syncMine(d);
+        if (!quiet || changed) { if (view === 'together' && !document.activeElement.closest('#main input, #main textarea')) rer(); }
+      }).catch(function (e) { if (/not in this group/i.test(String(e))) { TG.gid = null; TG.dash = null; TG.tab = 'mine'; loadGroups().then(rer); } });
+    };
+    // my own ticks: the server and this phone's plan progress agree both ways
+    var syncMine = function (d) {
+      var mine = (d.members || []).filter(function (m) { return m.user_id === d.me; })[0]; if (!mine) return;
+      var pid = d.group.plan_id; if (!plan(pid)) return;
+      if (window.__rpFollow) window.__rpFollow(pid, d.group.start_date);
+      var srv = mine.days || [], loc = window.__rpDone ? window.__rpDone(pid) : [];
+      var toLocal = srv.filter(function (x) { return loc.indexOf(x) < 0; }), toSrv = loc.filter(function (x) { return srv.indexOf(x) < 0 && x < d.group.plan_days; });
+      if (toLocal.length && window.__rpSetDone) window.__rpSetDone(pid, toLocal);
+      if (toSrv.length) call('together_mark', { p_group: d.group.id, p_days: toSrv, p_done: true }).then(function () { loadDash(true); }).catch(function () {});
+    };
+    // a day ticked in the plan reader goes to every group reading that plan (or waits until there is a connection)
+    var Q = ls.g('tg_q', []);
+    var flush = function () {
+      if (!signed() || !Q.length) return; var q = Q.slice();
+      Promise.all(q.map(function (x) { return call('together_mark', { p_group: x.g, p_days: [x.d], p_done: x.on }); })).then(function () { Q = Q.slice(q.length); ls.s('tg_q', Q); if (TG.gid) loadDash(true); }).catch(function () {});
+    };
+    window.__rpDayHook = function (pid, d, on) {
+      (TG.groups || []).filter(function (g) { return g.plan_id === pid && d < g.plan_days; }).forEach(function (g) { Q.push({ g: g.id, d: d, on: on }); });
+      ls.s('tg_q', Q); flush();
+    };
+
+    /* ---------- pages ---------- */
+    var hd = function (title, back) { return '<header class="tghead">' + (back ? '<button class="ib" data-act="tgback" aria-label="Back">' + ic('cl', 18) + '</button>' : '<button class="ib tgmenu" data-act="side" aria-label="Menu">' + ic('menu') + '</button>') + '<div><small>UPSHIFTS TOGETHER</small><h1>' + e3(title) + '</h1></div></header>'; };
+    var tabs = function () { return '<nav class="tgtabs" role="tablist">' + [['mine', 'My Groups'], ['create', 'Create Group'], ['join', 'Join Group']].map(function (t) { return '<button role="tab" aria-selected="' + (TG.tab === t[0]) + '" data-act="tgtab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</nav>'; };
+    var cover = function (g, cls) { return g.cover_url ? '<div class="' + cls + '" style="background-image:url(\'' + e3(g.cover_url) + '\')"></div>' : '<div class="' + cls + ' tgnocover"><span>' + e3((g.name || '?').charAt(0)) + '</span></div>'; };
+    var bar = function (p) { return '<div class="tgbar"><i style="width:' + Math.max(0, Math.min(100, Math.round(p))) + '%"></i></div>'; };
+    var mineHtml = function () {
+      var G = TG.groups;
+      if (G === null) { loadGroups().then(rer).catch(function () {}); return '<p class="tgdim">Loading your groups…</p>'; }
+      if (!G.length) return '<section class="tgempty"><div class="tgeg"></div><h2>Read the Bible together</h2><p>Start a group around any reading plan, invite family and friends with a link, and see each other’s progress every day.</p><div class="tgrow"><button class="tgb pri" data-act="tgtab" data-t="create">Create Group</button><button class="tgb" data-act="tgtab" data-t="join">Join with a code</button></div></section>';
+      return G.map(function (g) {
+        var p = plan(g.plan_id), dayN = Math.max(0, Math.min(g.plan_days - 1, g.today));
+        return '<button class="tgcard" data-act="tgopen" data-g="' + g.id + '">' + cover(g, 'tgcov') + '<div class="tgci"><b>' + e3(g.name) + '</b><small>' + e3(p ? p.title : g.plan_id) + ' · ' + (g.today < 0 ? 'starts ' + fmtDate(g.start_date) : 'Day ' + (dayN + 1) + ' of ' + g.plan_days) + '</small>' +
+          bar(g.my_done / g.plan_days * 100) + '<small>' + g.members + ' member' + (g.members === 1 ? '' : 's') + ' · ' + g.done_today + ' read today' + (g.role === 'admin' ? ' · admin' : '') + '</small></div></button>';
+      }).join('');
+    };
+    var createHtml = function () {
+      var c = TG.c, L = plans(), p = c.plan && plan(c.plan);
+      if (c.prev) {   // previewing a plan's schedule
+        var pv = plan(c.prev); if (!pv) { c.prev = null; return createHtml(); }
+        return '<section class="tgsec"><h3>' + e3(pv.title) + '</h3><p class="tgdim">' + e3(pv.desc || '') + '</p><p class="tgmeta">' + pv.days.length + ' days</p><ol class="tgsched">' +
+          pv.days.slice(0, 14).map(function (d, i) { return '<li><span>Day ' + (i + 1) + '</span>' + d.map(lbl).join(', ') + '</li>'; }).join('') + (pv.days.length > 14 ? '<li class="tgdim">…and ' + (pv.days.length - 14) + ' more days</li>' : '') + '</ol>' +
+          '<div class="tgrow"><button class="tgb pri" data-act="tgpick" data-p="' + e3(pv.id) + '">Choose this plan</button><button class="tgb" data-act="tgprevx">Back to plans</button></div></section>';
+      }
+      var t = c.q.trim().toLowerCase(), hits = L.filter(function (x) { return !t || (x.title + ' ' + (x.desc || '')).toLowerCase().indexOf(t) >= 0; });
+      return '<form class="tgform" data-tgform="create">' +
+        '<label>Group name<input name="name" maxlength="60" required value="' + e3(c.name) + '" placeholder="For example: Family Psalms"></label>' +
+        '<label>Description <small>optional</small><textarea name="desc" maxlength="400" rows="2" placeholder="What you are reading for">' + e3(c.desc) + '</textarea></label>' +
+        '<div class="tgfield"><span>Cover picture <small>optional</small></span><label class="tgcoverpick">' + (c.coverUrl ? '<img src="' + c.coverUrl + '" alt="">' : '<span>Add a picture</span>') + '<input type="file" accept="image/*" data-tgcover hidden></label></div>' +
+        '<div class="tgfield"><span>Reading plan</span>' + (p ? '<div class="tgchosen"><div><b>' + e3(p.title) + '</b><small>' + p.days.length + ' days</small></div><button type="button" class="tgb" data-act="tgpick" data-p="">Change</button></div>'
+          : '<input class="tgq" placeholder="Search ' + L.length + ' plans" value="' + e3(c.q) + '" data-tgq><div class="tgplans">' + (L.length ? hits.slice(0, 40).map(function (x) { return '<div class="tgplan"><div><b>' + e3(x.title) + '</b><small>' + x.days.length + ' days · ' + e3((x.desc || '').slice(0, 90)) + '</small></div><button type="button" class="tgb" data-act="tgprev" data-p="' + e3(x.id) + '">View</button></div>'; }).join('') : '<p class="tgdim">The plan library is still loading…</p>') + '</div>') + '</div>' +
+        '<label>Start date<input type="date" name="start" required value="' + e3(c.start) + '"></label>' +
+        (TG.msg ? '<p class="tgmsg" role="alert">' + e3(TG.msg) + '</p>' : '') +
+        '<button class="tgb pri tgwide" type="submit"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Creating…' : 'Create group') + '</button></form>';
+    };
+    var joinHtml = function () {
+      var pk = TG.j.peek;
+      if (pk && pk.ok) return '<section class="tgsec tgpeek">' + cover(pk, 'tgcovbig') + '<h2>' + e3(pk.name) + '</h2>' + (pk.description ? '<p class="tgdim">' + e3(pk.description) + '</p>' : '') +
+        '<p class="tgmeta">' + e3((plan(pk.plan_id) || {}).title || pk.plan_id) + ' · from ' + fmtDate(pk.start_date) + ' · ' + pk.members + ' member' + (pk.members === 1 ? '' : 's') + '</p>' +
+        (pk.member ? '<button class="tgb pri tgwide" data-act="tgopen" data-g="' + pk.group_id + '">Open the group</button>' : '<button class="tgb pri tgwide" data-act="tgjoin"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Joining…' : 'Join this group') + '</button>') +
+        '<button class="tgb tgwide" data-act="tgjclear">Use another code</button></section>';
+      return '<form class="tgform" data-tgform="join"><p class="tgdim">Open the invitation link you were sent, or type its code.</p><label>Invitation code<input name="code" maxlength="40" autocapitalize="characters" autocomplete="off" required value="' + e3(TG.j.code) + '" placeholder="ABCD234XYZ"></label>' +
+        (pk && !pk.ok ? '<p class="tgmsg" role="alert">' + e3(pk.error) + '</p>' : '') + (TG.msg ? '<p class="tgmsg" role="alert">' + e3(TG.msg) + '</p>' : '') +
+        '<button class="tgb pri tgwide" type="submit"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Checking…' : 'Continue') + '</button></form>';
+    };
+    var inviteBox = function (code, admin) {
+      var url = link(code), msg = 'Join my Bible reading group in Upshifts Bible: ' + url;
+      return '<div class="tginv"><small>Invitation link</small><code>' + e3(url) + '</code><div class="tgrow"><button class="tgb pri" data-act="tgcopy" data-u="' + e3(url) + '">Copy link</button>' +
+        '<a class="tgb tgwa" href="https://wa.me/?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" data-tgwa="' + e3(msg) + '">WhatsApp</a>' +
+        (admin ? '<button class="tgb" data-act="tgrevoke" data-c="' + code + '">Cancel link</button>' : '') + '</div><small class="tgdim">Code ' + code + ' · anyone with the link can join after signing in.</small></div>';
+    };
+    var groupHtml = function () {
+      var d = TG.dash; if (!d) { loadDash(); return hd('Group', true) + '<p class="tgdim">Loading…</p>'; }
+      var g = d.group, p = plan(g.plan_id), ti = g.today, dayI = Math.max(0, Math.min(g.plan_days - 1, ti)), started = ti >= 0, over = ti >= g.plan_days;
+      var refs = p && p.days[dayI] ? p.days[dayI] : [], mem = d.members || [], meM = mem.filter(function (m) { return m.user_id === d.me; })[0] || { done: 0 };
+      var doneT = mem.filter(function (m) { return m.today_done; }), now = mem.filter(function (m) { return !m.today_done && m.reading_now; }), not = mem.filter(function (m) { return !m.today_done && !m.reading_now; });
+      var overall = mem.length ? mem.reduce(function (s, m) { return s + m.done; }, 0) / (mem.length * g.plan_days) * 100 : 0;
+      var chips = function (L) { return L.length ? L.map(function (m) { return '<span class="tgchip">' + e3(m.user_id === d.me ? 'You' : m.name) + '</span>'; }).join('') : '<span class="tgdim">No one</span>'; };
+      var h = hd(g.name, true) + '<section class="tghero">' + cover(g, 'tgcovbig') + '<div class="tgheroi"><small>' + e3(p ? p.title : g.plan_id) + '</small><h2>' + (started ? (over ? 'Plan complete' : 'Day ' + (dayI + 1) + ' of ' + g.plan_days) : 'Starts ' + fmtDate(g.start_date)) + '</h2>' + (g.description ? '<p>' + e3(g.description) + '</p>' : '') + '</div></section>';
+      if (started && !over && refs.length) {
+        var mineDone = meM.today_done;
+        h += '<section class="tgsec tgtoday"><small>Today’s reading</small><h3>' + refs.map(lbl).join(', ') + '</h3><div class="tgrow">' +
+          (mineDone ? '<span class="tgok">✓ You’ve read today’s passage</span><button class="tgb" data-act="tgread" data-d="' + dayI + '">Read again</button>'
+            : '<button class="tgb pri" data-act="tgread" data-d="' + dayI + '">Read today’s passage</button><button class="tgb" data-act="tgdone" data-d="' + dayI + '">I’ve read it</button>') + '</div></section>';
+      }
+      h += '<section class="tgsec"><h3>Today</h3><div class="tgstat"><div><b>' + doneT.length + '</b><small>finished</small></div><div><b>' + now.length + '</b><small>reading now</small></div><div><b>' + not.length + '</b><small>not started</small></div><div><b>' + mem.length + '</b><small>members</small></div></div>' +
+        '<div class="tgline"><span class="dot ok"></span><span>Finished</span>' + chips(doneT) + '</div><div class="tgline"><span class="dot now"></span><span>Reading now</span>' + chips(now) + '</div><div class="tgline"><span class="dot"></span><span>Not started</span>' + chips(not) + '</div>' +
+        '<h4>Group progress</h4>' + bar(overall) + '<p class="tgmeta">' + Math.round(overall) + '% of the plan, all members together</p></section>';
+      h += '<section class="tgsec"><h3>Members and progress</h3>' + mem.map(function (m) {
+        var pct = m.done / g.plan_days * 100, isMe = m.user_id === d.me;
+        return '<div class="tgmem"><span class="tgav">' + e3((m.name || '?').charAt(0).toUpperCase()) + '</span><div class="tgmi"><b>' + e3(isMe ? m.name + ' (you)' : m.name) + (m.role === 'admin' ? ' <small class="tgadm">admin</small>' : '') + '</b>' + bar(pct) +
+          '<small>' + m.done + ' of ' + g.plan_days + ' days' + (m.today_done ? ' · read today' : m.reading_now ? ' · reading now' : '') + '</small></div>' +
+          (d.admin && !isMe ? '<button class="ib" data-act="tgmenu" data-u="' + m.user_id + '" aria-label="Manage ' + e3(m.name) + '">⋯</button>' : '') +
+          (TG.menu === m.user_id ? '<div class="tgpop"><button data-act="tgman" data-u="' + m.user_id + '" data-a="' + (m.role === 'admin' ? 'member' : 'admin') + '">' + (m.role === 'admin' ? 'Make a member' : 'Make an admin') + '</button><button class="danger" data-act="tgman" data-u="' + m.user_id + '" data-a="remove">Remove from group</button></div>' : '') + '</div>';
+      }).join('') + '</section>';
+      if (d.admin) {
+        h += '<section class="tgsec"><h3>Invite people</h3>' + ((d.invites || []).length ? d.invites.map(function (i) { return inviteBox(i.code, true); }).join('') : '<p class="tgdim">No open invitation links.</p>') + '<button class="tgb" data-act="tginvite">New invitation link</button></section>';
+        h += TG.edit ? '<section class="tgsec"><h3>Group details</h3><form class="tgform" data-tgform="edit"><label>Group name<input name="name" maxlength="60" value="' + e3(g.name) + '"></label><label>Description<textarea name="desc" maxlength="400" rows="2">' + e3(g.description) + '</textarea></label>' +
+          '<div class="tgfield"><span>Cover picture</span><label class="tgcoverpick">' + (TG.c.coverUrl || g.cover_url ? '<img src="' + e3(TG.c.coverUrl || g.cover_url) + '" alt="">' : '<span>Add a picture</span>') + '<input type="file" accept="image/*" data-tgcover hidden></label></div>' +
+          '<div class="tgrow"><button class="tgb pri" type="submit"' + (TG.busy ? ' disabled' : '') + '>Save</button><button class="tgb" type="button" data-act="tgedit">Cancel</button></div></form></section>' : '';
+      }
+      h += '<div class="tgfoot">' + (d.admin && !TG.edit ? '<button class="tgb" data-act="tgedit">Edit group</button>' : '') + '<button class="tgb tgleave" data-act="tgleave">Leave group</button></div>';
+      return h;
+    };
+    var pageHtml = function () {
+      var h = '<div class="tgpage">';
+      if (!M.on) return h + hd('Groups') + '<section class="tgempty"><h2>Almost ready</h2><p>Reading together starts as soon as the Upshifts server is connected.</p></section></div>';
+      if (!signed()) return h + hd('Groups') + '<p class="tgdim tgsignp">Sign in to create or join a reading group. It is the same sign-in as MANNA.</p>' + M.signInHtml() + '</div>';
+      if (TG.invite) return h + hd('Invite your group', false) + '<section class="tgsec tgdone"><div class="tgeg"></div><h2>' + e3(TG.invite.name) + ' is ready</h2><p class="tgdim">Send this link to the people you want to read with.</p>' + inviteBox(TG.invite.code, false) + '<button class="tgb pri tgwide" data-act="tgopen" data-g="' + TG.invite.gid + '">Go to the group</button></section></div>';
+      if (TG.gid) return h + groupHtml() + '</div>';
+      return h + hd('Groups') + tabs() + '<div class="tgbody">' + (TG.tab === 'create' ? createHtml() : TG.tab === 'join' ? joinHtml() : mineHtml()) + '</div></div>';
+    };
+
+    /* ---------- cover pictures: made small on the phone, stored in Supabase Storage ---------- */
+    var shrink = function (file) {
+      return new Promise(function (ok, no) {
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function () { var w = img.width, h = img.height, s = Math.min(1, 1200 / Math.max(w, h)), cv = document.createElement('canvas'); cv.width = Math.round(w * s); cv.height = Math.round(h * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); cv.toBlob(function (b) { b ? ok(b) : no(); }, 'image/jpeg', 0.82); };
+        img.onerror = no; img.src = url;
+      });
+    };
+    var upload = function (gid, blob) {
+      var path = gid + '/cover-' + Date.now() + '.jpg';
+      return M.fresh().then(function () {
+        return fetch(M.cfg.url + '/storage/v1/object/group-covers/' + path, { method: 'POST', headers: { apikey: M.cfg.key, Authorization: 'Bearer ' + M.session().access_token, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: blob });
+      }).then(function (r) { if (!r.ok) throw 'upload'; return M.cfg.url + '/storage/v1/object/public/group-covers/' + path; });
+    };
+    document.addEventListener('change', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-tgcover]') || !e.target.files[0]) return;
+      shrink(e.target.files[0]).then(function (b) { TG.c.cover = b; TG.c.coverUrl = URL.createObjectURL(b); rer(); }).catch(function () { say('That picture could not be opened. Try another.'); });
+    }, true);
+    document.addEventListener('input', function (e) {
+      if (e.target.matches && e.target.matches('[data-tgq]')) { TG.c.q = e.target.value; var pos = e.target.selectionStart; rer(); var q = document.querySelector('[data-tgq]'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }
+      var f = e.target.closest && e.target.closest('[data-tgform="create"]'); if (f && e.target.name) { if (e.target.name === 'name') TG.c.name = e.target.value; if (e.target.name === 'desc') TG.c.desc = e.target.value; if (e.target.name === 'start') TG.c.start = e.target.value; }
+      var j = e.target.closest && e.target.closest('[data-tgform="join"]'); if (j && e.target.name === 'code') TG.j.code = e.target.value;
+    }, true);
+    var codeOf = function (s) { var m = /[?&]c=([A-Za-z0-9]{10})/.exec(s) || /\b([A-HJ-NP-Za-hj-np-z2-9]{10})\b/.exec(s); return m ? m[1].toUpperCase() : ''; };
+    document.addEventListener('submit', function (e) {
+      var f = e.target.closest && e.target.closest('[data-tgform]'); if (!f) return; e.preventDefault(); if (TG.busy) return; TG.msg = '';
+      if (f.dataset.tgform === 'create') {
+        var c = TG.c, p = c.plan && plan(c.plan);
+        if (!c.name.trim()) { TG.msg = 'Give the group a name.'; rer(); return; }
+        if (!p) { TG.msg = 'Choose a reading plan.'; rer(); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.start)) { TG.msg = 'Choose a start date.'; rer(); return; }
+        TG.busy = true; rer();
+        call('together_create', { p_name: c.name.trim(), p_description: c.desc.trim(), p_plan: p.id, p_days: p.days.length, p_start: c.start, p_display: me() }).then(function (r) {
+          var gid = r.group_id, code = r.code, name = c.name.trim();
+          if (window.__rpFollow) window.__rpFollow(p.id, c.start);
+          var after = c.cover ? upload(gid, c.cover).then(function (u) { return call('together_update', { p_group: gid, p_name: null, p_description: null, p_cover: u }); }).catch(function () { say('The group is made, but the picture did not upload. Add it later from Edit group.'); }) : Promise.resolve();
+          return after.then(function () { TG.busy = false; TG.c = { name: '', desc: '', plan: null, start: today(), q: '', prev: null, cover: null, coverUrl: '' }; TG.invite = { gid: gid, code: code, name: name }; return loadGroups(); }).then(rer);
+        }).catch(function (err) { TG.busy = false; TG.msg = String(err).replace(/^error \d+$/, 'That did not work. Check your connection and try again.'); rer(); });
+      } else if (f.dataset.tgform === 'join') {
+        var code = codeOf(TG.j.code) || TG.j.code.trim().toUpperCase(); if (!/^[A-HJ-NP-Z2-9]{10}$/.test(code)) { TG.msg = 'An invitation code has 10 letters and numbers.'; rer(); return; }
+        TG.busy = true; rer();
+        call('together_peek', { p_code: code }).then(function (pk) { TG.busy = false; TG.j.code = code; TG.j.peek = pk; rer(); }).catch(function () { TG.busy = false; TG.msg = 'No connection. Try again.'; rer(); });
+      } else if (f.dataset.tgform === 'edit') {
+        var nm = f.querySelector('[name=name]').value, ds = f.querySelector('[name=desc]').value, gid2 = TG.gid; TG.busy = true; rer();
+        (TG.c.cover ? upload(gid2, TG.c.cover) : Promise.resolve(null)).then(function (u) { return call('together_update', { p_group: gid2, p_name: nm, p_description: ds, p_cover: u }); })
+          .then(function () { TG.busy = false; TG.edit = false; TG.c.cover = null; TG.c.coverUrl = ''; say('Group saved'); return loadDash(); })
+          .catch(function () { TG.busy = false; say('That did not save. Check your connection.'); rer(); });
+      }
+    }, true);
+
+    var aT = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'together': view = 'together'; if (innerWidth <= 800) side = false; TG.invite = null; try { sv(); } catch (e) {} rer(); if (signed()) { flush(); (TG.gid ? loadDash() : loadGroups().then(rer)).catch(function () {}); } return;
+        case 'tgtab': TG.tab = d.t; TG.gid = null; TG.dash = null; TG.msg = ''; TG.invite = null; rer(); return;
+        case 'tgback': TG.gid = null; TG.dash = null; TG.menu = null; TG.edit = false; TG.tab = 'mine'; rer(); loadGroups().then(rer).catch(function () {}); return;
+        case 'tgopen': TG.invite = null; TG.gid = d.g; TG.dash = null; TG.menu = null; TG.edit = false; lastSig = ''; view = 'together'; rer(); loadDash(); var mn = document.getElementById('main'); if (mn) mn.scrollTop = 0; return;
+        case 'tgprev': TG.c.prev = d.p; rer(); return;
+        case 'tgprevx': TG.c.prev = null; rer(); return;
+        case 'tgpick': TG.c.plan = d.p || null; TG.c.prev = null; rer(); return;
+        case 'tgjclear': TG.j = { code: '', peek: null }; rer(); return;
+        case 'tgjoin': {
+          var pk = TG.j.peek; if (!pk || !pk.ok) return; TG.busy = true; rer();
+          call('together_join', { p_code: TG.j.code, p_display: me() }).then(function (r) {
+            TG.busy = false; if (!r.ok) { TG.j.peek = { ok: false, error: r.error }; rer(); return; }
+            if (window.__rpFollow && plan(pk.plan_id)) window.__rpFollow(pk.plan_id, pk.start_date);
+            TG.j = { code: '', peek: null }; ls.s('tg_join', null); say(r.already ? 'You are already in this group' : 'Welcome to ' + pk.name);
+            loadGroups().then(function () { act('tgopen', { g: r.group_id }); });
+          }).catch(function () { TG.busy = false; say('No connection. Try again.'); rer(); });
+          return;
+        }
+        case 'tgread': { var g = TG.dash && TG.dash.group; if (!g || !plan(g.plan_id)) { say('This plan is still loading. Try again in a moment.'); return; } if (window.__rpFollow) window.__rpFollow(g.plan_id, g.start_date); act('rpread', { p: g.plan_id, d: +d.d }); return; }
+        case 'tgdone': { var g2 = TG.dash && TG.dash.group; if (!g2) return; if (window.__rpFollow && plan(g2.plan_id)) window.__rpFollow(g2.plan_id, g2.start_date);
+          if (plan(g2.plan_id)) act('rpday', { p: g2.plan_id, d: +d.d, on: 1 }); else call('together_mark', { p_group: g2.id, p_days: [+d.d], p_done: true });
+          view = 'together'; setTimeout(function () { loadDash(); }, 400); rer(); return; }
+        case 'tgcopy': { var u = d.u; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { say('Link copied'); }).catch(function () { try { copyTxt(u); } catch (x) { say(u); } }); return; }
+        case 'tginvite': call('together_invite', { p_group: TG.gid }).then(function () { return loadDash(); }).catch(function (e) { say(String(e)); }); return;
+        case 'tgrevoke': if (TG.confirm !== d.c) { TG.confirm = d.c; say('Tap Cancel link again to stop this link working.'); setTimeout(function () { TG.confirm = null; }, 4000); return; }
+          TG.confirm = null; call('together_revoke', { p_code: d.c }).then(function () { say('That link no longer works'); return loadDash(); }).catch(function (e) { say(String(e)); }); return;
+        case 'tgmenu': TG.menu = TG.menu === d.u ? null : d.u; rer(); return;
+        case 'tgman': if (d.a === 'remove' && TG.confirm !== d.u) { TG.confirm = d.u; say('Tap Remove again to remove them.'); setTimeout(function () { TG.confirm = null; }, 4000); return; }
+          TG.confirm = null; TG.menu = null; call('together_manage', { p_group: TG.gid, p_user: d.u, p_action: d.a }).then(function () { return loadDash(); }).catch(function (e) { say(String(e)); }); return;
+        case 'tgedit': TG.edit = !TG.edit; TG.c.cover = null; TG.c.coverUrl = ''; rer(); return;
+        case 'tgleave': if (TG.confirm !== 'leave') { TG.confirm = 'leave'; say('Tap Leave group again to leave. Your own plan progress stays on this phone.'); setTimeout(function () { TG.confirm = null; }, 4000); return; }
+          TG.confirm = null; call('together_leave', { p_group: TG.gid }).then(function () { say('You left the group'); TG.gid = null; TG.dash = null; return loadGroups(); }).then(rer).catch(function (e) { say(String(e)); }); return;
+      }
+      return aT.apply(this, arguments);
+    };
+    // WhatsApp: the phone's own share sheet when there is one
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-tgwa]'); if (!a) return;
+      try { if (window.AndroidApp && AndroidApp.shareText) { e.preventDefault(); AndroidApp.shareText('Upshifts Bible group', a.dataset.tgwa); } } catch (x) {}
+    }, true);
+
+    var rT = render;
+    render = function () {
+      var r2 = rT.apply(this, arguments);
+      if (view === 'together') {
+        var mn = document.getElementById('main'); if (mn) mn.innerHTML = pageHtml();
+        var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none'; var dr = document.getElementById('drawer'); if (dr) dr.classList.remove('open');
+      }
+      try {
+        var sd = document.querySelector('#side nav') || document.getElementById('side');
+        if (sd && !sd.querySelector('[data-act="together"]')) {
+          var b = document.createElement('button'); b.dataset.act = 'together'; b.title = 'Upshifts Together';
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.1 0 3.8 1.4 4.3 4"/></svg><span class="lb">Upshifts Together</span>';
+          var j = sd.querySelector('[data-act="journey"]') || sd.querySelector('[data-act="plans"]'); if (j && j.nextSibling) j.parentNode.insertBefore(b, j.nextSibling); else sd.appendChild(b);
+        }
+        var tbn = sd && sd.querySelector('[data-act="together"]'); if (tbn) tbn.className = view === 'together' ? 'on' : '';
+      } catch (e) {}
+      return r2;
+    };
+
+    /* ---------- invitations opened from a link ---------- */
+    var openJoin = function (code) {
+      code = codeOf('c=' + code) || codeOf(code); if (!code) return;
+      ls.s('tg_join', code); view = 'together'; TG.gid = null; TG.tab = 'join'; TG.j = { code: code, peek: null }; TG.invite = null;
+      if (signed()) call('together_peek', { p_code: code }).then(function (pk) { TG.j.peek = pk; rer(); }).catch(function () {});
+      rer();
+    };
+    window.__tgOpenJoin = openJoin;
+    try { var q0 = new URLSearchParams(location.search).get('join'); if (q0) { openJoin(q0); try { history.replaceState(null, '', location.pathname); } catch (e) {} } } catch (e) {}
+    // signed in after opening a link: carry on with that invitation
+    var pend = ls.g('tg_join', null);
+    setInterval(function () {
+      pend = ls.g('tg_join', null);
+      if (pend && signed() && view === 'together' && TG.tab === 'join' && !TG.j.peek && !TG.busy) { TG.j.code = pend; TG.busy = true; call('together_peek', { p_code: pend }).then(function (pk) { TG.busy = false; TG.j.peek = pk; rer(); }).catch(function () { TG.busy = false; }); }
+    }, 1500);
+
+    /* ---------- live: the open group refreshes itself; others' progress shows without reloading ---------- */
+    setInterval(function () { if (signed() && view === 'together' && TG.gid && document.visibilityState === 'visible') loadDash(true); }, 10000);
+    var seenT = ls.g('tg_seen', {});
+    setInterval(function () {
+      if (!signed() || document.visibilityState !== 'visible' || !(TG.groups || []).length) return; flush();
+      loadGroups().then(function () {
+        (TG.groups || []).forEach(function (g) {
+          var k = g.id + ':' + g.today, was = seenT[k];
+          if (was != null && g.done_today > was && view !== 'together' && view !== 'read') say(g.done_today + ' of ' + g.members + ' in ' + g.name + ' have read today');
+          seenT[k] = g.done_today;
+        });
+        ls.s('tg_seen', seenT);
+        if (view === 'together' && !TG.gid && TG.tab === 'mine') rer();
+      }).catch(function () {});
+    }, 90000);
+    if (signed()) setTimeout(function () { loadGroups().then(function () { flush(); if (view === 'together') rer(); }).catch(function () {}); }, 2000);
+  })();
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
