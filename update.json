@@ -1,10 +1,10 @@
 {
- "web": 60,
- "bundle": "web-60.zip",
+ "web": 61,
+ "bundle": "web-61.zip",
  "bundleMB": 24,
  "apk": 60,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "5.5",
  "apkMB": 103,
- "notes": "• Upshifts Together: read a plan with family and friends. Create a group, invite people with a link or WhatsApp, and see who has read today, live\n• MANNA is now switched on: sign in from My Journey to start earning"
+ "notes": "• MANNA and Upshifts Together are now live: sign in from My Journey or Upshifts Together with your email"
 }
