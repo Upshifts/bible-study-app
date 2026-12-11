@@ -3096,6 +3096,7 @@
         '<select data-ab="rate" aria-label="Speed"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>' +
         '<button class="abtg" data-ab="follow" aria-pressed="true" title="Highlight the verse being read and scroll with it">' + ic('book', 16) + '<span data-abf="fl">Auto-scroll: On</span></button>' +
         '<button class="abtg" data-ab="music" aria-pressed="false" title="Background music">' + SVGI.music + '<span>Music</span></button><input type="range" class="abvol" data-ab="mv" min="0" max="100" value="30" aria-label="Music volume">' +
+        '<button class="abtg" data-ab="rich" aria-pressed="true" title="Rich voice: more body and bass, a clear front and a warm room" aria-label="Rich voice"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span>Rich voice</span></button>' +
         '<button class="abtg" data-ab="scene" aria-pressed="true" title="Scene sounds: the sea, wind, storm, birds, crowds and more, following the verse being read">' + SVGI.wave + '<span>Scenes</span></button><input type="range" class="abvol" data-ab="sv" min="0" max="100" value="50" aria-label="Scene sounds volume">' +
         '<button class="abtg" data-ab="repm" title="Repeat">' + SVGI.rep + '<span data-abf="repl">Repeat</span></button>' +
         '<button class="abtg" data-ab="dlm" title="Download">' + SVGI.dl + '<span>Download</span></button>' +
@@ -3111,6 +3112,7 @@
         else if (k === 'prev' || k === 'next') { var c = AU.c + (k === 'next' ? 1 : -1), B = aBook(); if (c >= 1 && c <= B.ch.length) { if (view === 'read' && cur && cur.b === AU.book) AU.followC = +cur.c; aLoad(c, 0, true); } }
         else if (k === 'follow') { AUS.follow = !AUS.follow; ausSave(); abUpdate(true); if (AUS.follow) { AU.userScroll = 0; AU.followC = (cur && cur.b === AU.book) ? +cur.c : null; aSync(true); } }
         else if (k === 'scene') { AUS.scene = AUS.scene === false; ausSave(); if (window.SCN) { SCN.ensure(); SCN.tick(); } abUpdate(true); }
+        else if (k === 'rich') { AUS.rich = AUS.rich === false; ausSave(); try { if (window.__richNow) window.__richNow(); } catch (x) {} abUpdate(true); toast(AUS.rich === false ? 'Rich voice off: the recording as it is' : 'Rich voice on: more body, bass and warmth'); }
         else if (k === 'music') { AUS.music = !AUS.music; ausSave(); if (AUS.music && !AU.el.paused) muOn(); else muOff(); abUpdate(true); }
         else if (k === 'dlm') { var dl = b.querySelector('[data-abf="dl"]'); dl.hidden = !dl.hidden; }
         else if (k === 'repm') { var rp = b.querySelector('[data-abf="rep"]'); rp.hidden = !rp.hidden; b.querySelector('[data-abf="dl"]').hidden = true; if (!rp.hidden) repPanel(); }
@@ -3152,6 +3154,7 @@
       var RL = { off: 'Repeat', ch: 'Repeat chapter', vs: 'Repeat ' + AU.book + ' ' + REP.rc + ':' + REP.a + (REP.b > REP.a ? '–' + REP.b : ''), book: 'Repeat ' + AU.book, chs: 'Repeat chapters ' + REP.ca + '–' + REP.cb, books: 'Playing ' + REP.books.length + ' book' + (REP.books.length === 1 ? '' : 's') };
       b.querySelector('[data-abf="repl"]').textContent = RL[REP.mode] + (REP.mode !== 'off' && REP.times ? ' ×' + REP.times : ''); b.querySelector('[data-ab="repm"]').classList.toggle('on', REP.mode !== 'off');
       var fb = b.querySelector('[data-ab="follow"]'); fb.setAttribute('aria-pressed', String(!!AUS.follow)); fb.classList.toggle('on', !!AUS.follow); b.querySelector('[data-abf="fl"]').textContent = 'Auto-scroll: ' + (AUS.follow ? 'On' : 'Off');
+      var rcb = b.querySelector('[data-ab="rich"]'); if (rcb) { var rOn = AUS.rich !== false; rcb.setAttribute('aria-pressed', String(rOn)); rcb.classList.toggle('on', rOn); }
       var scb = b.querySelector('[data-ab="scene"]'), scOn = AUS.scene !== false; scb.setAttribute('aria-pressed', String(scOn)); scb.classList.toggle('on', scOn); var svr = b.querySelector('[data-ab="sv"]'); svr.value = Math.round((AUS.sv == null ? 0.5 : AUS.sv) * 100); svr.disabled = !scOn;
       var mb = b.querySelector('[data-ab="music"]'); mb.setAttribute('aria-pressed', String(!!AUS.music)); mb.classList.toggle('on', !!AUS.music); b.querySelector('[data-ab="mv"]').value = Math.round(AUS.mv * 100); b.querySelector('[data-ab="mv"]').disabled = !AUS.music;
       if (full) b.querySelector('[data-abf="dl"]').innerHTML = '<p>Save chapters to your device as MP3 files (1–4 MB each). The background music and scene sounds are added live in the app and are not in the files.</p><div class="abdlg">' + B.ch.map(function (x, i) { return '<a href="' + x.f + '" download="' + B.title + ' ' + (i + 1) + '.mp3"' + (i + 1 === AU.c ? ' class="cur"' : '') + '>' + SVGI.dl + ' ' + B.title + ' ' + (i + 1) + ' <small>' + fmt(x.d) + '</small></a>'; }).join('') + '</div>';
@@ -4318,6 +4321,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 58, n: '5.3', items: [['Rich voice for the audio Bible: more body, bass and warmth, a clear front and a small warm room, on every book. Switch it in the player with Rich voice, next to Scenes', 'lvaudio']] },
       { v: 57, n: '5.2', items: [['Your main Bible now speaks everywhere: the Who I am in Christ cards, the wallpaper verses, the verse of the day and the morning notification all use its words and book names. Choose Shona and they come in Shona', 'home']] },
       { v: 55, n: '5.1', items: [['The Upshifts Shona Bible is now built into the app like the KJV: it opens straight away and reads without internet, with its own Shona section titles', 'read'], ['Change Bibles in one tap: the Bible\'s name sits under the chapter title. Tap it to choose another, or to compare side by side', 'read'], ['When you read in Shona, book names show in Shona too: Genesisi, Johani, Zvakazarurwa', 'read'], ['Audio no longer plays English while you read a Bible in another language', 'read']] },
       { v: 54, n: '5.0', items: [['Your Shona Bible is here: the Biblica Open Shona Contemporary Bible (BDRSC), ready in the Bibles list. Read it online, or save it on your phone to read without internet', 'read'], ['Find more Bibles online: over 1,500 free Bibles in hundreds of languages. Open Bibles, then Find more Bibles online', 'read'], ['NKJV, NIV, NASB, Amplified and other licensed versions can be read with your own free API.Bible key (Bibles, Find more Bibles online, Licensed)', 'read'], ['Choose your main Bible at the top of the Bibles list. It opens first and gives the daily verses', 'read'], ['Comparing on your phone now goes verse by verse, side by side. Tap + Add to bring in another Bible, or Whole chapters to read them one after another', 'read']] },
@@ -5800,7 +5804,21 @@
         X.lim = X.ctx.createDynamicsCompressor(); X.lim.threshold.value = -4; X.lim.knee.value = 2; X.lim.ratio.value = 20; X.lim.attack.value = 0.002; X.lim.release.value = 0.12;
         X.lim.connect(X.ctx.destination);
         // God's words: the same reader, but deeper and fuller, in a large space
-        X.dry = X.ctx.createGain(); X.dry.gain.value = 1; X.lvl.connect(X.dry); X.dry.connect(X.lim);
+        X.dry = X.ctx.createGain(); X.dry.gain.value = 1; X.lvl.connect(X.dry);
+        // a richer voice: more body and bass, a clear front, a gentle levelling and a small warm room (Rich voice, on by default)
+        var rq = function (t, f, g, q) { var n = X.ctx.createBiquadFilter(); n.type = t; n.frequency.value = f; n.gain.value = g; if (q) n.Q.value = q; return n; };
+        var rLow = rq('lowshelf', 135, 5.5), rBody = rq('peaking', 280, 2, 0.9), rMud = rq('peaking', 520, -1.5, 1.1), rPres = rq('peaking', 3200, 2.5, 0.8), rAir = rq('highshelf', 9000, 1.5);
+        var rCmp = X.ctx.createDynamicsCompressor(); rCmp.threshold.value = -24; rCmp.knee.value = 10; rCmp.ratio.value = 3; rCmp.attack.value = 0.008; rCmp.release.value = 0.25;
+        var rMake = X.ctx.createGain(); rMake.gain.value = 1.25;
+        X.dry.connect(rLow); rLow.connect(rBody); rBody.connect(rMud); rMud.connect(rPres); rPres.connect(rAir); rAir.connect(rCmp); rCmp.connect(rMake);
+        var rRoom = X.ctx.createConvolver(), RL = Math.floor(X.ctx.sampleRate * 1.3), rir = X.ctx.createBuffer(2, RL, X.ctx.sampleRate), rpre = Math.floor(X.ctx.sampleRate * 0.012);
+        for (var rc = 0; rc < 2; rc++) { var rd = rir.getChannelData(rc); for (var ri = rpre; ri < RL; ri++) rd[ri] = (Math.random() * 2 - 1) * Math.pow(1 - (ri - rpre) / (RL - rpre), 3.2) * 0.5; }
+        rRoom.buffer = rir; var rRlp = rq('lowpass', 5000, 0); var rWet = X.ctx.createGain(); rWet.gain.value = 0.16;
+        rMake.connect(rRoom); rRoom.connect(rRlp); rRlp.connect(rWet);
+        X.richOn = X.ctx.createGain(); X.richOff = X.ctx.createGain();
+        rMake.connect(X.richOn); rWet.connect(X.richOn); X.dry.connect(X.richOff); X.richOn.connect(X.lim); X.richOff.connect(X.lim);
+        var richNow = function () { var on = true; try { on = (JSON.parse(localStorage.getItem('audset') || '{}').rich !== false); } catch (e) {} X.richOn.gain.setTargetAtTime(on ? 1 : 0, X.ctx.currentTime, 0.05); X.richOff.gain.setTargetAtTime(on ? 0 : 1, X.ctx.currentTime, 0.05); };
+        X.richOn.gain.value = 0; X.richOff.gain.value = 1; richNow(); window.__richNow = richNow;
         X.gIn = X.ctx.createGain(); X.gIn.gain.value = 0; X.lvl.connect(X.gIn);
         var ls = X.ctx.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 170; ls.gain.value = 7.5;
         var pk = X.ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2600; pk.Q.value = 0.8; pk.gain.value = -2.5;
