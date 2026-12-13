@@ -55,6 +55,9 @@
         var it = 'intent://auth?at=' + encodeURIComponent(at) + '&rt=' + encodeURIComponent(rt) + '&ei=' + encodeURIComponent(ei) + '#Intent;scheme=upshifts;package=app.bible.study;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
         show('Signed in with Google', 'Opening Upshifts Bible…', '<a class="b" href="' + it + '">Open Upshifts Bible</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser instead</a></p>');
         location.href = it;
+      } else if (/Windows/i.test(navigator.userAgent)) {
+        var app = 'upshifts://auth?at=' + encodeURIComponent(at) + '&rt=' + encodeURIComponent(rt) + '&ei=' + encodeURIComponent(ei);
+        show('Signed in with Google', 'If you started in the Upshifts Bible Windows app, tap Open the app. Otherwise continue here.', '<a class="b" href="' + app + '">Open the Upshifts Bible app</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser</a></p>');
       } else { show('Signed in with Google', 'Opening Upshifts Bible…', ''); location.replace(web); }
       return;
     }
