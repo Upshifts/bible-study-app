@@ -4214,7 +4214,7 @@
     };
     var tries = 0, wait = setInterval(function () {
       tries++;
-      if (Object.keys(KJV).length >= 66) { giveToPhone(); if (view === 'home' && !document.querySelector('.vcov, .modal, #bsplash, #mi, #wnpop')) { clearInterval(wait); setTimeout(popUp, 900); } }
+      if (Object.keys(KJV).length >= 66) { giveToPhone(); if (view === 'home' && !document.querySelector('.vcov, .modal, #bsplash, #mi, #wnpop')) { clearInterval(wait); /* the daily pop-up is gone: Verse of the day has its own page in the menu */ } }
       if (tries > 600) clearInterval(wait);
     }, 500);
   })();
@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 74, n: '5.9.6', items: [['Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them', 'search'], ['Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up', 'votd'], ['Check for updates also works when your network can\'t reach the Upshifts site: it tries two backup addresses', 'chkupd']] },
       { v: 73, n: '5.9.5', items: [['Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window', 'aa'], ['Full meaning in the word sheet now opens the word\'s full dictionary entry', 'dict'], ['Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it', 'google']] },
       { v: 72, n: '5.9.4', items: [['Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it', 'chkupd']] },
       { v: 71, n: '5.9.3', items: [['Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more', 'read'], ['Google sign-in on Windows comes straight back to the app', 'upacct']] },
@@ -7624,9 +7625,20 @@
     var notes = function (t) { return '<ul class="updn">' + String(t || 'New features and fixes.').split('\n').map(function (l) { return l.replace(/^[•\-\s]+/, '').trim(); }).filter(Boolean).map(function (l) { return '<li>' + e3(l) + '</li>'; }).join('') + '</ul>'; };
     var spin = function (t) { panel('<div class="upds"></div><h3>' + e3(t) + '</h3>'); };
     var U = null, busy = false;
+    // the site first, then two copies of the same files on other hosts, for networks that cannot reach the site
+    var MIRRORS = [SITE, 'https://raw.githubusercontent.com/upshifts/bible-study-app/main/', 'https://cdn.jsdelivr.net/gh/upshifts/bible-study-app@main/'];
+    var getU = function () {
+      var i = 0;
+      var one = function () {
+        var base = MIRRORS[i], ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 9000);
+        return fetch(base + 'update.json?t=' + Date.now(), { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function (r) { clearTimeout(t); if (!r.ok) throw 0; return r.json(); })
+          .catch(function (e) { clearTimeout(t); if (++i < MIRRORS.length) return one(); throw e; });
+      };
+      return one();
+    };
     var check = function () {
       if (busy) return; busy = true; spin('Checking for updates…');
-      fetch(SITE + 'update.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (u) {
+      getU().then(function (u) {
         busy = false; U = u; var m = mine(), a = appInfo(), n = native();
         var appNew = window.AndroidApp && a.apk && u.apk > a.apk ? { name: u.apkName, url: u.apkUrl, mb: u.apkMB }
           : window.DesktopApp && a.name && u.win && cmpV(u.win, a.name) > 0 ? { name: u.win, url: u.winUrl || SITE + 'windows.html' } : null;
@@ -7975,8 +7987,194 @@
     }, true);
     window.addEventListener('dblclick', function (e) { var w = inReader(e.target); if (w) { e.preventDefault(); open(w); } }, true);
   })();
+  /* 75. Verse of the day moves off the home page to its own page in the side menu (no more daily pop-up; the phone's
+     morning notification stays). And the search boxes suggest as you type: books from the first letter ("j" gives
+     Joshua … John, Jonah and 1–3 John), then chapters and verses ("john 3", "john 3:1"), and for words the verses that
+     contain them, best-known verses first, with word completions. Arrow keys and Enter pick; Esc closes. */
+  (function () {
+    // ---------- verse of the day page ----------
+    var cut = function (h, start) { // the balanced <section …>…</section> starting at start
+      var re = /<\/?section\b/g, d = 0, m; re.lastIndex = start;
+      while ((m = re.exec(h))) { d += m[0][1] === '/' ? -1 : 1; if (!d) { var e = h.indexOf('>', m.index) + 1; return [start, e]; } }
+      return null;
+    };
+    var votdOf = function (h) { var i = h.search(/<section class="votd\b/); return i < 0 ? null : cut(h, i); };
+    var hmV = homeHtml;
+    homeHtml = function () {
+      var h = hmV.apply(this, arguments), r = votdOf(h); if (!r) return h;
+      if (view === 'votd') return h.slice(r[0], r[1]);
+      return h.slice(0, r[0]) + h.slice(r[1]);
+    };
+    var vPage = function () {
+      var sec = ''; try { sec = homeHtml(); } catch (e) {}
+      return '<div class="vdpage"><header class="dxtop"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>Verse of the day</h1></div></header>' +
+        (sec || '<p class="dxnone">Today’s verse appears once the Bible has loaded.</p>') + '</div>';
+    };
+    var SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 4v3M4.9 8.9l2.1 2.1M19.1 8.9 17 11M2 14h2M20 14h2"/></svg>';
+    var aV = act;
+    act = function (a, d) {
+      if (a === 'votd') { view = 'votd'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); try { document.getElementById('main').scrollTop = 0; } catch (e) {} return; }
+      return aV.apply(this, arguments);
+    };
+    var rV = render;
+    render = function () {
+      var r = rV.apply(this, arguments);
+      if (view === 'votd') { var m = document.getElementById('main'); if (m) m.innerHTML = vPage(); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none'; }
+      try {
+        var navs = document.querySelectorAll('#side nav'), sd = navs.length ? navs[0] : null;
+        if (sd && !document.querySelector('#side [data-act="votd"]')) {
+          var b = document.createElement('button'); b.dataset.act = 'votd'; b.title = 'Verse of the day';
+          b.innerHTML = SUN + '<span class="lb">Verse of the day</span>'; sd.appendChild(b);
+        }
+        var vb = document.querySelector('#side [data-act="votd"]'); if (vb) vb.classList.toggle('on', view === 'votd');
+      } catch (e) {}
+      return r;
+    };
+
+    // ---------- suggestions as you type ----------
+    var AL = { gn: 'Genesis', ge: 'Genesis', ex: 'Exodus', exo: 'Exodus', lv: 'Leviticus', nm: 'Numbers', dt: 'Deuteronomy', deu: 'Deuteronomy', jos: 'Joshua', jdg: 'Judges', jg: 'Judges', rth: 'Ruth', sam: '1 Samuel', kgs: '1 Kings', chr: '1 Chronicles', neh: 'Nehemiah', est: 'Esther', jb: 'Job', ps: 'Psalms', psa: 'Psalms', psalm: 'Psalms', pss: 'Psalms', pr: 'Proverbs', prv: 'Proverbs', ecc: 'Ecclesiastes', qoh: 'Ecclesiastes', song: 'Song of Solomon', sos: 'Song of Solomon', ss: 'Song of Solomon', canticles: 'Song of Solomon', isa: 'Isaiah', is: 'Isaiah', jer: 'Jeremiah', lam: 'Lamentations', ezk: 'Ezekiel', eze: 'Ezekiel', dn: 'Daniel', hos: 'Hosea', jl: 'Joel', am: 'Amos', ob: 'Obadiah', jnh: 'Jonah', mic: 'Micah', na: 'Nahum', hab: 'Habakkuk', zep: 'Zephaniah', hag: 'Haggai', zec: 'Zechariah', mal: 'Malachi', mt: 'Matthew', mat: 'Matthew', mk: 'Mark', mrk: 'Mark', lk: 'Luke', luk: 'Luke', jn: 'John', jhn: 'John', act: 'Acts', rom: 'Romans', rm: 'Romans', cor: '1 Corinthians', gal: 'Galatians', eph: 'Ephesians', php: 'Philippians', phil: 'Philippians', col: 'Colossians', th: '1 Thessalonians', thess: '1 Thessalonians', tim: '1 Timothy', tit: 'Titus', phm: 'Philemon', phlm: 'Philemon', philem: 'Philemon', heb: 'Hebrews', jas: 'James', jm: 'James', pet: '1 Peter', pt: '1 Peter', jud: 'Jude', jude: 'Jude', rev: 'Revelation', rv: 'Revelation', revelations: 'Revelation', apocalypse: 'Revelation' };
+    var FAMOUS_REFS = 'Genesis 1:1,Genesis 1:27,Genesis 2:24,Genesis 12:2,Genesis 50:20,Exodus 14:14,Exodus 20:3,Exodus 20:12,Numbers 6:24,Deuteronomy 6:4,Deuteronomy 6:5,Deuteronomy 31:6,Deuteronomy 31:8,Joshua 1:8,Joshua 1:9,Joshua 24:15,Ruth 1:16,1 Samuel 16:7,2 Chronicles 7:14,Nehemiah 8:10,Esther 4:14,Job 1:21,Job 19:25,Psalms 1:1,Psalms 1:2,Psalms 16:11,Psalms 19:14,Psalms 23:1,Psalms 23:4,Psalms 27:1,Psalms 34:8,Psalms 37:4,Psalms 46:1,Psalms 46:10,Psalms 51:10,Psalms 55:22,Psalms 91:1,Psalms 91:11,Psalms 100:4,Psalms 103:12,Psalms 118:24,Psalms 119:11,Psalms 119:105,Psalms 121:1,Psalms 121:2,Psalms 127:1,Psalms 133:1,Psalms 139:14,Psalms 147:3,Psalms 150:6,Proverbs 3:5,Proverbs 3:6,Proverbs 4:23,Proverbs 16:3,Proverbs 18:10,Proverbs 22:6,Proverbs 27:17,Proverbs 31:30,Ecclesiastes 3:1,Ecclesiastes 12:13,Isaiah 6:8,Isaiah 7:14,Isaiah 9:6,Isaiah 26:3,Isaiah 40:8,Isaiah 40:31,Isaiah 41:10,Isaiah 43:2,Isaiah 53:5,Isaiah 54:17,Isaiah 55:8,Isaiah 61:1,Jeremiah 1:5,Jeremiah 29:11,Jeremiah 33:3,Lamentations 3:22,Lamentations 3:23,Ezekiel 36:26,Daniel 3:17,Joel 2:28,Micah 6:8,Habakkuk 2:3,Zephaniah 3:17,Zechariah 4:6,Malachi 3:10,Matthew 4:4,Matthew 5:9,Matthew 5:14,Matthew 5:16,Matthew 5:44,Matthew 6:9,Matthew 6:33,Matthew 6:34,Matthew 7:7,Matthew 7:12,Matthew 11:28,Matthew 16:18,Matthew 18:20,Matthew 19:26,Matthew 22:37,Matthew 22:39,Matthew 28:19,Matthew 28:20,Mark 10:27,Mark 10:45,Mark 11:24,Mark 16:15,Luke 1:37,Luke 2:10,Luke 2:11,Luke 6:31,Luke 6:38,Luke 19:10,John 1:1,John 1:12,John 1:14,John 3:16,John 3:17,John 3:30,John 4:24,John 8:12,John 8:32,John 10:10,John 10:11,John 11:25,John 13:34,John 14:1,John 14:6,John 14:27,John 15:5,John 15:13,John 16:33,John 20:31,Acts 1:8,Acts 2:38,Acts 4:12,Acts 16:31,Romans 1:16,Romans 3:23,Romans 5:8,Romans 6:23,Romans 8:1,Romans 8:28,Romans 8:31,Romans 8:38,Romans 10:9,Romans 10:17,Romans 12:1,Romans 12:2,Romans 12:12,Romans 15:13,1 Corinthians 2:9,1 Corinthians 10:13,1 Corinthians 13:4,1 Corinthians 13:13,1 Corinthians 15:58,1 Corinthians 16:14,2 Corinthians 4:18,2 Corinthians 5:7,2 Corinthians 5:17,2 Corinthians 12:9,Galatians 2:20,Galatians 5:22,Galatians 6:9,Ephesians 2:8,Ephesians 2:10,Ephesians 3:20,Ephesians 4:32,Ephesians 6:10,Ephesians 6:11,Philippians 1:6,Philippians 4:6,Philippians 4:7,Philippians 4:8,Philippians 4:13,Philippians 4:19,Colossians 3:23,1 Thessalonians 5:16,1 Thessalonians 5:17,1 Thessalonians 5:18,2 Timothy 1:7,2 Timothy 3:16,Hebrews 4:12,Hebrews 4:16,Hebrews 11:1,Hebrews 11:6,Hebrews 12:1,Hebrews 12:2,Hebrews 13:5,Hebrews 13:8,James 1:2,James 1:5,James 1:22,James 4:7,James 4:8,1 Peter 2:9,1 Peter 5:7,2 Peter 3:9,1 John 1:9,1 John 4:8,1 John 4:18,1 John 4:19,Revelation 3:20,Revelation 21:4,Revelation 22:13';
+    var FAM = {}, FAMI = 0;
+    var famous = function () { if (FAMI) return FAM; FAMI = 1; FAMOUS_REFS.split(',').concat(DV).forEach(function (r) { r = r.replace(/^Psalm /, 'Psalms '); if (FAM[r] == null) FAM[r] = Object.keys(FAM).length; }); return FAM; };
+    var clean = function (t) { return String(t || '').replace(/\{[^{}]*\}/g, '').replace(/[{}]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim(); };
+    var esc2 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var key = function (s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var BK = null;
+    var books = function () { if (!BK) BK = BOOKS.map(function (b, i) { return { b: b, i: i, k: key(b), a: key(b.replace(/^[1-3] /, '')), n: /^[1-3] /.test(b) ? b[0] : '' }; }); return BK; };
+    var nch = function (b) { return KJV[b] ? Object.keys(KJV[b]).length : 0; };
+    var vtx = function (b, c, v) { var C = KJV[b] && KJV[b][c]; return C && C[v - 1] ? clean(C[v - 1]) : ''; };
+    // books matching what has been typed so far ("j", "jo", "1 jo", "1jn", "song", "ps")
+    var matchBooks = function (bp) {
+      var num = (/^([1-3])\s*/.exec(bp) || [])[1] || '', rest = key(bp.replace(/^[1-3]\s*/, '')), full = key(bp), out = [];
+      books().forEach(function (x) {
+        var s = 9;
+        if (num) { if (x.n === num && (!rest || x.a.indexOf(rest) === 0 || (AL[rest] && AL[rest].replace(/^[1-3] /, '') === x.b.replace(/^[1-3] /, '')))) s = 0; }
+        else if (x.k.indexOf(full) === 0) s = 0;
+        else if (AL[full] && AL[full] === x.b) s = 0;
+        else if (AL[full] && x.n && AL[full].replace(/^[1-3] /, '') === x.b.replace(/^[1-3] /, '')) s = 1;
+        else if (x.n && x.a.indexOf(full) === 0) s = 1;
+        if (s < 9) out.push({ x: x, s: s, exact: x.k === full || x.a === full && !x.n || AL[full] === x.b });
+      });
+      return out.sort(function (p, q) { return p.s - q.s || p.x.i - q.x.i; });
+    };
+    // a clean, lower-case copy of the KJV, built once, for fast word matching
+    var IDX = null, WORDS = null;
+    var index = function () {
+      if (IDX) return IDX; if (Object.keys(KJV).length < 66) return null;
+      IDX = []; var wc = {};
+      BOOKS.forEach(function (b) { var B = KJV[b]; if (!B) return; Object.keys(B).map(Number).sort(function (p, q) { return p - q; }).forEach(function (c) { B[c].forEach(function (raw, i) { var t = clean(raw), l = t.toLowerCase(); IDX.push([b, c, i + 1, t, l]); (l.match(/[a-z']+/g) || []).forEach(function (w) { w = w.replace(/^'+|'+$/g, ''); if (w) wc[w] = (wc[w] || 0) + 1; }); }); }); });
+      WORDS = Object.keys(wc).sort().map(function (w) { return [w, wc[w]]; });
+      return IDX;
+    };
+    var complete = function (p) { // words starting with p, most used first
+      if (!WORDS || !p) return []; var lo = 0, hi = WORDS.length; while (lo < hi) { var mid = (lo + hi) >> 1; if (WORDS[mid][0] < p) lo = mid + 1; else hi = mid; }
+      var o = []; for (var i = lo; i < WORDS.length && WORDS[i][0].indexOf(p) === 0 && o.length < 400; i++) o.push(WORDS[i]);
+      return o.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+    };
+    var reEsc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var snip = function (t, re) { // the part of a long verse around the first match, with the matches marked
+      var m = re.exec(t), s = 0; re.lastIndex = 0; if (m && t.length > 150 && m.index > 60) s = t.lastIndexOf(' ', m.index - 50) + 1;
+      var part = (s ? '…' : '') + t.slice(s, s + 150) + (t.length > s + 150 ? '…' : '');
+      return esc2(part).replace(re, function (x) { return '<mark>' + x + '</mark>'; });
+    };
+    var REF = function (b, c, v) { return b + ' ' + c + (v ? ':' + v : ''); };
+    // build the suggestion rows for a query
+    var suggest = function (q0) {
+      var q = q0.toLowerCase().replace(/\s+/g, ' ').trim(), rows = [], F = famous(); if (!q) return rows;
+      var m = /^((?:[1-3]\s*)?[a-z][a-z ]*?)\s*(?:(\d+)(?:\s*[:.]\s*(\d*))?)?$/.exec(q) || (/^[1-3]$/.test(q) ? [q, q] : null);
+      var hasNum = /\d/.test(q);
+      if (m) {
+        var bm = matchBooks(m[1]), c = m[2] ? +m[2] : 0, vs = m[3], one = bm.length && (bm[0].exact || bm.length === 1 || (bm[0].s === 0 && (bm.length < 2 || bm[1].s > 0))) ? bm[0].x.b : null;
+        if (!m[2] && !/:/.test(q)) bm.slice(0, 12).forEach(function (y) { var n = nch(y.x.b); rows.push({ k: 'book', b: y.x.b, c: 1, v: 1, h: '<b>' + esc2(y.x.b) + '</b>', s: n ? n + ' chapter' + (n > 1 ? 's' : '') : '' }); });
+        else if (c && !one) bm.slice(0, 8).forEach(function (y) { if (KJV[y.x.b] && KJV[y.x.b][c]) rows.push({ k: 'ch', b: y.x.b, c: c, v: 1, h: '<b>' + esc2(REF(y.x.b, c)) + '</b>', s: vtx(y.x.b, c, 1).slice(0, 90) + '…' }); });
+        else if (c && one) {
+          var B = KJV[one] || {};
+          if (vs == null) {
+            var cs = Object.keys(B).map(Number).filter(function (n) { return String(n).indexOf(m[2]) === 0; }).sort(function (p, q) { return p - q; }).slice(0, 6);
+            cs.forEach(function (n) { rows.push({ k: 'ch', b: one, c: n, v: 1, h: '<b>' + esc2(REF(one, n)) + '</b>', s: B[n].length + ' verses' }); });
+          }
+          if (B[c]) { // verses of that chapter: the typed verse number, or the best-known ones then the first ones
+            var nv = B[c].length, list = [];
+            if (vs) { for (var v = 1; v <= nv; v++) if (String(v).indexOf(vs) === 0) list.push(v); }
+            else { var fam = []; for (var v2 = 1; v2 <= nv; v2++) if (F[REF(one, c, v2)] != null) fam.push(v2); list = fam.concat([1, 2, 3, 4, 5, 6].filter(function (x) { return x <= nv && fam.indexOf(x) < 0; })); }
+            list.slice(0, vs ? 10 : 8).forEach(function (v) { rows.push({ k: 'v', b: one, c: c, v: v, fam: F[REF(one, c, v)] != null, h: '<b>' + esc2(REF(one, c, v)) + '</b>', s: esc2(vtx(one, c, v)) }); });
+          }
+        }
+      }
+      // words: verses containing every typed word (the last one may be unfinished), best-known first
+      var terms = hasNum ? [] : (q.match(/[a-z']+/g) || []);
+      if (terms.length && q.replace(/[^a-z]/g, '').length >= 2 && index()) {
+        var last = terms[terms.length - 1], whole = terms.slice(0, -1);
+        var res = [new RegExp('\\b' + reEsc(last) + "[a-z']*", 'i')].concat(whole.map(function (w) { return new RegExp('\\b' + reEsc(w) + '\\b', 'i'); }));
+        var hl = new RegExp('\\b(?:' + whole.map(reEsc).map(function (w) { return w + '\\b'; }).concat([reEsc(last) + "[a-z']*"]).join('|') + ')', 'gi');
+        var hits = [], n = 0, phrase = terms.length > 1 ? q.replace(/[^a-z' ]/g, '') : '';
+        for (var i = 0; i < IDX.length; i++) { var x = IDX[i], ok = true; for (var j = 0; j < res.length && ok; j++) ok = res[j].test(x[4]); if (ok) { n++; var r = REF(x[0], x[1], x[2]), f = F[r]; hits.push([f == null ? 1e6 : f, phrase && x[4].indexOf(phrase) >= 0 ? 0 : 1, i, x]); } }
+        hits.sort(function (a, b) { return a[1] - b[1] || a[0] - b[0] || a[2] - b[2]; });
+        var cw = complete(last); if (cw.length && !(cw.length === 1 && cw[0][0] === last)) rows.push({ k: 'words', w: cw, pre: whole.join(' ') });
+        hits.slice(0, 8).forEach(function (h) { var x = h[3]; rows.push({ k: 'v', b: x[0], c: x[1], v: x[2], fam: h[0] < 1e6, h: '<b>' + esc2(REF(x[0], x[1], x[2])) + '</b>', s: snip(x[3], hl) }); });
+        if (n) rows.push({ k: 'all', q: q0.trim(), h: 'See all ' + n.toLocaleString() + ' verse' + (n > 1 ? 's' : '') + ' with “' + esc2(q0.trim()) + '”' });
+        else if (!rows.length) rows.push({ k: 'none', h: 'No verses contain “' + esc2(q0.trim()) + '”' });
+      } else if (!rows.length && terms.length && !index()) rows.push({ k: 'none', h: 'The Bible is still loading…' });
+      return rows;
+    };
+    // ---------- the drop-down ----------
+    var BOX = null, INP = null, ROWS = [], ACT = -1, T = null;
+    var IDS = { hq: 1, hvq: 1 };
+    var close = function () { if (BOX) BOX.remove(); BOX = null; ROWS = []; ACT = -1; };
+    var place = function () {
+      if (!BOX || !INP || !document.body.contains(INP)) return close();
+      var r = (INP.closest('label') || INP).getBoundingClientRect(), w = Math.max(r.width, Math.min(460, innerWidth - 16)), l = Math.max(8, Math.min(r.left, innerWidth - w - 8));
+      BOX.style.left = l + 'px'; BOX.style.top = (r.bottom + 6) + 'px'; BOX.style.width = w + 'px'; BOX.style.maxHeight = Math.max(160, innerHeight - r.bottom - 16) + 'px';
+    };
+    var draw = function () {
+      if (!ROWS.length) return close();
+      if (!BOX) { BOX = document.createElement('div'); BOX.className = 'qsug'; BOX.setAttribute('role', 'listbox'); document.body.appendChild(BOX); }
+      BOX.innerHTML = ROWS.map(function (r, i) {
+        if (r.k === 'words') return '<div class="qsw" role="group" aria-label="Words">' + r.w.map(function (w) { return '<button type="button" data-qw="' + esc2((r.pre ? r.pre + ' ' : '') + w[0]) + '">' + esc2(w[0]) + '<small>' + w[1] + '</small></button>'; }).join('') + '</div>';
+        if (r.k === 'none') return '<div class="qsn">' + r.h + '</div>';
+        return '<button type="button" role="option" class="qsr qs-' + r.k + (i === ACT ? ' on' : '') + '" data-qi="' + i + '"><span class="qsh">' + r.h + (r.fam ? '<i class="qsf">well known</i>' : '') + '</span>' + (r.s ? '<span class="qss">' + r.s + '</span>' : '') + '</button>';
+      }).join('');
+      place();
+      var on = BOX.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    var pick = function (r) {
+      if (!r) return; var v = INP ? INP.value : '';
+      close(); if (INP) INP.blur();
+      if (r.k === 'all') { headSearch(r.q); return; }
+      if (r.k === 'book' || r.k === 'ch' || r.k === 'v') { go({ b: r.b, c: r.c, v: r.v }, r.k === 'v'); try { var i = document.getElementById('hq'); if (i) i.value = ''; } catch (e) {} }
+    };
+    var run = function () { if (!INP) return; ROWS = suggest(INP.value); ACT = -1; draw(); };
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (!t || !IDS[t.id]) return; INP = t; clearTimeout(T);
+      if (!t.value.trim()) return close();
+      T = setTimeout(run, IDX ? 40 : 0);
+    }, true);
+    document.addEventListener('focusin', function (e) { var t = e.target; if (t && IDS[t.id]) { INP = t; if (t.value.trim()) run(); setTimeout(index, 0); } }, true);
+    document.addEventListener('focusout', function (e) { if (e.target === INP) setTimeout(function () { if (document.activeElement !== INP) close(); }, 180); }, true);
+    // pointerdown keeps the box open long enough for the tap to land; the choice happens on click
+    document.addEventListener('pointerdown', function (e) { if (BOX && BOX.contains(e.target)) e.preventDefault(); else if (BOX && e.target !== INP) close(); }, true);
+    document.addEventListener('click', function (e) {
+      if (!BOX || !BOX.contains(e.target)) return; e.preventDefault(); e.stopPropagation();
+      var w = e.target.closest('[data-qw]'); if (w) { INP.value = w.dataset.qw + ' '; INP.focus(); run(); return; }
+      var b = e.target.closest('[data-qi]'); if (b) pick(ROWS[+b.dataset.qi]);
+    }, true);
+    window.addEventListener('keydown', function (e) {
+      if (!BOX || e.target !== INP) return;
+      var sel2 = ROWS.map(function (r, i) { return r.k === 'words' || r.k === 'none' ? -1 : i; }).filter(function (i) { return i >= 0; });
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var p = sel2.indexOf(ACT), n = e.key === 'ArrowDown' ? p + 1 : p - 1; ACT = n < 0 ? -1 : sel2[Math.min(n, sel2.length - 1)]; draw(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key === 'Enter') {
+        var r = ACT >= 0 ? ROWS[ACT] : null;
+        // "jn 3" or "john 3:16" with nothing highlighted: go to the first place suggested
+        if (!r && /\d/.test(INP.value)) r = ROWS.filter(function (x) { return x.k === 'book' || x.k === 'ch' || x.k === 'v'; })[0] || null;
+        if (r) { e.preventDefault(); e.stopImmediatePropagation(); pick(r); } else close();
+      }
+    }, true);
+    addEventListener('resize', place); addEventListener('scroll', place, true);
+    window.__qsug = suggest;
+  })();
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
