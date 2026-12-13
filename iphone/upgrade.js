@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 69, n: '5.9.1', items: [['The Dictionary answers at once for every word in the King James Bible, even on a weak connection', 'dict']] },
       { v: 68, n: '5.9', items: [['English dictionary: tap any word while reading to see its meaning in English first, then the Hebrew or Greek behind it. Every word in the King James Bible works offline', 'dict'], ['A Dictionary page in the menu: look up any English word, with similar words, the King James-era meaning, the Bible dictionary and what Bible names mean', 'dict']] },
       { v: 67, n: '5.8', items: [['Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile', 'upacct']] },
       { v: 66, n: '5.7.1', items: [['Signing up with an email that already has an account now tells you so, and points you to Sign in or Forgot your password', 'upacct']] },
@@ -7664,7 +7665,8 @@
       var k = shardKey(w); if (D.shards[k]) return Promise.resolve(D.shards[k]);
       var c = null; try { c = JSON.parse(localStorage.getItem('dict_s_' + k) || 'null'); } catch (e) {}
       if (c) { D.shards[k] = c; return Promise.resolve(c); }
-      return fetch(SITE + k + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var slow = new Promise(function (ok, no) { setTimeout(function () { no('slow'); }, 9000); });   // a weak connection must not leave the page waiting
+      return Promise.race([fetch(SITE + k + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), slow]).then(function (j) {
         D.shards[k] = j; try { var raw = JSON.stringify(j); if (raw.length < 400000) localStorage.setItem('dict_s_' + k, raw); } catch (e) {}
         return j;
       });
@@ -7685,7 +7687,7 @@
             var t = h.filter(Boolean)[0]; if (!t) return res;
             res.head = t; return shard(t).then(function (z) { res.e = z[t]; res.full = true; return res; });
           });
-        }).catch(function () { return res; });
+        }).catch(function () { if (!res.e) res.offline = true; return res; });
       });
     };
     window.__dictLookup = lookup;
@@ -7698,6 +7700,7 @@
       });
     };
     var entryHtml = function (r, compact) {
+      if (r && r.offline) return '<p class="dxnone">The dictionary site could not be reached for <b>' + e3(r.word) + '</b>. Words from the King James Bible work offline; other words need a connection. Try again when the signal is better.</p>';
       if (!r || !r.e) return '<p class="dxnone">No English meaning found for <b>' + e3(r ? r.word : '') + '</b>.' + (compact ? '' : ' Check the spelling, or try a simpler form of the word.') + '</p>';
       var e = r.e, h = '<div class="dxhead"><h3>' + e3(r.head) + '</h3>' + (r.head !== r.word ? '<span class="dxform">' + e3(r.word) + ' is ' + (r.kjv ? 'an older or related form of' : 'a form of') + ' <b>' + e3(r.head) + '</b></span>' : '') + '</div>';
       if (e.n) h += '<p class="dxname"><span>Name meaning</span>' + e3(e.n) + '</p>';
@@ -7793,11 +7796,19 @@
       return h;
     };
     var show = function (w) {
-      DW.q = w; DW.page = null; DW.busy = true; DW.sugg = []; view = 'dict'; rer();
-      lookup(w, true).then(function (r) {
-        DW.busy = false; DW.page = r || { word: clean(w), e: null };
+      var lw = clean(w); DW.q = w; DW.page = null; DW.busy = true; DW.sugg = []; view = 'dict'; rer();
+      var done = function (r) {
+        if (clean(DW.q) !== lw) return;
+        DW.busy = false; DW.page = r || { word: lw, e: null };
         if (r && r.e) { DW.hist = [r.head].concat(DW.hist.filter(function (x) { return x !== r.head; })).slice(0, 12); try { localStorage.setItem('dict_hist', JSON.stringify(DW.hist)); } catch (e) {} }
         rer();
+      };
+      // the copy built into the app answers at once; the fuller entry from the site replaces it when it arrives
+      lookup(w, false).then(function (r) {
+        if (r && r.e) done(r);
+        if (r && !r.e) { done(r); return; }   // not in the built-in copy: the site was already asked
+        lookup(w, true).then(function (f) { if (f && f.e && (f.full || !(r && r.e))) done(f); else if (!(r && r.e)) done(f); })
+          .catch(function () { if (!(r && r.e)) { DW.busy = false; DW.page = { word: lw, e: null, offline: true }; rer(); } });
       });
     };
     window.__dictShow = show;
