@@ -1,12 +1,12 @@
 {
- "web": 69,
- "bundle": "web-69.zip",
- "bundleMB": 26,
- "apk": 68,
+ "web": 70,
+ "bundle": "web-70.zip",
+ "bundleMB": 27,
+ "apk": 70,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9",
- "apkMB": 105,
- "notes": "• The Dictionary answers at once for every word in the King James Bible, even on a weak connection",
+ "apkName": "5.9.2",
+ "apkMB": 28,
+ "notes": "• Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline\n• A much smaller download: Genesis recordings now download when you first play them, like every other book",
  "win": "5.9.1",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
