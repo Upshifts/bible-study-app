@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 75, n: '5.9.7', items: [['Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God\'s faithfulness', 'prayer'], ['Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals', 'prayer'], ['The side menu is grouped into My walk, Study and Together, and each group opens and closes', 'home']] },
       { v: 74, n: '5.9.6', items: [['Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them', 'search'], ['Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up', 'votd'], ['Check for updates also works when your network can\'t reach the Upshifts site: it tries two backup addresses', 'chkupd']] },
       { v: 73, n: '5.9.5', items: [['Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window', 'aa'], ['Full meaning in the word sheet now opens the word\'s full dictionary entry', 'dict'], ['Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it', 'google']] },
       { v: 72, n: '5.9.4', items: [['Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it', 'chkupd']] },
@@ -5188,13 +5189,20 @@
   //     while it is open, and tapping the page closes it.
   (function () {
     var PMS = { books: false, t: 'OT' };
-    var G = [['Study', [['read', 'book', 'Bible'], ['plans', 'cal', 'Plans'], ['topics', 'tag', 'Topics'], ['study', 'chart', 'Study Lab'], ['wstudy', 'spark', 'Lexicon'], ['analyze', 'target', 'Analyze'], ['diary', 'note', 'Journal'], ['sermons', 'pen', 'Sermons'], ['pmdevo', 'sun', 'Devotional']]], ['Library', [['library', 'library', 'Library'], ['obooks', 'library', 'Other Books'], ['picker', 'layers', 'Bibles'], ['kids', 'smile', 'Kids Bible'], ['kingdom', 'trophy', 'Kingdom Games']]]];
+    var SV = function (d) { return '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    var PI = { prayer: SV('<path d="M9 21h6M10 21V11h4v10"/><path d="M12 3c1.6 2 2.2 3.2 1.4 4.6a1.6 1.6 0 0 1-2.8 0C9.8 6.2 10.4 5 12 3z"/>'), votd: SV('<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 4v3M4.9 8.9l2.1 2.1M19.1 8.9 17 11"/>'), journey: SV('<path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="12" cy="7" r="3"/>'), together: SV('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>'), dict: SV('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7.5h6M9 11h4"/>'), rfall: SV('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>') };
+    // the same groups as the computer menu (My walk, Study, Together, Library); each opens and closes, remembered
+    var G = [['walk', 'My walk', [['prayer', 0, 'Prayer Room'], ['plans', 'cal', 'Plans'], ['journey', 0, 'My Journey'], ['diary', 'note', 'Journal'], ['votd', 0, 'Verse of the day'], ['rfall', 0, 'What I learned']]],
+      ['study', 'Study', [['read', 'book', 'Bible'], ['dict', 0, 'Dictionary'], ['topics', 'tag', 'Topics'], ['study', 'chart', 'Study Lab'], ['wstudy', 'spark', 'Word Study'], ['analyze', 'target', 'Analyze'], ['sermons', 'pen', 'Sermons']]],
+      ['together', 'Together', [['together', 0, 'Upshifts Together'], ['kingdom', 'trophy', 'Kingdom Games'], ['kids', 'smile', 'Kids Bible']]],
+      ['library', 'Library', [['library', 'library', 'Library'], ['obooks', 'library', 'Other Books'], ['picker', 'layers', 'Bibles']]]];
+    var gOpen = function (k, items) { var o = {}; try { o = JSON.parse(localStorage.getItem('side_groups')) || {}; } catch (e) {} if (o[k] == null) o[k] = k === 'walk' || k === 'study' ? 1 : 0; return o[k] || items.some(function (x) { return on(x[0]); }); };
     var on = function (a) { return (a === 'read' && view === 'read') || (a === 'plans' && view === 'plans') || a === view || (a === 'wstudy' && view === 'wstudy'); };
     var drawer = function (orig) {
       var prof = (/<button class="prof"[\s\S]*?<\/button>/.exec(orig) || [''])[0];
       var bk = BOOKS.filter(function (b) { return KJV[b]; }), ot = bk.filter(function (b) { return BOOKS.indexOf(b) < 39; }), nt = bk.filter(function (b) { return BOOKS.indexOf(b) >= 39; });
       return '<div class="pmd"><div class="pmhead"><button class="pmhome" data-act="home" data-pm="1"><span class="pmlogo"><img src="brand/logo-mark-128.png" width="34" height="34" alt="" class="umark"></span><b>Upshifts Bible</b></button><button class="ib" data-act="side" aria-label="Close menu">' + ic('x', 18) + '</button></div>' + prof +
-        G.map(function (g) { return '<h5 class="pmh">' + g[0] + '</h5><nav class="pmg">' + g[1].map(function (x) { return '<button data-act="' + x[0] + '" data-pm="1" class="' + (on(x[0]) ? 'on' : '') + '">' + ic(x[2] === 'Devotional' && !ICP.sun ? 'star' : x[1], 19) + '<span>' + x[2] + '</span></button>'; }).join('') + '</nav>'; }).join('') +
+        G.map(function (g) { var op = gOpen(g[0], g[2]); return '<div class="sgrp pmsg' + (op ? ' open' : '') + '" data-g="' + g[0] + '"><button class="pmh sgh" type="button" data-sg="' + g[0] + '" aria-expanded="' + !!op + '"><span>' + g[1] + '</span>' + ic('cd', 15) + '</button><nav class="pmg sgb">' + g[2].map(function (x) { return '<button data-act="' + x[0] + '" data-pm="1" class="' + (on(x[0]) ? 'on' : '') + '">' + (x[1] ? ic(x[1], 19) : PI[x[0]]) + '<span>' + x[2] + '</span></button>'; }).join('') + '</nav></div>'; }).join('') +
         '<button class="pmbooks" data-act="pmbooks" aria-expanded="' + PMS.books + '">' + ic('book', 19) + '<span>Books of the Bible</span>' + ic(PMS.books ? 'cd' : 'cr', 16) + '</button>' +
         (PMS.books ? '<div class="pmbk"><div class="lxseg"><button class="' + (PMS.t === 'OT' ? 'on' : '') + '" data-act="pmbt" data-v="OT">Old Testament</button><button class="' + (PMS.t === 'NT' ? 'on' : '') + '" data-act="pmbt" data-v="NT">New Testament</button></div><div class="pmbkg">' + (PMS.t === 'OT' ? ot : nt).map(function (b) { return '<button data-act="wzgo" data-r="' + esc(b) + ' 1:1" data-pm="1">' + esc(b) + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="pmfoot"><button data-act="wpset" data-pm="1">' + ic('imp', 17) + ' Wallpaper verses</button><button data-act="settings" data-pm="1">' + ic('sliders', 17) + ' Settings</button><button data-act="account" data-pm="1">' + ic('user', 17) + ' Account</button><button data-act="themes" data-pm="1">' + ic('palette', 17) + ' Themes</button></div></div>';
@@ -7273,12 +7281,12 @@
       }
       try {
         var sd = document.querySelector('#side nav') || document.getElementById('side');
-        if (sd && !sd.querySelector('[data-act="together"]')) {
+        if (sd && !document.querySelector('#side [data-act="together"]')) {
           var b = document.createElement('button'); b.dataset.act = 'together'; b.title = 'Upshifts Together';
           b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.5"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.1 0 3.8 1.4 4.3 4"/></svg><span class="lb">Upshifts Together</span>';
           var j = sd.querySelector('[data-act="journey"]') || sd.querySelector('[data-act="plans"]'); if (j && j.nextSibling) j.parentNode.insertBefore(b, j.nextSibling); else sd.appendChild(b);
         }
-        var tbn = sd && sd.querySelector('[data-act="together"]'); if (tbn) tbn.className = view === 'together' ? 'on' : '';
+        var tbn = document.querySelector('#side [data-act="together"]'); if (tbn) tbn.className = view === 'together' ? 'on' : '';
       } catch (e) {}
       return r2;
     };
@@ -7331,7 +7339,7 @@
     var RO = typeof ROLES !== 'undefined' ? ROLES : ['Church member', 'Pastor', 'Bible teacher', 'Student', 'Seeker', 'Other'];
     var LG = typeof LANGS !== 'undefined' ? LANGS : ['English', 'Shona', 'Ndebele', 'Portuguese', 'Other'];
     // views that need an account; reading, the Bible library and the home page stay open to everyone
-    var GATED = ['journey', 'together', 'plans', 'games', 'game', 'kingdom', 'kids', 'rebus', 'sermons', 'wstudy', 'study', 'diary', 'analyze', 'reflall', 'topics', 'obooks'];
+    var GATED = ['journey', 'together', 'plans', 'games', 'game', 'kingdom', 'kids', 'rebus', 'sermons', 'wstudy', 'study', 'diary', 'analyze', 'reflall', 'topics', 'obooks', 'prayer'];
     var A = { prof: ls.g('up_prof', null), tab: 'up', step: 'form', email: '', username: '', uMsg: '', uOk: null, busy: false, msg: '', form: null, edit: false, photo: null, photoUrl: '', gate: '', cf: false };
     var SB = function () { return typeof ACC !== 'undefined' && ACC.sb; };           // this app's accounts are Upshifts accounts (Android, iPhone, web)
     var ready = function () { return !!(M.session() && A.prof); };
@@ -8173,8 +8181,460 @@
     addEventListener('resize', place); addEventListener('scroll', place, true);
     window.__qsug = suggest;
   })();
+  /* 76. Prayer Room: a private, PIN-locked record of prayers (In progress, Answered, Archived) with an Amen for each time
+     you pray, prayer reminders on chosen days and times, fasting (start, track and end a fast, fasting reminders, weekly
+     and monthly goals) and themes. Everything is encrypted on this device with a key made from the PIN (PBKDF2 + AES-GCM),
+     so nothing can be read without it. Reminder names are kept outside the lock so they can ring while it is locked.
+     Also: the side menu is grouped (My walk, Study, Together) so it stays short. */
+  (function () {
+    var LS = window.localStorage, E = new TextEncoder(), DC = new TextDecoder();
+    var es = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var b64 = function (u) { var s = ''; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+    var unb64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+    var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+    var getJ = function (k, d) { try { var v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    var setJ = function (k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    var ITER = 210000;
+    var META = getJ('pr_meta', null); // { salt, iter, theme, bad, until }
+    var P = { key: null, D: null, tab: 'today', sub: null, ptab: 'open', q: '', pin: '', stage: null, first: '', err: '', erase: 0, busy: false, hid: 0 };
+    var blank = function () { return { prayers: [], rem: [], fasts: [], active: null, goals: { fw: 2, hw: 24, fm: 8, pw: 14 } }; };
+    var subtle = window.crypto && crypto.subtle;
+    var derive = function (pin, salt, iter) {
+      return subtle.importKey('raw', E.encode(pin), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+        return subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+    };
+    var seal = function () {
+      if (!P.key || !P.D) return Promise.resolve();
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return subtle.encrypt({ name: 'AES-GCM', iv: iv }, P.key, E.encode(JSON.stringify(P.D))).then(function (ct) { setJ('pr_vault', { iv: b64(iv), ct: b64(ct) }); });
+    };
+    var unseal = function (key) {
+      var v = getJ('pr_vault', null); if (!v) return Promise.resolve(blank());
+      return subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct)).then(function (pt) { var d = JSON.parse(DC.decode(pt)), b = blank(); Object.keys(b).forEach(function (k) { if (d[k] == null) d[k] = b[k]; }); return d; });
+    };
+    var save = function () { syncAlarms(); return seal(); };
+    var lock = function () { P.key = null; P.D = null; P.pin = ''; P.sub = null; P.stage = null; P.err = ''; P.erase = 0; };
+
+    // ---------- reminders that ring (phone alarms; in the app while it is open elsewhere) ----------
+    var alarmList = function () {
+      var D = P.D, o = []; if (!D) return getJ('pr_alarms', []);
+      D.rem.forEach(function (r) {
+        if (!r.on || !r.d || !r.d.length) return;
+        if (r.kind === 'fast') {
+          o.push({ id: 'fs' + r.id, t: 'Your fast begins · ' + r.t, b: 'A ' + r.dur + '-hour fast. Pray as you go.', d: r.d, h: r.h, m: r.m });
+          var em = r.h * 60 + r.m + Math.round(r.dur * 60), sh = Math.floor(em / 1440); em %= 1440;
+          o.push({ id: 'fe' + r.id, t: 'Your fast is complete · ' + r.t, b: 'Well done. Give thanks, then break your fast gently.', d: r.d.map(function (x) { return (x + sh) % 7; }), h: Math.floor(em / 60), m: em % 60 });
+        } else o.push({ id: 'pr' + r.id, t: r.t || 'Time to pray', b: 'Your prayer time in the Prayer Room.', d: r.d, h: r.h, m: r.m });
+      });
+      if (D.active && D.active.plan) o.push({ id: 'fa', t: 'Your fast is complete', b: 'You reached ' + D.active.plan + ' hours. Open the Prayer Room to end it.', at: D.active.start + D.active.plan * 3600e3 });
+      return o;
+    };
+    var syncAlarms = function () {
+      var L = alarmList(); setJ('pr_alarms', L);
+      try { if (window.AndroidApp && AndroidApp.setPrayerAlarms) AndroidApp.setPrayerAlarms(JSON.stringify(L)); } catch (e) {}
+    };
+    setInterval(function () { // while the app is open (computer, web), ring the reminders here
+      if (window.AndroidApp && AndroidApp.setPrayerAlarms) return;
+      var L = getJ('pr_alarms', []), now = new Date(), fired = getJ('pr_fired', {}), dk = now.toDateString(), ch = false;
+      L.forEach(function (a) {
+        var due = a.at ? (Date.now() >= a.at && Date.now() - a.at < 6e5) : (a.d.indexOf(now.getDay()) >= 0 && now.getHours() === a.h && now.getMinutes() >= a.m && now.getMinutes() - a.m < 10);
+        var k = a.id + '|' + (a.at || dk); if (!due || fired[k]) return; fired[k] = 1; ch = true;
+        try { toast(a.t); } catch (e) {}
+        try { if (window.Notification && Notification.permission === 'granted') new Notification(a.t, { body: a.b }); } catch (e) {}
+      });
+      if (ch) { Object.keys(fired).forEach(function (k) { if (k.indexOf(dk) < 0 && !/\|\d{12,}$/.test(k)) delete fired[k]; }); setJ('pr_fired', fired); }
+    }, 30000);
+
+    // ---------- small helpers ----------
+    var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var hm = function (h, m) { var d = new Date(); d.setHours(h, m, 0, 0); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+    var ago = function (t) { var d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
+    var dstr = function (t) { return new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+    var sameDay = function (a, b) { return new Date(a).toDateString() === new Date(b).toDateString(); };
+    var weekStart = function () { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+    var monthStart = function () { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
+    var hrs = function (ms) { var h = ms / 3600e3; return h >= 10 ? Math.round(h) : Math.round(h * 10) / 10; };
+    var dur = function (ms) { ms = Math.max(0, ms); var h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 6e4); return h >= 48 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h ' + (m < 10 ? '0' : '') + m + 'm'; };
+    var kjv = function (ref) { try { var p = parse(ref); var C = p && KJV[p.b] && KJV[p.b][p.c]; var t = C && C[(p.v || 1) - 1]; return t ? String(t).replace(/\{[^{}]*\}/g, '').replace(/[{}]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim() : ''; } catch (e) { return ''; } };
+    var PV = ['1 Thessalonians 5:17', 'Philippians 4:6', 'Matthew 6:6', 'Jeremiah 33:3', 'James 5:16', 'Mark 11:24', '1 John 5:14', 'Psalms 145:18', 'Romans 12:12', 'Colossians 4:2', 'Hebrews 4:16', 'Luke 18:1', 'Ephesians 6:18', 'Matthew 7:7', 'Psalms 5:3', 'Isaiah 58:6', 'Joel 2:12', 'Matthew 6:17'];
+    var THEMES = { blush: ['Blush', '#FBEDE8', '#E2587A', '#FFFFFF', '#3B2A2E', '#8C7479'], sage: ['Sage', '#F0F1EC', '#6E8F62', '#FFFFFF', '#1F2A1C', '#6F786B'], sky: ['Sky', '#ECF2F9', '#3F78BC', '#FFFFFF', '#1C2836', '#68778A'], lavender: ['Lavender', '#F2EEF9', '#7B5CC2', '#FFFFFF', '#2A2238', '#776F86'], gold: ['Gold', '#F8F2E6', '#B7862F', '#FFFFFF', '#2E2617', '#7D7260'], night: ['Night', '#14161C', '#E6B45C', '#1E2129', '#ECE8E0', '#9A968E'] };
+    var theme = function () { var t = THEMES[(META && META.theme) || 'blush'] || THEMES.blush; return '--pb:' + t[1] + ';--pa:' + t[2] + ';--pc:' + t[3] + ';--pt:' + t[4] + ';--pm:' + t[5]; };
+    var KINDS = { req: 'Prayer request', thanks: 'Thanksgiving', for: 'For someone', conf: 'Confession', vow: 'Promise to God' };
+    var FT = [['water', 'Water fast', 'No food; water only.'], ['full', 'Absolute fast', 'No food and no water. Keep it short (Esther 4:16).'], ['daniel', 'Daniel fast', 'Vegetables, fruit, grains and water; no meat, sweets or wine (Daniel 1:12, 10:3).'], ['partial', 'Partial fast', 'No food from morning until evening, then a simple meal.'], ['liquid', 'Liquid fast', 'Juices, broths and water only.'], ['meal', 'Skip a meal', 'Give one meal to prayer.'], ['media', 'Media fast', 'No social media, TV or games; give the time to God.'], ['custom', 'My own fast', 'You decide what to give up.']];
+    var ftName = function (k) { var f = FT.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : 'Fast'; };
+    var ICON = {
+      today: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 5v3M5 9.5l2 2M19 9.5l-2 2"/>',
+      list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+      bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+      fast: '<path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-3.5 2-6 5-10z"/><path d="M12 13v4"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M15 18l-6-6 6-6"/>', chev: '<path d="M9 6l6 6-6 6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', del: '<path d="M20 7H9l-5 5 5 5h11z"/><path d="M12 10l4 4M16 10l-4 4"/>',
+      hands: '<path d="M9 21h6M10 21V11h4v10"/><path d="M12 3c1.6 2 2.2 3.2 1.4 4.6a1.6 1.6 0 0 1-2.8 0C9.8 6.2 10.4 5 12 3z"/>'
+    };
+    var ico = function (n, s) { return '<svg viewBox="0 0 24 24" width="' + (s || 20) + '" height="' + (s || 20) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>'; };
+    var ART = '<svg class="prart" viewBox="0 0 240 170" aria-hidden="true"><defs><linearGradient id="prg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pa)" stop-opacity=".28"/><stop offset="1" stop-color="var(--pa)" stop-opacity=".04"/></linearGradient></defs>' +
+      '<path d="M70 160V78a50 50 0 0 1 100 0v82z" fill="url(#prg)" stroke="var(--pa)" stroke-opacity=".45" stroke-width="2"/><path d="M120 28v-14M88 40l-9-11M152 40l9-11M74 64l-13-6M166 64l13-6" stroke="var(--pa)" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>' +
+      '<g fill="none" stroke="var(--pt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><path d="M84 146c12-7 25-7 36 0 11-7 24-7 36 0v-36c-12-7-25-7-36 0-11-7-24-7-36 0z"/><path d="M120 110v36"/><path d="M92 120c7-2 14-2 20 1M92 130c7-2 14-2 20 1M128 121c6-3 13-3 20-1M128 131c6-3 13-3 20-1" stroke-width="1.6" opacity=".6"/></g>' +
+      '<path d="M120 58c9 11 12 18 7 26a8 8 0 0 1-14 0c-5-8-2-15 7-26z" fill="var(--pa)"/><path d="M120 74c3 4 4 6 2 9a2.4 2.4 0 0 1-4 0c-2-3-1-5 2-9z" fill="#fff" opacity=".7"/>' +
+      '<path d="M40 160h160" stroke="var(--pa)" stroke-opacity=".35" stroke-width="2"/></svg>';
+
+    // ---------- pages ----------
+    var head = function (title, sub, right) {
+      return '<header class="prh"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button>' + (sub ? '<button class="prib" data-pr="back" aria-label="Back">' + ico('back', 22) + '</button>' : '') + '<h1>' + es(title) + '</h1><span class="prsp"></span>' + (right || '') + '</header>';
+    };
+    var tabs = function () {
+      return '<nav class="prtabs" role="tablist" aria-label="Prayer Room">' + [['today', 'Today', 'today'], ['prayers', 'Prayers', 'list'], ['rem', 'Reminders', 'bell'], ['fast', 'Fasting', 'fast'], ['set', 'Settings', 'gear']].map(function (t) {
+        return '<button role="tab" aria-selected="' + (P.tab === t[0]) + '" class="' + (P.tab === t[0] ? 'on' : '') + '" data-pr="tab" data-v="' + t[0] + '">' + ico(t[2], 20) + '<span>' + t[1] + '</span></button>';
+      }).join('') + '</nav>';
+    };
+    var pinPad = function (title, note) {
+      var n = P.pin.length;
+      return '<div class="prlock">' + '<div class="prlk">' + ico('lock', 30) + '</div><h1>' + es(title) + '</h1><p class="prm">' + es(note || '') + '</p>' +
+        '<div class="prdots' + (P.err ? ' bad' : '') + '" aria-label="' + n + ' of 4 digits">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < n ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+        '<p class="prerr" role="alert">' + es(P.err) + '</p>' +
+        '<div class="prpad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return '<button data-pr="pin" data-d="' + d + '">' + d + '</button>'; }).join('') +
+        '<span></span><button data-pr="pin" data-d="0">0</button><button data-pr="pin" data-d="x" aria-label="Delete">' + ico('del', 22) + '</button></div>' +
+        (P.stage === 'unlock' ? '<button class="prlink" data-pr="forgot">Forgot your PIN?</button>' + (P.erase ? '<div class="prwarn"><p>Your prayers are locked with your PIN, so nobody can open them without it, not even us. Starting again erases every prayer, reminder and fast in the Prayer Room on this device.</p><button class="prbtn danger" data-pr="erase">' + (P.erase > 1 ? 'Tap again to erase everything' : 'Erase and start again') + '</button></div>' : '') : '') +
+        (P.stage === 'confirm' || P.stage === 'cnew' || P.stage === 'cconf' ? '<button class="prlink" data-pr="pinback">Start over</button>' : '') +
+        (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf' ? '<button class="prlink" data-pr="pincancel">Cancel</button>' : '') + '</div>';
+    };
+    var welcome = function () {
+      return '<div class="prwel">' + ART + '<h1>Prayer Room</h1><p>A private place to write your prayers, remember them before God, and see how He answers.</p>' +
+        '<ul class="prfeat"><li>' + ico('list', 18) + ' Keep prayers and requests, and mark them answered</li><li>' + ico('bell', 18) + ' Set prayer and fasting reminders</li><li>' + ico('fast', 18) + ' Track fasts and weekly goals</li><li>' + ico('lock', 18) + ' Locked with your own 4-digit PIN</li></ul>' +
+        '<button class="prbtn pri" data-pr="setup">Create my PIN</button></div>';
+    };
+    var verseCard = function () {
+      var r = PV[Math.floor(Date.now() / 864e5) % PV.length], t = kjv(r);
+      return t ? '<blockquote class="prvs">' + es(t) + '<cite>' + es(r.replace(/^Psalms /, 'Psalm ')) + ' · KJV</cite></blockquote>' : '';
+    };
+    var amenBtn = function (p) {
+      var done = p.am && p.am.length && sameDay(p.am[p.am.length - 1], Date.now());
+      return '<button class="pramen' + (done ? ' done' : '') + '" data-pr="amen" data-id="' + p.id + '">' + (done ? ico('check', 18) + ' Amen' : 'Amen') + '</button>';
+    };
+    var weekAmens = function () { var w = weekStart(), n = 0; P.D.prayers.forEach(function (p) { (p.am || []).forEach(function (t) { if (t >= w) n++; }); }); return n; };
+    var fastStats = function (from) {
+      var D = P.D, n = 0, h = 0; D.fasts.forEach(function (f) { if (f.end >= from) { n++; h += (f.end - Math.max(f.start, from)) / 3600e3; } });
+      if (D.active) h += (Date.now() - Math.max(D.active.start, from)) / 3600e3;
+      return { n: n, h: h };
+    };
+    var activeCard = function () {
+      var a = P.D.active; if (!a) return '';
+      var el = Date.now() - a.start, pl = (a.plan || 0) * 3600e3, pc = pl ? Math.min(1, el / pl) : 0, R = 46, C = 2 * Math.PI * R;
+      return '<section class="prcard prfast"><div class="prring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="' + R + '" class="t"/><circle cx="55" cy="55" r="' + R + '" class="f" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - pc)) + '"/></svg><div><b data-prclock>' + dur(el) + '</b><small>' + (pl ? Math.round(pc * 100) + '% of ' + a.plan + 'h' : 'fasting') + '</small></div></div>' +
+        '<div class="prfi"><small>Fasting now</small><h3>' + es(a.name || ftName(a.type)) + '</h3><p class="prm">Started ' + new Date(a.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (pl ? ' · ends ' + new Date(a.start + pl).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '</p>' + (a.focus ? '<p class="prfoc">Praying for: ' + es(a.focus) + '</p>' : '') +
+        '<button class="prbtn pri" data-pr="endfast">' + (pl && el >= pl ? 'Complete my fast' : 'End fast') + '</button></div></section>';
+    };
+    var todayPage = function () {
+      var D = P.D, open = D.prayers.filter(function (p) { return p.s === 'open'; }), dn = open.filter(function (p) { return p.am && p.am.length && sameDay(p.am[p.am.length - 1], Date.now()); }).length;
+      var now = new Date(), rem = D.rem.filter(function (r) { return r.on && r.d.indexOf(now.getDay()) >= 0; }).sort(function (a, b) { return a.h * 60 + a.m - b.h * 60 - b.m; });
+      var h = verseCard() + activeCard();
+      if (!open.length) h += '<section class="prcard prhero">' + ART + '<h3>A new day of prayer</h3><p class="prm">Write down what is on your heart. Come back each day, say Amen as you pray, and record how God answers.</p><button class="prbtn pri" data-pr="add">Add a prayer</button></section>';
+      else h += '<div class="prsec"><h2>Pray today</h2><span class="prm">' + dn + ' of ' + open.length + ' prayed</span></div>' + open.map(function (p) { return '<div class="prrow"><button class="prrt" data-pr="open" data-id="' + p.id + '"><b>' + es(p.t) + '</b><small>' + (p.who ? 'For ' + es(p.who) + ' · ' : '') + (p.am && p.am.length ? 'Prayed ' + p.am.length + ' time' + (p.am.length > 1 ? 's' : '') + ' · last ' + ago(p.am[p.am.length - 1]) : 'Added ' + ago(p.at)) + '</small></button>' + amenBtn(p) + '</div>'; }).join('');
+      if (rem.length) h += '<div class="prsec"><h2>Today’s times</h2></div><div class="prcard prlistc">' + rem.map(function (r) { var past = r.h * 60 + r.m < now.getHours() * 60 + now.getMinutes(); return '<div class="prli' + (past ? ' past' : '') + '"><span class="prtm">' + hm(r.h, r.m) + '</span><span>' + es(r.t) + (r.kind === 'fast' ? ' <em class="prtag">fast · ' + r.dur + 'h</em>' : '') + '</span></div>'; }).join('') + '</div>';
+      var ans = D.prayers.filter(function (p) { return p.s === 'ans'; }).length;
+      h += '<div class="prstats"><div><b>' + weekAmens() + '</b><small>Amens this week</small></div><div><b>' + open.length + '</b><small>praying</small></div><div><b>' + ans + '</b><small>answered</small></div></div>';
+      return h;
+    };
+    var prayersPage = function () {
+      var D = P.D, q = P.q.trim().toLowerCase(), cnt = { open: 0, ans: 0, arch: 0 };
+      D.prayers.forEach(function (p) { cnt[p.s]++; });
+      var L = D.prayers.filter(function (p) { return p.s === P.ptab && (!q || (p.t + ' ' + (p.b || '') + ' ' + (p.who || '')).toLowerCase().indexOf(q) >= 0); })
+        .sort(function (a, b) { return P.ptab === 'ans' ? (b.ans && b.ans.at || 0) - (a.ans && a.ans.at || 0) : b.at - a.at; });
+      var h = '<div class="prsub" role="tablist">' + [['open', 'In progress'], ['ans', 'Answered'], ['arch', 'Archived']].map(function (t) { return '<button role="tab" aria-selected="' + (P.ptab === t[0]) + '" class="' + (P.ptab === t[0] ? 'on' : '') + '" data-pr="ptab" data-v="' + t[0] + '">' + t[1] + (cnt[t[0]] ? ' <small>' + cnt[t[0]] + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+        '<label class="prsearch">' + ic('search', 16) + '<input id="prq" type="search" placeholder="Search my prayers" value="' + es(P.q) + '" autocomplete="off"></label>';
+      if (!L.length) h += '<div class="prcard prempty">' + ART + '<p>' + (q ? 'No prayers match “' + es(P.q) + '”.' : P.ptab === 'open' ? 'Tap + to write your first prayer.' : P.ptab === 'ans' ? 'When God answers a prayer, open it and tap Answered. It will be kept here as a record of His faithfulness.' : 'Prayers you archive are kept here.') + '</p></div>';
+      else h += '<div class="prcard prlistc">' + L.map(function (p) {
+        return '<button class="prli prgo" data-pr="open" data-id="' + p.id + '"><span class="prlt"><b>' + es(p.t) + '</b><small>' + es(KINDS[p.k] || 'Prayer') + (p.who ? ' · ' + es(p.who) : '') + ' · ' + (p.s === 'ans' && p.ans ? 'answered ' + ago(p.ans.at) : ago(p.at)) + (p.am && p.am.length ? ' · ' + p.am.length + '× prayed' : '') + '</small></span>' + ico('chev', 18) + '</button>';
+      }).join('') + '</div>';
+      return h;
+    };
+    var editPage = function (id) {
+      var p = id ? P.D.prayers.filter(function (x) { return x.id === id; })[0] : null; p = p || { t: '', b: '', k: 'req', who: '', ref: '' };
+      return '<form class="prform" data-prform="prayer" data-id="' + (id || '') + '">' +
+        '<label>Title<input name="t" required maxlength="140" value="' + es(p.t) + '" placeholder="What are you praying about?"></label>' +
+        '<fieldset class="prchips"><legend>Kind</legend>' + Object.keys(KINDS).map(function (k) { return '<label><input type="radio" name="k" value="' + k + '"' + (p.k === k ? ' checked' : '') + '><span>' + KINDS[k] + '</span></label>'; }).join('') + '</fieldset>' +
+        '<label>For whom <small>(optional)</small><input name="who" maxlength="80" value="' + es(p.who || '') + '" placeholder="Me, my family, a friend…"></label>' +
+        '<label>Details <small>(optional)</small><textarea name="b" rows="6" placeholder="Write your prayer, or the details of the request">' + es(p.b || '') + '</textarea></label>' +
+        '<label>Scripture to stand on <small>(optional)</small><input name="ref" maxlength="40" value="' + es(p.ref || '') + '" placeholder="e.g. Philippians 4:6"></label>' +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">Save</button></div></form>';
+    };
+    var viewPage = function (id) {
+      var p = P.D.prayers.filter(function (x) { return x.id === id; })[0]; if (!p) return '<p class="prm">This prayer is no longer here.</p>';
+      var vt = p.ref ? kjv(p.ref) : '';
+      var h = '<article class="prcard prview"><div class="prtags"><span class="prtag">' + es(KINDS[p.k] || 'Prayer') + '</span>' + (p.s === 'ans' ? '<span class="prtag ok">Answered</span>' : p.s === 'arch' ? '<span class="prtag">Archived</span>' : '') + '</div>' +
+        '<h2>' + es(p.t) + '</h2>' + (p.who ? '<p class="prm">For ' + es(p.who) + '</p>' : '') + (p.b ? '<div class="prbody">' + es(p.b).replace(/\n/g, '<br>') + '</div>' : '') +
+        (p.ref ? '<blockquote class="prvs sm">' + (vt ? es(vt) : '') + '<cite>' + es(p.ref) + (vt ? ' · KJV' : '') + '</cite></blockquote>' : '') +
+        '<p class="prm">Added ' + dstr(p.at) + (p.am && p.am.length ? ' · prayed ' + p.am.length + ' time' + (p.am.length > 1 ? 's' : '') + ', last ' + ago(p.am[p.am.length - 1]) : '') + '</p>';
+      if (p.s === 'ans' && p.ans) h += '<div class="pransw"><small>Answered ' + dstr(p.ans.at) + '</small>' + (p.ans.note ? '<p>' + es(p.ans.note).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+      h += '</article>';
+      if (p.s === 'open') h += '<div class="practs">' + amenBtn(p) + '<button class="prbtn" data-pr="answer" data-id="' + p.id + '">' + ico('check', 18) + ' God answered</button></div>';
+      h += '<div class="prmore"><button class="prbtn" data-pr="edit" data-id="' + p.id + '">Edit</button>' + (p.s === 'arch' || p.s === 'ans' ? '<button class="prbtn" data-pr="reopen" data-id="' + p.id + '">Pray again</button>' : '<button class="prbtn" data-pr="arch" data-id="' + p.id + '">Archive</button>') + '<button class="prbtn danger" data-pr="delp" data-id="' + p.id + '">' + (P.sub && P.sub.del ? 'Tap again to delete' : 'Delete') + '</button></div>';
+      return h;
+    };
+    var answerPage = function (id) {
+      return '<form class="prform" data-prform="answer" data-id="' + id + '"><p class="prm">Praise God! Write down how He answered, so you can remember His faithfulness.</p>' +
+        '<label>How did God answer? <small>(optional)</small><textarea name="note" rows="6"></textarea></label><label>When<input type="date" name="date" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) + '"></label>' +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">Mark as answered</button></div></form>';
+    };
+    var remPage = function () {
+      var D = P.D, ex = window.AndroidApp && AndroidApp.prayerExact ? (function () { try { return AndroidApp.prayerExact(); } catch (e) { return true; } })() : true;
+      var h = '<p class="prm prlead">Set times to pray, or regular fasts. Your phone reminds you at each time.</p>';
+      if (!ex) h += '<div class="prwarn"><p>Android may deliver reminders a few minutes late. To have them ring exactly on time, allow Alarms &amp; reminders for Upshifts Bible.</p><button class="prbtn" data-pr="exact">Allow exact reminders</button></div>';
+      if (!(window.AndroidApp && AndroidApp.setPrayerAlarms)) h += '<p class="prm prnote">On this device reminders ring while Upshifts Bible is open. Install the Android app to be reminded any time.</p>';
+      if (!D.rem.length) h += '<div class="prcard prempty"><p>No reminders yet. Start with one of these, or tap + to make your own.</p><div class="prquick">' +
+        [['Morning prayer', 6, 0], ['Midday prayer', 12, 0], ['Evening prayer', 21, 0]].map(function (x) { return '<button class="prbtn" data-pr="qrem" data-t="' + x[0] + '" data-h="' + x[1] + '" data-m="' + x[2] + '">' + x[0] + ' · ' + hm(x[1], x[2]) + '</button>'; }).join('') + '</div></div>';
+      else h += '<div class="prcard prlistc">' + D.rem.slice().sort(function (a, b) { return a.h * 60 + a.m - b.h * 60 - b.m; }).map(function (r) {
+        return '<div class="prli"><button class="prlt prgo2" data-pr="erem" data-id="' + r.id + '"><b>' + hm(r.h, r.m) + ' · ' + es(r.t) + '</b><small>' + (r.d.length === 7 ? 'Every day' : r.d.length === 5 && r.d.indexOf(0) < 0 && r.d.indexOf(6) < 0 ? 'Weekdays' : r.d.slice().sort().map(function (d) { return DAYS[d]; }).join(', ')) + (r.kind === 'fast' ? ' · fast for ' + r.dur + ' hours' : '') + '</small></button>' +
+          '<label class="prsw"><input type="checkbox" data-prsw="' + r.id + '"' + (r.on ? ' checked' : '') + ' aria-label="Reminder on"><i></i></label></div>';
+      }).join('') + '</div>';
+      return h;
+    };
+    var remEdit = function (id) {
+      var r = id ? P.D.rem.filter(function (x) { return x.id === id; })[0] : null; r = r || { t: '', kind: 'pray', h: 6, m: 0, d: [0, 1, 2, 3, 4, 5, 6], dur: 12 };
+      return '<form class="prform" data-prform="rem" data-id="' + (id || '') + '">' +
+        '<fieldset class="prchips"><legend>Reminder for</legend><label><input type="radio" name="kind" value="pray"' + (r.kind !== 'fast' ? ' checked' : '') + '><span>Prayer</span></label><label><input type="radio" name="kind" value="fast"' + (r.kind === 'fast' ? ' checked' : '') + '><span>Fasting</span></label></fieldset>' +
+        '<label>Name<input name="t" required maxlength="60" value="' + es(r.t) + '" placeholder="Morning prayer, Wednesday fast…"></label>' +
+        '<label>Time<input type="time" name="tm" required value="' + (r.h < 10 ? '0' : '') + r.h + ':' + (r.m < 10 ? '0' : '') + r.m + '"></label>' +
+        '<fieldset class="prchips prdays"><legend>Days</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<label><input type="checkbox" name="d" value="' + d + '"' + (r.d.indexOf(d) >= 0 ? ' checked' : '') + '><span>' + DAYS[d] + '</span></label>'; }).join('') + '</fieldset>' +
+        '<label class="prfastonly">Fast for how many hours?<input type="number" name="dur" min="1" max="720" value="' + (r.dur || 12) + '"><small class="prm">You get a reminder when the fast begins and when it ends.</small></label>' +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">Save reminder</button>' + (id ? '<button class="prbtn danger" type="button" data-pr="delr" data-id="' + id + '">' + (P.sub && P.sub.del ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div></form>';
+    };
+    var bar = function (label, v, goal, unit) { var pc = goal ? Math.min(100, Math.round(v / goal * 100)) : 0; return '<div class="prgoal"><div><span>' + label + '</span><b>' + (Math.round(v * 10) / 10) + ' / ' + goal + (unit || '') + '</b></div><i><s style="width:' + pc + '%"></s></i></div>'; };
+    var fastPage = function () {
+      var D = P.D, w = fastStats(weekStart()), m = fastStats(monthStart()), g = D.goals;
+      var h = activeCard();
+      if (!D.active) h += '<section class="prcard"><h3>Start a fast</h3><p class="prm">Fasting is giving up food, or something else, for a time to seek God in prayer (Matthew 6:16–18).</p><button class="prbtn pri" data-pr="newfast">Start a fast</button></section>';
+      h += '<div class="prsec"><h2>My goals</h2><button class="prlink" data-pr="goals">Change</button></div><div class="prcard">' +
+        bar('Fasts this week', w.n + (D.active && D.active.start >= weekStart() ? 0 : 0), g.fw) + bar('Fasting hours this week', hrs(w.h * 3600e3), g.hw, 'h') + bar('Fasts this month', m.n, g.fm) + bar('Amens this week', weekAmens(), g.pw) + '</div>';
+      var H = D.fasts.slice().sort(function (a, b) { return b.start - a.start; });
+      h += '<div class="prsec"><h2>My fasts</h2><span class="prm">' + H.length + ' in all · ' + hrs(H.reduce(function (s, f) { return s + f.end - f.start; }, 0)) + ' hours</span></div>';
+      h += H.length ? '<div class="prcard prlistc">' + H.slice(0, 60).map(function (f) { var dn = f.end - f.start; return '<div class="prli"><span class="prlt"><b>' + es(f.name || ftName(f.type)) + '</b><small>' + dstr(f.start) + ' · ' + dur(dn) + (f.plan ? ' of ' + f.plan + 'h' + (dn >= f.plan * 3600e3 ? ' · completed' : '') : '') + (f.focus ? ' · ' + es(f.focus) : '') + '</small></span></div>'; }).join('') + '</div>' : '<p class="prm">Your finished fasts will be listed here.</p>';
+      h += '<p class="prm prnote">If you are pregnant, diabetic, take medication or have a health condition, talk to your doctor before fasting from food or water.</p>';
+      return h;
+    };
+    var newFast = function () {
+      return '<form class="prform" data-prform="fast"><fieldset class="prtypes"><legend>Kind of fast</legend>' + FT.map(function (f, i) { return '<label><input type="radio" name="type" value="' + f[0] + '"' + (i ? '' : ' checked') + '><span><b>' + f[1] + '</b><small>' + f[2] + '</small></span></label>'; }).join('') + '</fieldset>' +
+        '<label>Name <small>(optional)</small><input name="name" maxlength="60" placeholder="e.g. 3 days for my family"></label>' +
+        '<fieldset class="prchips"><legend>How long</legend>' + [[12, '12 hours'], [16, '16 hours'], [18, '18 hours'], [24, '1 day'], [36, '36 hours'], [72, '3 days'], [168, '7 days'], [504, '21 days'], [0, 'Open-ended']].map(function (x) { return '<label><input type="radio" name="plan" value="' + x[0] + '"' + (x[0] === 24 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</fieldset>' +
+        '<label>Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000" placeholder="e.g. 10"></label>' +
+        '<label>What are you seeking God for? <small>(optional)</small><textarea name="focus" rows="3" maxlength="300"></textarea></label>' +
+        '<label>Start<input type="datetime-local" name="start" value="' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) + '"></label>' +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">Begin fast</button></div></form>';
+    };
+    var goalsPage = function () {
+      var g = P.D.goals;
+      return '<form class="prform" data-prform="goals"><p class="prm">Set goals that stretch you without becoming a burden. You can change them any time.</p>' +
+        [['fw', 'Fasts each week', 0, 7], ['hw', 'Fasting hours each week', 0, 168], ['fm', 'Fasts each month', 0, 31], ['pw', 'Amens each week', 0, 500]].map(function (x) { return '<label>' + x[1] + '<input type="number" name="' + x[0] + '" min="' + x[2] + '" max="' + x[3] + '" value="' + g[x[0]] + '"></label>'; }).join('') +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">Save goals</button></div></form>';
+    };
+    var setPage = function () {
+      var cur = (META && META.theme) || 'blush';
+      return '<div class="prsec"><h2>Theme</h2></div><div class="prthemes">' + Object.keys(THEMES).map(function (k) { var t = THEMES[k]; return '<button class="' + (k === cur ? 'on' : '') + '" data-pr="theme" data-v="' + k + '" style="--sw1:' + t[1] + ';--sw2:' + t[2] + '"><i></i>' + t[0] + '</button>'; }).join('') + '</div>' +
+        '<div class="prsec"><h2>Privacy</h2></div><div class="prcard prlistc"><button class="prli prgo" data-pr="lock"><span class="prlt"><b>Lock now</b><small>The Prayer Room also locks when you leave it</small></span>' + ico('lock', 18) + '</button>' +
+        '<button class="prli prgo" data-pr="chpin"><span class="prlt"><b>Change PIN</b></span>' + ico('chev', 18) + '</button></div>' +
+        '<div class="prsec"><h2>Backup</h2></div><div class="prcard prlistc"><button class="prli prgo" data-pr="export"><span class="prlt"><b>Save a backup</b><small>A file with all your prayers. It is not locked, so keep it somewhere safe.</small></span>' + ico('chev', 18) + '</button>' +
+        '<label class="prli prgo"><span class="prlt"><b>Restore a backup</b><small>Adds the prayers from a backup file</small></span><input type="file" accept=".json,application/json" data-prfile="1" hidden>' + ico('chev', 18) + '</label></div>' +
+        '<p class="prm prnote">Your Prayer Room stays on this device, encrypted with your PIN. If you forget the PIN, it cannot be opened, so save a backup now and then.</p>';
+    };
+    var html = function () {
+      var st = 'style="' + theme() + '"';
+      if (!subtle) return '<div class="prpage" ' + st + '>' + head('Prayer Room') + '<p class="prm">The Prayer Room needs a secure connection to lock your prayers. Open Upshifts Bible from its usual address or app.</p></div>';
+      if (!META) return '<div class="prpage" ' + st + '>' + head('Prayer Room') + (P.stage === 'new' || P.stage === 'confirm' ? pinPad(P.stage === 'new' ? 'Choose a 4-digit PIN' : 'Enter it again', P.stage === 'new' ? 'You will use it to open your Prayer Room.' : 'To make sure it is right.') : welcome()) + '</div>';
+      if (!P.key) { if (!P.stage) P.stage = 'unlock'; return '<div class="prpage" ' + st + '>' + head('Prayer Room') + pinPad('Prayer Room', P.busy ? 'Opening…' : 'Enter your PIN') + '</div>'; }
+      if (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf') return '<div class="prpage" ' + st + '>' + head('Change PIN', 1) + pinPad(P.stage === 'cold' ? 'Enter your current PIN' : P.stage === 'cnew' ? 'Choose a new PIN' : 'Enter the new PIN again') + '</div>';
+      var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
+      if (s) {
+        body = s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
+        title = s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
+        return '<div class="prpage" ' + st + '>' + head(title, 1) + '<div class="prbody2">' + body + '</div></div>';
+      }
+      body = P.tab === 'today' ? todayPage() : P.tab === 'prayers' ? prayersPage() : P.tab === 'rem' ? remPage() : P.tab === 'fast' ? fastPage() : setPage();
+      var fab = P.tab === 'today' || P.tab === 'prayers' ? '<button class="prfab" data-pr="add" aria-label="Add a prayer">' + ico('plus', 28) + '</button>' : P.tab === 'rem' ? '<button class="prfab" data-pr="addrem" aria-label="Add a reminder">' + ico('plus', 28) + '</button>' : '';
+      return '<div class="prpage" ' + st + '>' + head(title, 0, '<button class="prib" data-pr="lock" aria-label="Lock the Prayer Room">' + ico('lock', 20) + '</button>') + tabs() + '<div class="prbody2">' + body + '</div>' + fab + '</div>';
+    };
+    var draw = function () {
+      if (view !== 'prayer') return; var m = document.getElementById('main'); if (!m) return;
+      var y = m.scrollTop; m.innerHTML = html(); m.scrollTop = y;
+      var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none';
+      var f = document.querySelector('.prform [name="kind"]:checked'); if (f) document.querySelector('.prform').classList.toggle('isfast', f.value === 'fast');
+    };
+    var go2 = function (sub) { P.sub = sub; draw(); var m = document.getElementById('main'); if (m) m.scrollTop = 0; };
+    var findP = function (id) { return P.D.prayers.filter(function (x) { return x.id === id; })[0]; };
+    var download = function (name, text) {
+      try { if (window.AndroidApp && AndroidApp.save) { AndroidApp.save(name, 'application/json', btoa(unescape(encodeURIComponent(text)))); return; } } catch (e) {}
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    };
+
+    // ---------- PIN ----------
+    var pinDone = function () {
+      var pin = P.pin; P.pin = '';
+      if (P.stage === 'new') { P.first = pin; P.stage = 'confirm'; P.err = ''; return draw(); }
+      if (P.stage === 'confirm') {
+        if (pin !== P.first) { P.stage = 'new'; P.first = ''; P.err = 'The PINs did not match. Choose your PIN again.'; return draw(); }
+        var salt = crypto.getRandomValues(new Uint8Array(16)); P.busy = true; draw();
+        return derive(pin, salt, ITER).then(function (k) { META = { salt: b64(salt), iter: ITER, theme: (META && META.theme) || 'blush' }; setJ('pr_meta', META); P.key = k; P.D = blank(); P.stage = null; P.busy = false; P.first = ''; P.tab = 'today'; return save(); }).then(draw);
+      }
+      if (P.stage === 'unlock' || P.stage === 'cold') {
+        var wait = (META.until || 0) - Date.now(); if (wait > 0) { P.err = 'Too many tries. Wait ' + Math.ceil(wait / 1000) + ' seconds.'; return draw(); }
+        P.busy = true; draw();
+        return derive(pin, unb64(META.salt), META.iter || ITER).then(function (k) { return unseal(k).then(function (d) { return [k, d]; }); }).then(function (r) {
+          P.busy = false; META.bad = 0; META.until = 0; setJ('pr_meta', META);
+          if (P.stage === 'cold') { P.stage = 'cnew'; P.err = ''; return draw(); }
+          P.key = r[0]; P.D = r[1]; P.stage = null; P.err = ''; syncAlarms(); draw();
+        }, function () {
+          P.busy = false; META.bad = (META.bad || 0) + 1; if (META.bad >= 5) META.until = Date.now() + Math.min(300, 30 * Math.pow(2, META.bad - 5)) * 1000; setJ('pr_meta', META);
+          P.err = META.bad >= 5 ? 'Wrong PIN. Wait ' + Math.ceil((META.until - Date.now()) / 1000) + ' seconds before trying again.' : 'That PIN is not right. Try again.';
+          draw();
+        });
+      }
+      if (P.stage === 'cnew') { P.first = pin; P.stage = 'cconf'; P.err = ''; return draw(); }
+      if (P.stage === 'cconf') {
+        if (pin !== P.first) { P.stage = 'cnew'; P.first = ''; P.err = 'The PINs did not match. Choose the new PIN again.'; return draw(); }
+        var s2 = crypto.getRandomValues(new Uint8Array(16)); P.busy = true; draw();
+        return derive(pin, s2, ITER).then(function (k) { META.salt = b64(s2); META.iter = ITER; setJ('pr_meta', META); P.key = k; P.stage = null; P.busy = false; P.first = ''; return save(); }).then(function () { draw(); try { toast('Your PIN is changed'); } catch (e) {} });
+      }
+    };
+    var pinKey = function (d) {
+      if (P.busy) return;
+      if (d === 'x') { P.pin = P.pin.slice(0, -1); return draw(); }
+      if (P.pin.length >= 4) return; P.pin += d; P.err = ''; draw();
+      if (P.pin.length === 4) setTimeout(pinDone, 120);
+    };
+
+    // ---------- actions ----------
+    var act2 = function (a, b) {
+      var D = P.D, id = b.dataset.id;
+      switch (a) {
+        case 'setup': P.stage = 'new'; P.pin = ''; P.err = ''; return draw();
+        case 'pin': return pinKey(b.dataset.d);
+        case 'pinback': P.stage = P.stage === 'confirm' ? 'new' : 'cnew'; P.pin = ''; P.first = ''; P.err = ''; return draw();
+        case 'pincancel': P.stage = null; P.pin = ''; P.first = ''; P.err = ''; return draw();
+        case 'forgot': P.erase = 1; return draw();
+        case 'erase': if (P.erase < 2) { P.erase = 2; return draw(); } LS.removeItem('pr_vault'); LS.removeItem('pr_alarms'); META = null; LS.removeItem('pr_meta'); try { if (window.AndroidApp && AndroidApp.setPrayerAlarms) AndroidApp.setPrayerAlarms('[]'); } catch (e) {} lock(); return draw();
+        case 'lock': lock(); P.stage = 'unlock'; return draw();
+        case 'chpin': P.stage = 'cold'; P.pin = ''; P.err = ''; return draw();
+        case 'tab': P.tab = b.dataset.v; P.sub = null; return go2(null);
+        case 'back': if (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf') { P.stage = null; P.pin = ''; return draw(); } return go2(P.sub && P.sub.k === 'answer' ? { k: 'view', id: P.sub.id } : P.sub && P.sub.k === 'edit' && P.sub.id ? { k: 'view', id: P.sub.id } : null);
+        case 'ptab': P.ptab = b.dataset.v; return draw();
+        case 'add': return go2({ k: 'edit' });
+        case 'open': return go2({ k: 'view', id: id });
+        case 'edit': return go2({ k: 'edit', id: id });
+        case 'answer': return go2({ k: 'answer', id: id });
+        case 'amen': { var p = findP(id); if (!p) return; p.am = p.am || []; if (p.am.length && sameDay(p.am[p.am.length - 1], Date.now())) p.am.pop(); else { p.am.push(Date.now()); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} } save(); return draw(); }
+        case 'arch': { var p2 = findP(id); if (p2) { p2.s = 'arch'; save(); } return go2(null); }
+        case 'reopen': { var p3 = findP(id); if (p3) { p3.s = 'open'; delete p3.ans; save(); } return draw(); }
+        case 'delp': if (!(P.sub && P.sub.del)) { P.sub.del = 1; return draw(); } D.prayers = D.prayers.filter(function (x) { return x.id !== id; }); save(); try { toast('Prayer deleted'); } catch (e) {} return go2(null);
+        case 'addrem': return go2({ k: 'rem' });
+        case 'erem': return go2({ k: 'rem', id: id });
+        case 'qrem': D.rem.push({ id: uid(), t: b.dataset.t, kind: 'pray', h: +b.dataset.h, m: +b.dataset.m, d: [0, 1, 2, 3, 4, 5, 6], on: true }); save(); askNotify(); return draw();
+        case 'delr': if (!(P.sub && P.sub.del)) { P.sub.del = 1; return draw(); } D.rem = D.rem.filter(function (x) { return x.id !== id; }); save(); return go2(null);
+        case 'exact': try { AndroidApp.prayerExactSettings(); } catch (e) {} return;
+        case 'newfast': return go2({ k: 'fast' });
+        case 'goals': return go2({ k: 'goals' });
+        case 'endfast': { var A = D.active; if (!A) return; D.fasts.push({ id: uid(), type: A.type, name: A.name, start: A.start, end: Date.now(), plan: A.plan, focus: A.focus }); D.active = null; save(); try { toast('Fast recorded: ' + dur(Date.now() - A.start)); } catch (e) {} return draw(); }
+        case 'theme': META.theme = b.dataset.v; setJ('pr_meta', META); return draw();
+        case 'export': download('prayer-room-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'Upshifts Bible Prayer Room', v: 1, saved: new Date().toISOString(), data: D }, null, 1)); return;
+      }
+    };
+    var askNotify = function () { try { if (!window.AndroidApp && window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} };
+    var submit = function (f) {
+      var D = P.D, k = f.dataset.prform, id = f.dataset.id, v = function (n) { var e = f.elements[n]; return e ? String(e.value || '').trim() : ''; };
+      if (k === 'prayer') {
+        var t = v('t'); if (!t) return;
+        var kind = (f.querySelector('[name="k"]:checked') || {}).value || 'req', p = id && findP(id);
+        if (p) { p.t = t; p.k = kind; p.who = v('who'); p.b = v('b'); p.ref = v('ref'); }
+        else { p = { id: uid(), t: t, k: kind, who: v('who'), b: v('b'), ref: v('ref'), s: 'open', at: Date.now(), am: [] }; D.prayers.push(p); P.ptab = 'open'; }
+        save(); try { toast('Prayer saved'); } catch (e) {} return go2({ k: 'view', id: p.id });
+      }
+      if (k === 'answer') { var pa = findP(id); if (!pa) return; var dt = v('date') ? new Date(v('date') + 'T12:00').getTime() : Date.now(); pa.s = 'ans'; pa.ans = { at: dt, note: v('note') }; save(); try { toast('Praise God! Marked as answered'); } catch (e) {} P.ptab = 'ans'; return go2({ k: 'view', id: id }); }
+      if (k === 'rem') {
+        var tm = v('tm').split(':'), days = [].slice.call(f.querySelectorAll('[name="d"]:checked')).map(function (x) { return +x.value; });
+        if (!days.length) { try { toast('Choose at least one day'); } catch (e) {} return; }
+        var kind2 = (f.querySelector('[name="kind"]:checked') || {}).value || 'pray', r = id && D.rem.filter(function (x) { return x.id === id; })[0];
+        var o = { t: v('t') || (kind2 === 'fast' ? 'Fast' : 'Prayer'), kind: kind2, h: +tm[0] || 0, m: +tm[1] || 0, d: days, dur: Math.max(1, Math.min(720, +v('dur') || 12)), on: true };
+        if (r) Object.keys(o).forEach(function (x) { r[x] = o[x]; }); else { o.id = uid(); D.rem.push(o); }
+        save(); askNotify(); try { toast('Reminder saved'); } catch (e) {} return go2(null);
+      }
+      if (k === 'fast') {
+        var plan = +v('hours') || +((f.querySelector('[name="plan"]:checked') || {}).value || 0), st = v('start') ? new Date(v('start')).getTime() : Date.now();
+        if (!(st > 0) || st > Date.now() + 6e4) st = Date.now();
+        D.active = { type: (f.querySelector('[name="type"]:checked') || {}).value || 'water', name: v('name'), plan: plan, focus: v('focus'), start: st };
+        save(); askNotify(); try { toast('Your fast has begun. May God meet you.'); } catch (e) {} return go2(null);
+      }
+      if (k === 'goals') { ['fw', 'hw', 'fm', 'pw'].forEach(function (x) { var n = +v(x); if (n >= 0) D.goals[x] = n; }); save(); return go2(null); }
+    };
+    document.addEventListener('click', function (e) {
+      if (view !== 'prayer') return; var b = e.target.closest && e.target.closest('[data-pr]'); if (!b || !b.closest('.prpage')) return;
+      e.preventDefault(); e.stopPropagation(); act2(b.dataset.pr, b);
+    }, true);
+    document.addEventListener('submit', function (e) { var f = e.target; if (!f.dataset || !f.dataset.prform) return; e.preventDefault(); e.stopPropagation(); if (P.D) submit(f); }, true);
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (view !== 'prayer' || !P.D) return;
+      if (t.dataset.prsw) { var r = P.D.rem.filter(function (x) { return x.id === t.dataset.prsw; })[0]; if (r) { r.on = t.checked; save(); } return; }
+      if (t.name === 'kind' && t.closest('.prform')) t.closest('.prform').classList.toggle('isfast', t.value === 'fast');
+      if (t.dataset.prfile && t.files && t.files[0]) {
+        t.files[0].text().then(function (s) {
+          var j = JSON.parse(s), d = j && j.data; if (!d || !d.prayers) throw 0;
+          var have = {}; P.D.prayers.forEach(function (p) { have[p.id] = 1; }); var n = 0;
+          d.prayers.forEach(function (p) { if (p && p.id && p.t && !have[p.id]) { P.D.prayers.push(p); n++; } });
+          (d.fasts || []).forEach(function (f) { if (f && f.start && !P.D.fasts.some(function (x) { return x.id === f.id; })) P.D.fasts.push(f); });
+          (d.rem || []).forEach(function (r) { if (r && r.id && !P.D.rem.some(function (x) { return x.id === r.id; })) P.D.rem.push(r); });
+          save(); draw(); try { toast(n + ' prayer' + (n === 1 ? '' : 's') + ' restored'); } catch (e) {}
+        }).catch(function () { try { toast('That file is not a Prayer Room backup'); } catch (e) {} });
+      }
+    }, true);
+    document.addEventListener('input', function (e) { if (e.target.id === 'prq') { P.q = e.target.value; var c = e.target.selectionStart; draw(); var i = document.getElementById('prq'); if (i) { i.focus(); try { i.setSelectionRange(c, c); } catch (x) {} } } }, true);
+    document.addEventListener('keydown', function (e) {
+      if (view !== 'prayer' || !document.querySelector('.prpad') || /INPUT|TEXTAREA/.test((e.target || {}).tagName)) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); pinKey('x'); }
+    }, true);
+    setInterval(function () { if (view === 'prayer' && P.D && P.D.active) { var c = document.querySelector('[data-prclock]'); if (c) c.textContent = dur(Date.now() - P.D.active.start); } }, 30000);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) P.hid = Date.now(); else if (P.key && P.hid && Date.now() - P.hid > 120000) { lock(); draw(); } });
+
+    // ---------- page, menu, groups ----------
+    var aP = act;
+    act = function (a, d) {
+      if (a === 'prayer') { if (view !== 'prayer') { P.sub = null; P.tab = 'today'; } view = 'prayer'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); try { document.getElementById('main').scrollTop = 0; } catch (e) {} return; }
+      return aP.apply(this, arguments);
+    };
+    window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList };
+    var HANDS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.hands + '</svg>';
+    var GROUPS = [['walk', 'My walk', ['prayer', 'plans', 'journey', 'diary', 'votd', 'rfall']], ['study', 'Study', ['study', 'wstudy', 'dict', 'topics', 'analyze', 'sermons', 'library']], ['together', 'Together', ['together', 'kingdom', 'kids']]];
+    var openG = getJ('side_groups', { walk: 1 });
+    var group = function () {
+      if (document.querySelector('#side .pmd')) return; // the phone drawer is grouped where it is built
+      var sd = document.querySelector('#side nav:not(.obnavs)'); if (!sd || sd.dataset.grouped === '1') return;
+      if (!sd.querySelector('[data-act="prayer"]')) { var b = document.createElement('button'); b.dataset.act = 'prayer'; b.title = 'Prayer Room'; b.innerHTML = HANDS + '<span class="lb">Prayer Room</span>'; sd.appendChild(b); }
+      var rf = document.querySelector('#side .obnavs [data-act="rfall"]'); if (rf) sd.appendChild(rf);
+      GROUPS.forEach(function (g) {
+        var items = g[2].map(function (a) { return sd.querySelector(':scope > [data-act="' + a + '"]'); }).filter(Boolean); if (!items.length) return;
+        var act = items.some(function (x) { return x.dataset.act === view || x.classList.contains('on'); });
+        var w = document.createElement('div'); w.className = 'sgrp' + (openG[g[0]] || act ? ' open' : ''); w.dataset.g = g[0];
+        w.innerHTML = '<button class="sgh" type="button" data-sg="' + g[0] + '" aria-expanded="' + !!(openG[g[0]] || act) + '"><span class="lb">' + g[1] + '</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="sgb"></div>';
+        var body = w.querySelector('.sgb'); items.forEach(function (x) { body.appendChild(x); }); sd.appendChild(w);
+      });
+      sd.dataset.grouped = '1';
+      var pb = sd.querySelector('[data-act="prayer"]'); if (pb) pb.classList.toggle('on', view === 'prayer');
+    };
+    document.addEventListener('click', function (e) {
+      var h = e.target.closest && e.target.closest('[data-sg]'); if (!h) return; e.preventDefault(); e.stopPropagation();
+      var w = h.parentNode, on = !w.classList.contains('open'); w.classList.toggle('open', on); h.setAttribute('aria-expanded', on); openG[h.dataset.sg] = on ? 1 : 0; setJ('side_groups', openG);
+    }, true);
+    var rP = render, was = null;
+    render = function () {
+      if (was === 'prayer' && view !== 'prayer' && P.key) lock();
+      was = view;
+      var r = rP.apply(this, arguments);
+      if (view === 'prayer') draw();
+      try { group(); } catch (e) {}
+      return r;
+    };
+    try { syncAlarms(); } catch (e) {} // hands the saved reminder times to the phone again at each start
+  })();
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
