@@ -1,12 +1,12 @@
 {
- "web": 74,
- "bundle": "web-74.zip",
+ "web": 75,
+ "bundle": "web-75.zip",
  "bundleMB": 27,
- "apk": 74,
+ "apk": 75,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.6",
+ "apkName": "5.9.7",
  "apkMB": 28,
- "notes": "• Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them\n• Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up\n• Check for updates also works when your network can't reach the Upshifts site: it tries two backup addresses",
+ "notes": "• Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God's faithfulness\n• Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals\n• The side menu is grouped into My walk, Study and Together, and each group opens and closes",
  "win": "5.9.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
