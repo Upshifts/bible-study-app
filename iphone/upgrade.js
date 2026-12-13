@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 72, n: '5.9.4', items: [['Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it', 'chkupd']] },
       { v: 71, n: '5.9.3', items: [['Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more', 'read'], ['Google sign-in on Windows comes straight back to the app', 'upacct']] },
       { v: 70, n: '5.9.2', items: [['Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline', 'dict'], ['A much smaller download: Genesis recordings now download when you first play them, like every other book', 'read']] },
       { v: 69, n: '5.9.1', items: [['The Dictionary answers at once for every word in the King James Bible, even on a weak connection', 'dict']] },
@@ -7604,20 +7605,59 @@
       var m = mine(); try { var nat = native(); if (nat && nat.appVersion) { var a = JSON.parse(nat.appVersion()); if (a.name) return 'Version ' + m.n + ' (' + (a.desktop ? 'Windows app ' : 'app ') + a.name + ')'; } } catch (e) {}
       return m.n ? 'Version ' + m.n : '';
     };
-    var busy = false;
-    var check = function () {
-      if (busy) return; busy = true; setTimeout(function () { busy = false; }, 4000);
-      if (android()) { say('Checking for updates…'); try { native().checkUpdates(); } catch (e) { say('Could not check right now.'); } return; }
-      say('Checking for updates…');
-      fetch(SITE + 'update.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (u) {
-        var m = mine();
-        if (!(u.web > m.v)) { say('You have the latest version' + (m.n ? ' (' + m.n + ')' : '')); return; }
-        say('Downloading version ' + (u.apkName || u.web) + '…');
-        // refresh the cached page first so the reload really gets the new one
-        return fetch(location.pathname + '?t=' + Date.now(), { cache: 'reload' }).catch(function () {}).then(function () { return fetch(location.href, { cache: 'reload' }).catch(function () {}); })
-          .then(function () { location.reload(); });
-      }).catch(function () { say('Couldn’t reach the update site. Check your connection and try again.'); });
+    /* the update panel: always says what it found, shows what is new, and installs it in one tap */
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var appInfo = function () { try { var n = native(); if (n && n.appVersion) return JSON.parse(n.appVersion()); } catch (e) {} return {}; };
+    var panel = function (html) {
+      var m = document.getElementById('updm');
+      if (!m) { m = document.createElement('div'); m.id = 'updm'; m.className = 'updm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m);
+        m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-upd="x"]')) close(); }); }
+      m.innerHTML = '<div class="updc"><button class="updx" data-upd="x" aria-label="Close">✕</button>' + html + '</div>'; m.style.display = 'flex';
     };
+    var close = function () { var m = document.getElementById('updm'); if (m) m.style.display = 'none'; };
+    var notes = function (t) { return '<ul class="updn">' + String(t || 'New features and fixes.').split('\n').map(function (l) { return l.replace(/^[•\-\s]+/, '').trim(); }).filter(Boolean).map(function (l) { return '<li>' + e3(l) + '</li>'; }).join('') + '</ul>'; };
+    var spin = function (t) { panel('<div class="upds"></div><h3>' + e3(t) + '</h3>'); };
+    var U = null, busy = false;
+    var check = function () {
+      if (busy) return; busy = true; spin('Checking for updates…');
+      fetch(SITE + 'update.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (u) {
+        busy = false; U = u; var m = mine(), a = appInfo(), n = native();
+        var appNew = window.AndroidApp && a.apk && u.apk > a.apk ? { name: u.apkName, url: u.apkUrl, mb: u.apkMB }
+          : window.DesktopApp && a.name && u.win && cmpV(u.win, a.name) > 0 ? { name: u.win, url: u.winUrl || SITE + 'windows.html' } : null;
+        var webNew = u.web > m.v;
+        if (!webNew && !appNew) {
+          panel('<div class="updok">✓</div><h3>You have the latest version</h3><p class="updm2">Upshifts Bible ' + e3(m.n) + (a.name && a.name !== m.n ? ' · ' + (a.desktop ? 'Windows app ' : 'app ') + e3(a.name) : '') + '</p>' +
+            (window.WHATSNEW && WHATSNEW[0] ? '<h4>New in this version</h4>' + notes(WHATSNEW[0].items.map(function (x) { return x[0]; }).join('\n')) : '') + '<button class="updb" data-upd="x">Done</button>');
+          return;
+        }
+        var h = '<h3>' + (webNew ? 'Upshifts Bible ' + e3(u.apkName || '') + ' is ready' : 'A new app version is ready') + '</h3><p class="updm2">You have ' + e3(m.n) + '.</p><h4>What’s new</h4>' + notes(u.notes);
+        if (webNew) h += '<button class="updb pri" data-upd="web">Update now' + (u.bundleMB && n ? ' (' + u.bundleMB + ' MB)' : '') + '</button>';
+        if (appNew) h += '<button class="updb' + (webNew ? '' : ' pri') + '" data-upd="app">Download the new ' + (window.DesktopApp ? 'Windows app' : 'app') + ' ' + e3(appNew.name || '') + (appNew.mb ? ' (' + appNew.mb + ' MB)' : '') + '</button>';
+        h += '<button class="updb" data-upd="x">Not now</button>';
+        panel(h); panel.app = appNew;
+      }).catch(function () { busy = false; panel('<h3>Couldn’t check for updates</h3><p class="updm2">The update site could not be reached. Check your connection and try again.</p><button class="updb pri" data-upd="again">Try again</button><button class="updb" data-upd="x">Close</button>'); });
+    };
+    var cmpV = function (a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < 3; i++) { var d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; };
+    var done = function (ok) {
+      if (!ok) { panel('<h3>The update didn’t download</h3><p class="updm2">The connection may have dropped. Try again when the signal is better.</p><button class="updb pri" data-upd="web">Try again</button><button class="updb" data-upd="x">Close</button>'); return; }
+      panel('<div class="updok">✓</div><h3>Update installed</h3><p class="updm2">Open it now to start using everything that’s new.</p><button class="updb pri" data-upd="open">Open now</button>');
+    };
+    window.__updDone = done;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#updm [data-upd]'); if (!b) return; var k = b.dataset.upd;
+      if (k === 'again') { check(); return; }
+      if (k === 'app') { var a = panel.app; if (!a) return; try { var n = native(); if (n && n.downloadApp) n.downloadApp(a.url); else if (window.DesktopApp && DesktopApp.openExternal) DesktopApp.openExternal(a.url); else window.open(a.url, '_blank'); } catch (x) {} close(); say('The download has started in your browser'); return; }
+      if (k === 'open') { try { if (window.AndroidApp && AndroidApp.openUpdated) { AndroidApp.openUpdated(); return; } } catch (x) {} location.reload(); return; }
+      if (k === 'web') {
+        spin('Downloading the update…');
+        var n = native();
+        if (window.AndroidApp && AndroidApp.updateContent) { AndroidApp.updateContent(); return; }           // answers through __updDone
+        if (window.DesktopApp && DesktopApp.updateContent) { DesktopApp.updateContent().then(done); return; }
+        if (n) { close(); n.checkUpdates(); return; }                                                             // an older app: its own update dialogs
+        // the website and iPhone: fetch the newest pages, then reload
+        fetch(location.pathname + '?t=' + Date.now(), { cache: 'reload' }).catch(function () {}).then(function () { return fetch(location.href, { cache: 'reload' }).catch(function () {}); }).then(function () { done(true); });
+      }
+    }, true);
     window.__checkUpdates = check;
     var aK = act;
     act = function (a) { if (a === 'chkupd') { check(); return; } return aK.apply(this, arguments); };
