@@ -1,12 +1,12 @@
 {
- "web": 77,
- "bundle": "web-77.zip",
+ "web": 78,
+ "bundle": "web-78.zip",
  "bundleMB": 27,
- "apk": 77,
+ "apk": 78,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.9",
+ "apkName": "6.0",
  "apkMB": 28,
- "notes": "• Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered\n• Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too",
+ "notes": "• Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu",
  "win": "5.9.9",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
