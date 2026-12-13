@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 77, n: '5.9.9', items: [['Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered', 'prayer'], ['Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too', 'prayer']] },
       { v: 76, n: '5.9.8', items: [['More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed', 'read'], ['The screen no longer zooms when you pinch or double-tap. Change the text size with Aa', 'aa']] },
       { v: 75, n: '5.9.7', items: [['Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God\'s faithfulness', 'prayer'], ['Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals', 'prayer'], ['The side menu is grouped into My walk, Study and Together, and each group opens and closes', 'home']] },
       { v: 74, n: '5.9.6', items: [['Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them', 'search'], ['Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up', 'votd'], ['Check for updates also works when your network can\'t reach the Upshifts site: it tries two backup addresses', 'chkupd']] },
@@ -7069,7 +7070,7 @@
 
     /* ---------- talking to the server ---------- */
     var call = function (fn, args) { return M.rpc(fn, args || {}); };
-    var loadGroups = function () { if (!signed()) return Promise.resolve(); return call('together_my_groups').then(function (g) { TG.groups = g; ls.s('tg_groups', g); }); };
+    var loadGroups = function () { if (!signed()) return Promise.resolve(); return call('together_my_groups').then(function (g) { g = (g || []).filter(function (x) { return x.kind !== 'prayer'; }); TG.groups = g; ls.s('tg_groups', g); }); }; // prayer circles live in the Prayer Room
     var lastSig = '';
     var loadDash = function (quiet) {
       if (!TG.gid) return Promise.resolve();
@@ -7136,8 +7137,8 @@
     var joinHtml = function () {
       var pk = TG.j.peek;
       if (pk && pk.ok) return '<section class="tgsec tgpeek">' + cover(pk, 'tgcovbig') + '<h2>' + e3(pk.name) + '</h2>' + (pk.description ? '<p class="tgdim">' + e3(pk.description) + '</p>' : '') +
-        '<p class="tgmeta">' + e3((plan(pk.plan_id) || {}).title || pk.plan_id) + ' · from ' + fmtDate(pk.start_date) + ' · ' + pk.members + ' member' + (pk.members === 1 ? '' : 's') + '</p>' +
-        (pk.member ? '<button class="tgb pri tgwide" data-act="tgopen" data-g="' + pk.group_id + '">Open the group</button>' : '<button class="tgb pri tgwide" data-act="tgjoin"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Joining…' : 'Join this group') + '</button>') +
+        '<p class="tgmeta">' + (pk.kind === 'prayer' ? 'Prayer circle' : e3((plan(pk.plan_id) || {}).title || pk.plan_id) + ' · from ' + fmtDate(pk.start_date)) + ' · ' + pk.members + ' member' + (pk.members === 1 ? '' : 's') + '</p>' +
+        (pk.member ? (pk.kind === 'prayer' ? '<button class="tgb pri tgwide" data-act="proc" data-g="' + pk.group_id + '">Open the circle</button>' : '<button class="tgb pri tgwide" data-act="tgopen" data-g="' + pk.group_id + '">Open the group</button>') : '<button class="tgb pri tgwide" data-act="tgjoin"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Joining…' : 'Join this group') + '</button>') +
         '<button class="tgb tgwide" data-act="tgjclear">Use another code</button></section>';
       return '<form class="tgform" data-tgform="join"><p class="tgdim">Open the invitation link you were sent, or type its code.</p><label>Invitation code<input name="code" maxlength="40" autocapitalize="characters" autocomplete="off" required value="' + e3(TG.j.code) + '" placeholder="ABCD234XYZ"></label>' +
         (pk && !pk.ok ? '<p class="tgmsg" role="alert">' + e3(pk.error) + '</p>' : '') + (TG.msg ? '<p class="tgmsg" role="alert">' + e3(TG.msg) + '</p>' : '') +
@@ -7257,6 +7258,7 @@
           var pk = TG.j.peek; if (!pk || !pk.ok) return; TG.busy = true; rer();
           call('together_join', { p_code: TG.j.code, p_display: me() }).then(function (r) {
             TG.busy = false; if (!r.ok) { TG.j.peek = { ok: false, error: r.error }; rer(); return; }
+            if (pk.kind === 'prayer' && window.__prOpenCircle) { TG.j = { code: '', peek: null }; ls.s('tg_join', null); say(r.already ? 'You are already in this circle' : 'Welcome to ' + pk.name); window.__prOpenCircle(r.group_id); return; }
             if (window.__rpFollow && plan(pk.plan_id)) window.__rpFollow(pk.plan_id, pk.start_date);
             TG.j = { code: '', peek: null }; ls.s('tg_join', null); say(r.already ? 'You are already in this group' : 'Welcome to ' + pk.name);
             loadGroups().then(function () { act('tgopen', { g: r.group_id }); });
@@ -8283,6 +8285,7 @@
       bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
       fast: '<path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-3.5 2-6 5-10z"/><path d="M12 13v4"/>',
       gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      group: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>',
       lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
       plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M15 18l-6-6 6-6"/>', chev: '<path d="M9 6l6 6-6 6"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', del: '<path d="M20 7H9l-5 5 5 5h11z"/><path d="M12 10l4 4M16 10l-4 4"/>',
       hands: '<path d="M9 21h6M10 21V11h4v10"/><path d="M12 3c1.6 2 2.2 3.2 1.4 4.6a1.6 1.6 0 0 1-2.8 0C9.8 6.2 10.4 5 12 3z"/>'
@@ -8299,7 +8302,7 @@
       return '<header class="prh"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button>' + (sub ? '<button class="prib" data-pr="back" aria-label="Back">' + ico('back', 22) + '</button>' : '') + '<h1>' + es(title) + '</h1><span class="prsp"></span>' + (right || '') + '</header>';
     };
     var tabs = function () {
-      return '<nav class="prtabs" role="tablist" aria-label="Prayer Room">' + [['today', 'Today', 'today'], ['prayers', 'Prayers', 'list'], ['rem', 'Reminders', 'bell'], ['fast', 'Fasting', 'fast'], ['set', 'Settings', 'gear']].map(function (t) {
+      return '<nav class="prtabs" role="tablist" aria-label="Prayer Room">' + [['today', 'Today', 'today'], ['prayers', 'Prayers', 'list'], ['together', 'Together', 'group'], ['rem', 'Reminders', 'bell'], ['fast', 'Fasting', 'fast']].map(function (t) {
         return '<button role="tab" aria-selected="' + (P.tab === t[0]) + '" class="' + (P.tab === t[0] ? 'on' : '') + '" data-pr="tab" data-v="' + t[0] + '">' + ico(t[2], 20) + '<span>' + t[1] + '</span></button>';
       }).join('') + '</nav>';
     };
@@ -8458,15 +8461,16 @@
       if (!META) return '<div class="prpage" ' + st + '>' + head('Prayer Room') + (P.stage === 'new' || P.stage === 'confirm' ? pinPad(P.stage === 'new' ? 'Choose a 4-digit PIN' : 'Enter it again', P.stage === 'new' ? 'You will use it to open your Prayer Room.' : 'To make sure it is right.') : welcome()) + '</div>';
       if (!P.key) { if (!P.stage) P.stage = 'unlock'; return '<div class="prpage" ' + st + '>' + head('Prayer Room') + pinPad('Prayer Room', P.busy ? 'Opening…' : 'Enter your PIN') + '</div>'; }
       if (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf') return '<div class="prpage" ' + st + '>' + head('Change PIN', 1) + pinPad(P.stage === 'cold' ? 'Enter your current PIN' : P.stage === 'cnew' ? 'Choose a new PIN' : 'Enter the new PIN again') + '</div>';
-      var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
+      if (P.pend) { var pg = P.pend; P.pend = null; P.tab = 'together'; C.gid = pg; C.dash = null; C.sig = ''; C.ctab = 'prayers'; P.sub = { k: 'circle', id: pg }; loadCircle(); }
+      var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', together: 'Pray together', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
       if (s) {
-        body = s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
-        title = s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
+        body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
+        title = s.k === 'circle' ? 'Prayer circle' : s.k === 'newcircle' ? 'New prayer circle' : s.k === 'newcp' ? 'Prayer request' : s.k === 'canswer' ? 'God answered' : s.k === 'newgf' ? 'Plan a group fast' : s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
         return '<div class="prpage" ' + st + '>' + head(title, 1) + '<div class="prbody2">' + body + '</div></div>';
       }
-      body = P.tab === 'today' ? todayPage() : P.tab === 'prayers' ? prayersPage() : P.tab === 'rem' ? remPage() : P.tab === 'fast' ? fastPage() : setPage();
+      body = P.tab === 'today' ? todayPage() : P.tab === 'prayers' ? prayersPage() : P.tab === 'together' ? togetherPage() : P.tab === 'rem' ? remPage() : P.tab === 'fast' ? fastPage() : setPage();
       var fab = P.tab === 'today' || P.tab === 'prayers' ? '<button class="prfab" data-pr="add" aria-label="Add a prayer">' + ico('plus', 28) + '</button>' : P.tab === 'rem' ? '<button class="prfab" data-pr="addrem" aria-label="Add a reminder">' + ico('plus', 28) + '</button>' : '';
-      return '<div class="prpage" ' + st + '>' + head(title, 0, '<button class="prib" data-pr="lock" aria-label="Lock the Prayer Room">' + ico('lock', 20) + '</button>') + tabs() + '<div class="prbody2">' + body + '</div>' + fab + '</div>';
+      return '<div class="prpage" ' + st + '>' + head(title, 0, '<button class="prib' + (P.tab === 'set' ? ' on' : '') + '" data-pr="tab" data-v="set" aria-label="Prayer Room settings">' + ico('gear', 20) + '</button><button class="prib" data-pr="lock" aria-label="Lock the Prayer Room">' + ico('lock', 20) + '</button>') + tabs() + '<div class="prbody2">' + body + '</div>' + fab + '</div>';
     };
     var draw = function () {
       if (view !== 'prayer') return; var m = document.getElementById('main'); if (!m) return;
@@ -8519,6 +8523,7 @@
 
     // ---------- actions ----------
     var act2 = function (a, b) {
+      if (P.D && cAct(a, b)) return;
       var D = P.D, id = b.dataset.id;
       switch (a) {
         case 'setup': P.stage = 'new'; P.pin = ''; P.err = ''; return draw();
@@ -8529,7 +8534,8 @@
         case 'erase': if (P.erase < 2) { P.erase = 2; return draw(); } LS.removeItem('pr_vault'); LS.removeItem('pr_alarms'); META = null; LS.removeItem('pr_meta'); try { if (window.AndroidApp && AndroidApp.setPrayerAlarms) AndroidApp.setPrayerAlarms('[]'); } catch (e) {} lock(); return draw();
         case 'lock': lock(); P.stage = 'unlock'; return draw();
         case 'chpin': P.stage = 'cold'; P.pin = ''; P.err = ''; return draw();
-        case 'tab': P.tab = b.dataset.v; P.sub = null; return go2(null);
+        case 'tab': P.tab = b.dataset.v; P.sub = null; if (P.tab === 'together') { C.msg = ''; loadCircles().then(draw); } return go2(null);
+        case 'back': if (P.sub && /^(newcp|canswer|newgf)$/.test(P.sub.k) && C.gid) { C.msg = ''; return go2({ k: 'circle', id: C.gid }); } if (P.sub && P.sub.k === 'circle') { C.gid = null; C.dash = null; loadCircles().then(draw); }
         case 'back': if (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf') { P.stage = null; P.pin = ''; return draw(); } return go2(P.sub && P.sub.k === 'answer' ? { k: 'view', id: P.sub.id } : P.sub && P.sub.k === 'edit' && P.sub.id ? { k: 'view', id: P.sub.id } : null);
         case 'ptab': P.ptab = b.dataset.v; return draw();
         case 'add': return go2({ k: 'edit' });
@@ -8554,6 +8560,7 @@
     };
     var askNotify = function () { try { if (!window.AndroidApp && window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} };
     var submit = function (f) {
+      if (cSubmit(f)) return;
       var D = P.D, k = f.dataset.prform, id = f.dataset.id, v = function (n) { var e = f.elements[n]; return e ? String(e.value || '').trim() : ''; };
       if (k === 'prayer') {
         var t = v('t'); if (!t) return;
@@ -8607,13 +8614,190 @@
     setInterval(function () { if (view === 'prayer' && P.D && P.D.active) { var c = document.querySelector('[data-prclock]'); if (c) c.textContent = dur(Date.now() - P.D.active.start); } }, 30000);
     document.addEventListener('visibilitychange', function () { if (document.hidden) P.hid = Date.now(); else if (P.key && P.hid && Date.now() - P.hid > 120000) { lock(); draw(); } });
 
+    // ---------- praying together: prayer circles (shared on the Upshifts server; the circle list lives here) ----------
+    var C = { groups: null, dash: null, gid: null, ctab: 'prayers', busy: false, msg: '', pend: null, sig: '', poll: null, cdel: null };
+    var M2 = function () { return window.__manna || null; };
+    var signedIn = function () { var m = M2(); return !!(m && m.session && m.session()); };
+    var rpc = function (fn, args) { var m = M2(); return m ? m.rpc(fn, args || {}) : Promise.reject('offline'); };
+    var myName = function () { try { var s = M2().session(); return (s && s.user && (s.user.meta && (s.user.meta.display_name || s.user.meta.full_name))) || (s && s.user && s.user.email ? s.user.email.split('@')[0] : 'Member'); } catch (e) { return 'Member'; } };
+    var JOIN = 'https://upshifts.github.io/bible-study-app/join.html?c=';
+    var errText = function (e) { var t = e && (e.message || e.msg || e.error_description || e.hint || e.error) || (typeof e === 'string' ? e : ''); return /network|fetch|offline|Failed/i.test(t) || !t ? 'No connection. Try again.' : String(t).replace(/^.*?exception:\s*/i, ''); };
+    var loadCircles = function () {
+      if (!signedIn()) { C.groups = []; return Promise.resolve(); }
+      return rpc('together_my_groups').then(function (g) { C.groups = (g || []).filter(function (x) { return x.kind === 'prayer'; }); setJ('pr_circles', C.groups); }, function () { if (!C.groups) C.groups = getJ('pr_circles', []); });
+    };
+    var loadCircle = function (quiet) {
+      var id = C.gid; if (!id) return Promise.resolve();
+      return rpc('prayer_circle', { p_group: id }).then(function (d) {
+        var sig = JSON.stringify(d); if (C.gid !== id) return; var ch = sig !== C.sig; C.sig = sig; C.dash = d;
+        if (!quiet || (ch && !document.querySelector('.prpage .prform'))) draw();
+      }, function (e) { if (!quiet) { C.msg = errText(e); draw(); } });
+    };
+    var openCircle = function (id) { C.gid = id; C.dash = null; C.sig = ''; C.ctab = 'prayers'; C.msg = ''; go2({ k: 'circle', id: id }); loadCircle(); };
+    clearInterval(C.poll); C.poll = setInterval(function () { if (view === 'prayer' && P.key && P.sub && P.sub.k === 'circle' && document.visibilityState === 'visible') loadCircle(true); }, 20000);
+    var initials = function (n) { return es(String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()); };
+    var avatar = function (m) { return '<span class="prav">' + (m.photo ? '<img src="' + es(m.photo) + '" alt="" loading="lazy">' : initials(m.name)) + '</span>'; };
+    var fastState = function (f) { var s = new Date(f.starts_at).getTime(), e = s + f.hours * 3600e3, n = Date.now(); return n < s ? 'soon' : n < e ? 'now' : 'past'; };
+    var when = function (t) { return new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
+    var togetherPage = function () {
+      if (!signedIn()) return '<div class="prcard prempty"><p>Sign in to your Upshifts account to pray and fast with others.</p><button class="prbtn pri" data-pr="signin">Sign in</button></div>';
+      if (C.groups === null) { loadCircles().then(draw); return '<p class="prm">Loading your circles…</p>'; }
+      var h = '<p class="prm prlead">Pray and fast with family, friends or your church. Start a circle and send the link; everyone who joins sees the prayers, says when they have prayed, and fasts together.</p>';
+      h += C.groups.length ? '<div class="prcard prlistc">' + C.groups.map(function (g) {
+        return '<button class="prli prgo" data-pr="circle" data-id="' + g.id + '">' + avatar({ name: g.name, photo: g.cover_url }) + '<span class="prlt"><b>' + es(g.name) + '</b><small>' + g.members + ' member' + (g.members === 1 ? '' : 's') + ' · ' + (g.open_prayers || 0) + ' prayer' + (g.open_prayers === 1 ? '' : 's') + (g.fasting_now ? ' · ' + g.fasting_now + ' fasting now' : '') + '</small></span>' + ico('chev', 18) + '</button>';
+      }).join('') + '</div>' : '<div class="prcard prempty">' + ART + '<p>You are not in a prayer circle yet.</p></div>';
+      h += '<div class="practs"><button class="prbtn pri" data-pr="newcircle">Start a prayer circle</button></div>' +
+        '<form class="prform prjoin" data-prform="joincircle"><label>Have an invitation code?<input name="code" maxlength="60" autocapitalize="characters" autocomplete="off" placeholder="ABCD234XYZ or the link"></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn" type="submit">' + (C.busy ? 'Checking…' : 'Join') + '</button></div></form>';
+      return h;
+    };
+    var newCircle = function () {
+      return '<form class="prform" data-prform="circle"><label>Name<input name="name" required maxlength="60" placeholder="e.g. Family prayer, Church intercessors"></label><label>What is it for? <small>(optional)</small><textarea name="desc" rows="3" maxlength="400" placeholder="We pray for each other every morning"></textarea></label>' +
+        (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Creating…' : 'Create circle') + '</button></div></form>';
+    };
+    var circlePage = function () {
+      var d = C.dash; if (!d) return C.msg ? '<p class="prerr">' + es(C.msg) + '</p><button class="prbtn" data-pr="circle" data-id="' + C.gid + '">Try again</button>' : '<p class="prm">Opening the circle…</p>';
+      var g = d.group, me = d.me, h = '<section class="prcard prcirc"><div class="prcirch"><div><h2>' + es(g.name) + '</h2>' + (g.description ? '<p class="prm">' + es(g.description) + '</p>' : '') + '</div></div>' +
+        '<div class="pravs">' + d.members.slice(0, 7).map(avatar).join('') + '<span class="prm">' + d.members.length + ' member' + (d.members.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="practs"><button class="prbtn pri" data-pr="invite">Invite people</button></div></section>';
+      h += '<div class="prsub" role="tablist">' + [['prayers', 'Prayers'], ['fasts', 'Fasts'], ['members', 'Members']].map(function (t) { return '<button role="tab" aria-selected="' + (C.ctab === t[0]) + '" class="' + (C.ctab === t[0] ? 'on' : '') + '" data-pr="ctab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+      if (C.ctab === 'prayers') {
+        var open = d.prayers.filter(function (x) { return x.status === 'open'; }), ans = d.prayers.filter(function (x) { return x.status === 'answered'; });
+        h += '<button class="prbtn pri prwide" data-pr="newcp">Share a prayer request</button>';
+        h += open.length ? open.map(function (x) {
+          var can = x.mine || d.admin;
+          return '<article class="prcard prcp"><h3>' + es(x.title) + '</h3><p class="prm">' + es(x.mine ? 'You' : x.author_name) + ' · ' + ago(new Date(x.created_at).getTime()) + '</p>' + (x.body ? '<p class="prbody">' + es(x.body).replace(/\n/g, '<br>') + '</p>' : '') +
+            '<div class="prcpf"><span class="prm">' + (x.today ? x.today + ' prayed today · ' : '') + x.prayed_by + ' ' + (x.prayed_by === 1 ? 'person has' : 'people have') + ' prayed</span>' +
+            '<button class="pramen' + (x.i_prayed_today ? ' done' : '') + '" data-pr="camen" data-id="' + x.id + '">' + (x.i_prayed_today ? ico('check', 18) + ' I prayed' : 'I prayed') + '</button></div>' +
+            (can ? '<div class="prmore"><button class="prlink" data-pr="canswer" data-id="' + x.id + '">God answered</button><button class="prlink danger" data-pr="cdel" data-id="' + x.id + '">' + (C.cdel === x.id ? 'Tap again to remove' : 'Remove') + '</button></div>' : '') + '</article>';
+        }).join('') : '<div class="prcard prempty"><p>No prayer requests yet. Share one, and the circle will pray with you.</p></div>';
+        if (ans.length) h += '<div class="prsec"><h2>Answered</h2><span class="prm">' + ans.length + '</span></div>' + ans.map(function (x) {
+          return '<article class="prcard prcp"><span class="prtag ok">Answered ' + ago(new Date(x.answered_at).getTime()) + '</span><h3>' + es(x.title) + '</h3><p class="prm">' + es(x.mine ? 'You' : x.author_name) + ' · ' + x.prayed_by + ' prayed</p>' + (x.answer ? '<div class="pransw"><p>' + es(x.answer).replace(/\n/g, '<br>') + '</p></div>' : '') +
+            ((x.mine || d.admin) ? '<div class="prmore"><button class="prlink" data-pr="creopen" data-id="' + x.id + '">Pray again</button></div>' : '') + '</article>';
+        }).join('');
+      } else if (C.ctab === 'fasts') {
+        h += '<button class="prbtn pri prwide" data-pr="newgf">Plan a group fast</button>';
+        h += d.fasts.length ? d.fasts.map(function (f) {
+          var st = fastState(f), my = f.my, s0 = new Date(f.starts_at).getTime(), e0 = s0 + f.hours * 3600e3;
+          var btn = !my ? '<button class="prbtn pri" data-pr="gf" data-a="join" data-id="' + f.id + '">Join this fast</button>' :
+            my.status === 'done' ? '<span class="prtag ok">You completed it</span>' :
+            my.status === 'fasting' ? '<button class="prbtn pri" data-pr="gf" data-a="done" data-id="' + f.id + '">I have finished</button><span class="prm">Fasting for ' + dur(Date.now() - new Date(my.started_at).getTime()) + '</span>' :
+            st === 'past' ? '<button class="prbtn" data-pr="gf" data-a="done" data-id="' + f.id + '">I completed it</button>' : '<button class="prbtn ' + (st === 'now' ? 'pri' : '') + '" data-pr="gf" data-a="start" data-id="' + f.id + '">Start my fast</button>';
+          return '<article class="prcard prcp"><span class="prtag' + (st === 'now' ? ' ok' : '') + '">' + (st === 'soon' ? 'Begins ' + when(s0) : st === 'now' ? 'Happening now · ends ' + when(e0) : 'Ended ' + when(e0)) + '</span>' +
+            '<h3>' + es(f.title) + '</h3><p class="prm">' + es(ftName(f.type)) + ' · ' + f.hours + ' hours' + (f.focus ? ' · ' + es(f.focus) : '') + '</p>' +
+            '<p class="prm">' + f.joined + ' joined' + (f.fasting ? ' · ' + f.fasting + ' fasting now' : '') + (f.done ? ' · ' + f.done + ' completed' : '') + '</p>' +
+            (f.people.length ? '<div class="prppl">' + f.people.map(function (p) { return '<span class="prpp ' + p.status + '">' + es(p.name) + (p.status === 'fasting' ? ' · fasting' : p.status === 'done' ? ' ✓' : '') + '</span>'; }).join('') + '</div>' : '') +
+            '<div class="prcpf">' + btn + '</div>' +
+            '<div class="prmore">' + (my && my.status !== 'done' ? '<button class="prlink" data-pr="gf" data-a="leave" data-id="' + f.id + '">Leave this fast</button>' : '') + ((f.mine || d.admin) ? '<button class="prlink danger" data-pr="gfdel" data-id="' + f.id + '">' + (C.cdel === f.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></article>';
+        }).join('') : '<div class="prcard prempty"><p>No group fasts yet. Plan one and everyone in the circle can join, start and complete it together.</p></div>';
+      } else {
+        h += '<div class="prcard prlistc">' + d.members.map(function (m) { return '<div class="prli">' + avatar(m) + '<span class="prlt"><b>' + es(m.name) + (m.user_id === me ? ' (you)' : '') + '</b><small>' + (m.username ? '@' + es(m.username) + ' · ' : '') + (m.role === 'admin' ? 'leads the circle' : 'joined ' + ago(new Date(m.joined_at).getTime())) + '</small></span></div>'; }).join('') + '</div>' +
+          '<div class="prmore"><button class="prbtn danger" data-pr="cleave">' + (C.cdel === 'leave' ? 'Tap again to leave' : 'Leave this circle') + '</button></div>';
+      }
+      return h;
+    };
+    var newCp = function () { return '<form class="prform" data-prform="cp"><label>Prayer request<input name="t" required maxlength="140" placeholder="What should the circle pray for?"></label><label>Details <small>(optional)</small><textarea name="b" rows="5" maxlength="2000"></textarea></label><p class="prm">Everyone in ' + es(C.dash ? C.dash.group.name : 'the circle') + ' will see this.</p>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Sharing…' : 'Share with the circle') + '</button></div></form>'; };
+    var cAnswer = function (id) { return '<form class="prform" data-prform="canswer" data-id="' + id + '"><p class="prm">Praise God! Tell the circle how He answered.</p><label>How did God answer? <small>(optional)</small><textarea name="note" rows="5" maxlength="2000"></textarea></label><div class="prfoot"><button class="prbtn pri" type="submit">Mark as answered</button></div></form>'; };
+    var newGf = function () {
+      return '<form class="prform" data-prform="gf"><label>Name<input name="t" required maxlength="80" placeholder="e.g. Wednesday fast for revival"></label>' +
+        '<label>Kind of fast<select name="type">' + FT.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label>Starts<input type="datetime-local" name="start" required value="' + new Date(Date.now() + 36e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 14) + '00"></label>' +
+        '<fieldset class="prchips"><legend>How long</legend>' + [[12, '12 hours'], [18, '18 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days'], [504, '21 days']].map(function (x) { return '<label><input type="radio" name="plan" value="' + x[0] + '"' + (x[0] === 24 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</fieldset>' +
+        '<label>Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000"></label>' +
+        '<label>What are we seeking God for? <small>(optional)</small><textarea name="focus" rows="3" maxlength="400"></textarea></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Planning…' : 'Plan the fast') + '</button></div></form>';
+    };
+    var share = function (code) {
+      var url = JOIN + code, name = C.dash ? C.dash.group.name : 'my prayer circle', text = 'Pray with me in "' + name + '" on Upshifts Bible: ' + url;
+      try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText('Prayer circle', text); return; } } catch (e) {}
+      if (navigator.share) { navigator.share({ title: name, text: text }).catch(function () {}); return; }
+      try { navigator.clipboard.writeText(text).then(function () { toast('Invitation link copied'); }); } catch (e) { prompt('Copy this link', url); }
+    };
+    var cAct = function (a, b) {
+      var id = b.dataset.id;
+      switch (a) {
+        case 'signin': try { act('upacct'); } catch (e) {} return true;
+        case 'newcircle': C.msg = ''; go2({ k: 'newcircle' }); return true;
+        case 'circle': openCircle(id); return true;
+        case 'ctab': C.ctab = b.dataset.v; C.cdel = null; draw(); return true;
+        case 'newcp': C.msg = ''; go2({ k: 'newcp' }); return true;
+        case 'newgf': C.msg = ''; go2({ k: 'newgf' }); return true;
+        case 'canswer': go2({ k: 'canswer', id: id }); return true;
+        case 'invite': {
+          var d = C.dash; if (!d) return true;
+          if (d.invites && d.invites.length) { share(d.invites[0].code); return true; }
+          if (!d.admin) { toast('Ask the person who leads the circle for the invitation link'); return true; }
+          rpc('together_invite', { p_group: d.group.id }).then(function (r) { share(r.code || (r && r.data && r.data.code)); loadCircle(true); }, function (e) { toast(errText(e)); });
+          return true;
+        }
+        case 'camen': {
+          var it = C.dash && C.dash.prayers.filter(function (x) { return x.id === id; })[0]; if (it) { it.i_prayed_today = !it.i_prayed_today; it.today += it.i_prayed_today ? 1 : -1; draw(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+          rpc('prayer_amen', { p_item: id }).then(function () { loadCircle(true); }, function (e) { toast(errText(e)); loadCircle(); });
+          return true;
+        }
+        case 'creopen': rpc('prayer_answer', { p_item: id, p_answer: '', p_reopen: true }).then(function () { loadCircle(); }, function (e) { toast(errText(e)); }); return true;
+        case 'cdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('prayer_remove', { p_item: id }).then(function () { toast('Prayer removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
+        case 'gfdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('fast_remove', { p_fast: id }).then(function () { toast('Fast removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
+        case 'cleave': if (C.cdel !== 'leave') { C.cdel = 'leave'; draw(); return true; } C.cdel = null; rpc('together_leave', { p_group: C.gid }).then(function () { toast('You left the circle'); C.gid = null; C.dash = null; C.groups = null; P.tab = 'together'; go2(null); }, function (e) { toast(errText(e)); }); return true;
+        case 'gf': {
+          var a2 = b.dataset.a, f = C.dash && C.dash.fasts.filter(function (x) { return x.id === id; })[0];
+          rpc('fast_mark', { p_fast: id, p_action: a2 }).then(function () {
+            // keep your own fasting record and goals in step with the circle's fast
+            var D = P.D; if (D && f) {
+              if (a2 === 'start' && !D.active) D.active = { type: f.type, name: f.title, plan: f.hours, focus: f.focus, start: Date.now(), circleFast: f.id };
+              if (a2 === 'done' && D.active && D.active.circleFast === f.id) { D.fasts.push({ id: uid(), type: D.active.type, name: D.active.name, start: D.active.start, end: Date.now(), plan: D.active.plan, focus: D.active.focus }); D.active = null; }
+              if (a2 === 'leave' && D.active && D.active.circleFast === f.id) D.active = null;
+              save();
+            }
+            toast(a2 === 'join' ? 'You joined the fast' : a2 === 'start' ? 'Your fast has begun. The circle can see you are fasting.' : a2 === 'done' ? 'Well done. Marked as completed.' : 'You left the fast');
+            loadCircle();
+          }, function (e) { toast(errText(e)); });
+          return true;
+        }
+      }
+      return false;
+    };
+    var cSubmit = function (f) {
+      var k = f.dataset.prform, v = function (n) { var e = f.elements[n]; return e ? String(e.value || '').trim() : ''; };
+      var fail = function (e) { C.busy = false; C.msg = errText(e); draw(); };
+      if (k === 'joincircle') {
+        var code = (v('code').match(/[?&]c=([A-Za-z0-9]+)/) || [0, v('code')])[1].replace(/[^A-Za-z0-9]/g, '').toUpperCase(); if (!code) return true;
+        C.busy = true; C.msg = ''; draw();
+        rpc('together_peek', { p_code: code }).then(function (pk) {
+          if (!pk.ok) return fail(pk.error);
+          if (pk.member) { C.busy = false; return openCircle(pk.group_id); }
+          return rpc('together_join', { p_code: code, p_display: myName() }).then(function (r) { C.busy = false; if (!r.ok) return fail(r.error); C.groups = null; toast('Welcome to ' + pk.name); if (pk.kind === 'prayer') openCircle(r.group_id); else { try { act('tgopen', { g: r.group_id }); } catch (e) {} } });
+        }).catch(fail);
+        return true;
+      }
+      if (k === 'circle') {
+        C.busy = true; C.msg = ''; draw();
+        rpc('prayer_circle_create', { p_name: v('name'), p_description: v('desc'), p_display: myName() }).then(function (r) { C.busy = false; C.groups = null; toast('Your circle is ready. Invite people to join.'); openCircle(r.group_id); }, fail);
+        return true;
+      }
+      if (k === 'cp') {
+        if (!v('t')) return true; C.busy = true; C.msg = ''; draw();
+        rpc('prayer_add', { p_group: C.gid, p_title: v('t'), p_body: v('b') }).then(function () { C.busy = false; C.ctab = 'prayers'; toast('Shared with the circle'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        return true;
+      }
+      if (k === 'canswer') { rpc('prayer_answer', { p_item: f.dataset.id, p_answer: v('note'), p_reopen: false }).then(function () { toast('Praise God! The circle can see it was answered.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail); return true; }
+      if (k === 'gf') {
+        var hours = +v('hours') || +((f.querySelector('[name="plan"]:checked') || {}).value || 24), st = new Date(v('start')).getTime();
+        if (!(st > 0)) { C.msg = 'Choose when the fast starts.'; draw(); return true; }
+        C.busy = true; C.msg = ''; draw();
+        rpc('fast_create', { p_group: C.gid, p_title: v('t'), p_type: v('type'), p_starts: new Date(st).toISOString(), p_hours: hours, p_focus: v('focus') }).then(function () { C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        return true;
+      }
+      return false;
+    };
+    window.__prOpenCircle = function (id) { P.pend = id; P.tab = 'together'; if (view !== 'prayer') act('prayer'); else draw(); };
     // ---------- page, menu, groups ----------
     var aP = act;
     act = function (a, d) {
+      if (a === 'proc') { window.__prOpenCircle(d && d.g); return; }
       if (a === 'prayer') { if (view !== 'prayer') { P.sub = null; P.tab = 'today'; } view = 'prayer'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); try { document.getElementById('main').scrollTop = 0; } catch (e) {} return; }
       return aP.apply(this, arguments);
     };
-    window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList };
+    window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList, circle: function () { return C; } };
     var HANDS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.hands + '</svg>';
     var GROUPS = [['walk', 'My walk', ['prayer', 'plans', 'journey', 'diary', 'votd', 'rfall']], ['study', 'Study', ['study', 'wstudy', 'dict', 'topics', 'analyze', 'sermons', 'library']], ['together', 'Together', ['together', 'kingdom', 'kids']]];
     var openG = getJ('side_groups', { walk: 1 });
