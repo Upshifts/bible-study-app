@@ -1,12 +1,12 @@
 {
- "web": 71,
- "bundle": "web-71.zip",
+ "web": 72,
+ "bundle": "web-72.zip",
  "bundleMB": 27,
- "apk": 71,
+ "apk": 72,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.3",
+ "apkName": "5.9.4",
  "apkMB": 28,
- "notes": "• Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more\n• Google sign-in on Windows comes straight back to the app",
+ "notes": "• Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it",
  "win": "5.9.3",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
