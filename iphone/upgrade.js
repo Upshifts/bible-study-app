@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 70, n: '5.9.2', items: [['Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline', 'dict'], ['A much smaller download: Genesis recordings now download when you first play them, like every other book', 'read']] },
       { v: 69, n: '5.9.1', items: [['The Dictionary answers at once for every word in the King James Bible, even on a weak connection', 'dict']] },
       { v: 68, n: '5.9', items: [['English dictionary: tap any word while reading to see its meaning in English first, then the Hebrew or Greek behind it. Every word in the King James Bible works offline', 'dict'], ['A Dictionary page in the menu: look up any English word, with similar words, the King James-era meaning, the Bible dictionary and what Bible names mean', 'dict']] },
       { v: 67, n: '5.8', items: [['Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile', 'upacct']] },
@@ -7767,13 +7768,26 @@
       if (D.words[l]) return Promise.resolve(D.words[l]);
       return fetch(SITE.replace(/dict\/$/, 'dict/words/') + l + '.txt').then(function (r) { return r.text(); }).then(function (t) { return (D.words[l] = t.split('\n')); }).catch(function () { return []; });
     };
+    // every headword (about 210,000) is in the app, sorted: the list below the box follows each letter at once
+    var heads = null, headsLoading = null;
+    var loadHeads = function () {
+      if (heads) return Promise.resolve(heads); if (headsLoading) return headsLoading;
+      return (headsLoading = fetch(base() + 'dict/heads.txt').then(function (r) { return r.text(); }).then(function (t) { heads = t.split('\n'); return heads; }).catch(function () { heads = []; return heads; }));
+    };
+    var prefix = function (q, n) {
+      if (!heads || !q) return [];
+      var lo = 0, hi = heads.length; while (lo < hi) { var mid = (lo + hi) >> 1; if (heads[mid] < q) lo = mid + 1; else hi = mid; }
+      var out = []; for (var i = lo; i < heads.length && out.length < n && heads[i].indexOf(q) === 0; i++) out.push(heads[i]);
+      return out;
+    };
+    var hint = function (w) { var e = D.kjv && D.kjv[w]; if (!e) return ''; var t = e.m && e.m[0] ? e.m[0][1] : e.n ? 'name: ' + e.n : e.o && e.o[0] ? e.o[0] : ''; return t.length > 70 ? t.slice(0, 66).replace(/\s\S*$/, '') + '…' : t; };
     var suggest = function (q) {
-      var lq = clean(q); if (lq.length < 2) { DW.sugg = []; return Promise.resolve(); }
-      var fromK = Object.keys(D.kjv || {}).filter(function (w) { return w.indexOf(lq) === 0; }).slice(0, 8);
-      return wordsFor(lq[0]).then(function (all) {
-        var out = fromK.slice(); for (var i = 0; i < all.length && out.length < 12; i++) if (all[i].indexOf(lq) === 0 && out.indexOf(all[i]) < 0) out.push(all[i]);
-        DW.sugg = out;
-      });
+      var lq = String(q || '').toLowerCase().replace(/^\s+/, '').replace(/[^a-z' -]/g, '');
+      if (!lq) { DW.sugg = []; return Promise.resolve(); }
+      return loadHeads().then(function () { DW.sugg = prefix(lq, 60); });
+    };
+    var suggHtml = function () {
+      return DW.sugg.map(function (s) { var h = hint(s); return '<button class="dxrow" data-act="dxword" data-w="' + e3(s) + '"><b>' + e3(s) + '</b>' + (h ? '<span>' + e3(h) + '</span>' : '') + '</button>'; }).join('');
     };
     var wotd = function () {
       var ks = Object.keys(D.kjv || {}).filter(function (k) { var e = D.kjv[k]; return e.o && e.m && k.length > 5; }); if (!ks.length) return '';
@@ -7782,7 +7796,7 @@
     var pageHtml = function () {
       var h = '<div class="dxpage"><header class="dxtop"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>Dictionary</h1></div></header>' +
         '<form class="dxsearch" data-dxform="1"><input id="dxq" type="search" autocomplete="off" autocapitalize="none" placeholder="Look up any English word" value="' + e3(DW.q) + '"><button class="dxb pri" type="submit">Look up</button></form>' +
-        (DW.sugg.length && !DW.page ? '<div class="dxsugg">' + DW.sugg.map(function (s) { return '<button data-act="dxword" data-w="' + e3(s) + '">' + e3(s) + '</button>'; }).join('') + '</div>' : '');
+        (DW.sugg.length && !DW.page ? '<div class="dxlist">' + suggHtml() + '</div>' : '');
       if (DW.page) {
         var r = DW.page, n = r.e ? kjvCount(r.head) : 0;
         h += '<article class="dxcard">' + entryHtml(r, false) + (n ? '<div class="dxin"><span>' + n.toLocaleString() + ' time' + (n === 1 ? '' : 's') + ' in the King James Bible</span><button class="dxb" data-act="dxfind" data-w="' + e3(r.word) + '">Find in the Bible</button></div>' : '') + '</article>';
@@ -7816,21 +7830,22 @@
       if (!e.target.matches || !e.target.matches('[data-dxform]')) return; e.preventDefault();
       var v = (document.getElementById('dxq') || {}).value || ''; if (v.trim()) show(v.trim());
     }, true);
-    var st = null;
     document.addEventListener('input', function (e) {
-      if (!e.target || e.target.id !== 'dxq') return; DW.q = e.target.value; DW.page = null; clearTimeout(st);
-      st = setTimeout(function () { loadKjv().then(function () { return suggest(DW.q); }).then(function () {
-        var box = document.querySelector('.dxsugg'), html = DW.sugg.map(function (s) { return '<button data-act="dxword" data-w="' + e3(s) + '">' + e3(s) + '</button>'; }).join('');
-        if (box) box.innerHTML = html; else { var f = document.querySelector('.dxsearch'); if (f && html) f.insertAdjacentHTML('afterend', '<div class="dxsugg">' + html + '</div>'); }
-        var card = document.querySelector('.dxcard'); if (card && !DW.page) card.remove();
-      }); }, 180);
+      if (!e.target || e.target.id !== 'dxq') return; DW.q = e.target.value; DW.page = null;
+      var q = DW.q;
+      suggest(q).then(function () {
+        if (DW.q !== q) return;
+        var html = suggHtml(), box = document.querySelector('.dxlist');
+        if (box) { box.innerHTML = html; box.style.display = html ? '' : 'none'; } else { var f = document.querySelector('.dxsearch'); if (f && html) f.insertAdjacentHTML('afterend', '<div class="dxlist">' + html + '</div>'); }
+        document.querySelectorAll('.dxcard,.dxhist').forEach(function (c) { c.style.display = q.trim() ? 'none' : ''; });
+      });
     }, true);
 
     var aD = act;
     act = function (a, d) {
       d = d || {};
       switch (a) {
-        case 'dict': view = 'dict'; DW.page = null; if (innerWidth <= 800) side = false; loadKjv().then(rer); rer(); setTimeout(function () { var q = document.getElementById('dxq'); if (q && innerWidth > 800) q.focus(); }, 50); return;
+        case 'dict': view = 'dict'; DW.page = null; if (innerWidth <= 800) side = false; loadHeads(); loadKjv().then(rer); rer(); setTimeout(function () { var q = document.getElementById('dxq'); if (q && innerWidth > 800) q.focus(); }, 50); return;
         case 'dxword': case 'dxopen': show(d.w); return;
         case 'dxfind': try { doSearch(d.w); } catch (e) {} return;
         case 'dxgo': { var p = null; try { p = parse(d.r); } catch (e) {} if (p) { cur = { b: p.b, c: p.c, v: p.v }; view = 'read'; try { syncRef(); sv(); } catch (e) {} rer(); } return; }

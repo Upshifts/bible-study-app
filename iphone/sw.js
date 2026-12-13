@@ -6,7 +6,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 const BASE = new URL('./', self.registration.scope).pathname;          // /upshifts-bible-iphone/
-const LOCAL = /^audio\/genesis\//;                                        // shipped with this site
+const LOCAL = /^$/;                                                   // every recording comes from the main site (Genesis too)
 
 function ranged(buf, req, type) {
   const len = buf.byteLength, h = req.headers.get('range');
