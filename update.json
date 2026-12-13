@@ -1,10 +1,10 @@
 {
- "web": 67,
- "bundle": "web-67.zip",
- "bundleMB": 24,
- "apk": 67,
+ "web": 68,
+ "bundle": "web-68.zip",
+ "bundleMB": 26,
+ "apk": 68,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.8",
- "apkMB": 103,
- "notes": "• Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile"
+ "apkName": "5.9",
+ "apkMB": 105,
+ "notes": "• English dictionary: tap any word while reading to see its meaning in English first, then the Hebrew or Greek behind it. Every word in the King James Bible works offline\n• A Dictionary page in the menu: look up any English word, with similar words, the King James-era meaning, the Bible dictionary and what Bible names mean"
 }

@@ -1,0 +1,5 @@
+Upshifts English Dictionary data
+
+Meanings: WordNet 3.1 (c) Princeton University (WordNet License), Webster's Unabridged Dictionary 1913 (public domain), Easton's Bible Dictionary 1897 and Hitchcock's Bible Names (public domain). Word list: dwyl/english-words (public domain, The Unlicense).
+
+WordNet 3.1 Copyright 2011 by Princeton University. All rights reserved. THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.
