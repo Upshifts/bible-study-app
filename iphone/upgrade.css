@@ -1824,3 +1824,4 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .dxrow{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:10px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font:400 15px system-ui,sans-serif}
 .dxrow:first-child{border-top:0}.dxrow b{font:600 16px var(--ff,Georgia,serif)}.dxrow span{color:var(--mute);font-size:13px;line-height:1.35}
 .dxrow:active,.dxrow:hover{background:color-mix(in srgb,var(--acc,#8B6FE8) 8%,transparent)}
+#rd .w,.pane .w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

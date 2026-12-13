@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 71, n: '5.9.3', items: [['Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more', 'read'], ['Google sign-in on Windows comes straight back to the app', 'upacct']] },
       { v: 70, n: '5.9.2', items: [['Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline', 'dict'], ['A much smaller download: Genesis recordings now download when you first play them, like every other book', 'read']] },
       { v: 69, n: '5.9.1', items: [['The Dictionary answers at once for every word in the King James Bible, even on a weak connection', 'dict']] },
       { v: 68, n: '5.9', items: [['English dictionary: tap any word while reading to see its meaning in English first, then the Hebrew or Greek behind it. Every word in the King James Bible works offline', 'dict'], ['A Dictionary page in the menu: look up any English word, with similar words, the King James-era meaning, the Bible dictionary and what Bible names mean', 'dict']] },
@@ -7009,7 +7010,7 @@
         .then(function (r) { if (!r.ok) throw 'net'; return r.json(); }).then(function (u) { j.user = u; keep(j); return j; });
     };
     var providers = function () { return fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(function (r) { return r.json(); }).then(function (s) { return (s && s.external) || {}; }); };
-    var oauthUrl = function (p) { return CFG.url + '/auth/v1/authorize?provider=' + encodeURIComponent(p); };
+    var oauthUrl = function (p) { return CFG.url + '/auth/v1/authorize?provider=' + encodeURIComponent(p) + '&redirect_to=' + encodeURIComponent(AUTHPAGE); };
     var signOut = function () { var s = SES; signOutLocal(); if (s) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + s.access_token } }).catch(function () {}); };
     window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, signUp: signUp, signInPw: signInPw, adopt: adopt, providers: providers, oauthUrl: oauthUrl, resend: resend, recover: recover, verifyType: verifyType, setState: setState,
       signInHtml: function () { var s = SES; SES = null; var h = journeyHtml(); SES = s; var m = /<section class="mncard mnwel">[\s\S]*?<\/section>/.exec(h); return m ? m[0] : ''; } };
@@ -7887,6 +7888,37 @@
       } catch (e) {}
     };
     setTimeout(loadKjv, 4000);
+  })();
+  /* 74. Reading stays undisturbed: a single tap on a word does nothing (or closes an open word sheet). Press and hold a
+     word (about half a second) to open its sheet with the English meaning, the Hebrew or Greek and the rest; with a
+     mouse, press and hold or double-click. A light vibration confirms the hold. The first plain tap shows a one-time tip. */
+  (function () {
+    var HOLD = 450, MOVE = 10, timer = null, sx = 0, sy = 0, target = null, pass = false, fired = false;
+    var inReader = function (el) { var w = el && el.closest ? el.closest('#rd .w, .pane .w') : null; return w && !w.closest('.il') ? w : null; };
+    var open = function (w) {
+      fired = true; pass = true;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      try { w.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: sx, clientY: sy })); } finally { pass = false; }
+    };
+    var cancel = function () { clearTimeout(timer); timer = null; };
+    document.addEventListener('pointerdown', function (e) {
+      var w = inReader(e.target); if (!w || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      target = w; sx = e.clientX; sy = e.clientY; fired = false; cancel();
+      timer = setTimeout(function () { timer = null; if (target === w) open(w); }, HOLD);
+    }, true);
+    document.addEventListener('pointermove', function (e) { if (timer && (Math.abs(e.clientX - sx) > MOVE || Math.abs(e.clientY - sy) > MOVE)) cancel(); }, true);
+    ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) { document.addEventListener(t, cancel, true); });
+    // the long press must not also start the phone's own text selection or menu
+    document.addEventListener('contextmenu', function (e) { if (inReader(e.target)) e.preventDefault(); }, true);
+    // plain clicks on words stop here, before the app's word handlers (window listeners run first)
+    window.addEventListener('click', function (e) {
+      var w = inReader(e.target); if (!w || pass) return;
+      e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+      if (fired) { fired = false; return; }   // the click that ends a long press
+      try { if (sel.length) { sel = []; selUpdate(); return; } } catch (x) {}
+      try { if (!localStorage.getItem('lpTip')) { localStorage.setItem('lpTip', '1'); toast('Tip: press and hold a word to see its meaning and more'); } } catch (x) {}
+    }, true);
+    window.addEventListener('dblclick', function (e) { var w = inReader(e.target); if (w) { e.preventDefault(); open(w); } }, true);
   })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict') view = v0;
