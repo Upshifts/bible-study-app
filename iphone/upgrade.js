@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 76, n: '5.9.8', items: [['More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed', 'read'], ['The screen no longer zooms when you pinch or double-tap. Change the text size with Aa', 'aa']] },
       { v: 75, n: '5.9.7', items: [['Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God\'s faithfulness', 'prayer'], ['Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals', 'prayer'], ['The side menu is grouped into My walk, Study and Together, and each group opens and closes', 'home']] },
       { v: 74, n: '5.9.6', items: [['Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them', 'search'], ['Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up', 'votd'], ['Check for updates also works when your network can\'t reach the Upshifts site: it tries two backup addresses', 'chkupd']] },
       { v: 73, n: '5.9.5', items: [['Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window', 'aa'], ['Full meaning in the word sheet now opens the word\'s full dictionary entry', 'dict'], ['Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it', 'google']] },
@@ -6295,8 +6296,16 @@
       });
     };
     var APIB = ['https://rest.api.bible/v1', 'https://api.scripture.api.bible/v1'];
+    // Licensed and open Bibles from API.Bible come through the Upshifts server, which holds the app's key and keeps
+    // each chapter for all readers (the apibible function). A reader's own key, if they added one, is used directly.
+    var relay = function (path) {
+      var c = (window.__manna && window.__manna.cfg) || { url: 'https://tolqqpdhtrmthkprtazh.supabase.co', key: 'sb_publishable_IZWjpBML_G9SrwmGS0TkVQ_1Ka0NbAb' };
+      return fetch(c.url + '/functions/v1/apibible?p=' + encodeURIComponent(path), { headers: { apikey: c.key } }).then(function (r) {
+        if (r.status === 404) throw 404; if (r.status === 503) throw 'setup'; if (!r.ok) throw 0; return r.json();
+      });
+    };
     var apib = function (path) {
-      var key = ls.g('apib_key', ''); if (!key) return Promise.reject('nokey');
+      var key = ls.g('apib_key', ''); if (!key) return relay(path);
       var go = function (i) { return fetch(APIB[i] + path, { headers: { 'api-key': key } }).then(function (r) { if (r.status === 404 && i === 0) return go(1); if (r.status === 401 || r.status === 403) throw 'key'; if (!r.ok) throw 0; return r.json(); }); };
       return go(0);
     };
@@ -6318,7 +6327,8 @@
         BUSY[k] = 0; if (!arr || !arr.length) { MISS[k] = 1; } else { CACHE[k] = arr; if (o.src === 'hao') remember(k, arr); } rer();
       }).catch(function (e) {
         BUSY[k] = 0;
-        if (e === 'key' || e === 'nokey') { MISS[k] = 2; rer(); say('Your API.Bible key is missing or not accepted. Check it in Bibles, Find more Bibles online, Licensed.'); return; }
+        if (e === 'key') { MISS[k] = 2; rer(); say('Your own API.Bible key was not accepted. Check it, or remove it to use the app\'s, in Bibles, Find more Bibles online, API.Bible.'); return; }
+        if (e === 'setup') { if (!warned) { warned = true; say(o.name + ' is not available right now. Try again a little later.'); } return; }
         if (!warned) { warned = true; say(o.name + ' comes from the internet. Connect to read it, or save it for offline use from Bibles, Find more Bibles online.'); }
       });
     };
@@ -6373,7 +6383,7 @@
     };
 
     /* ---------- the "Find more Bibles online" sheet ---------- */
-    var CAT = null, catBusy = false, SH = null, tab = 'free', q = '', apList = null;
+    var CAT = null, catBusy = false, SH = null, tab = 'free', q = '', apList = null, apBusy = false, apErr = null;
     var catLoad = function () {
       if (CAT || catBusy) return; catBusy = true;
       fetch(HAO + '/api/available_translations.json').then(function (r) { return r.json(); }).then(function (d) {
@@ -6392,7 +6402,7 @@
     var draw = function () {
       if (!SH) return; var body = SH.querySelector('.obb');
       SH.querySelectorAll('.obt button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
-      SH.querySelector('#obq').style.display = tab === 'free' ? '' : 'none';
+      var qi = SH.querySelector('#obq'); qi.style.display = ''; qi.placeholder = tab === 'free' ? 'Search a language or name, like Shona' : 'Search a name or language, like Amplified or Spanish';
       if (tab === 'free') {
         if (CAT === null) { body.innerHTML = '<p class="dim">Loading the list of Bibles…</p>'; catLoad(); return; }
         if (CAT === false) { body.innerHTML = '<p class="dim">The list needs an internet connection. Connect and open this again.</p>'; return; }
@@ -6402,24 +6412,28 @@
           hits.slice(0, 80).map(rowHtml).join('') + (hits.length > 80 ? '<p class="dim">' + (hits.length - 80) + ' more. Type a language or a name to narrow the list.</p>' : '') + (!hits.length ? '<p class="dim">No Bible matches. Try a language, like Shona, Ndebele or Portuguese.</p>' : '') +
           '<p class="dim obsrc">Free and open translations from eBible.org, served by bible.helloao.org. Each keeps its own licence.</p>';
       } else {
-        var key = ls.g('apib_key', '');
+        var key = ls.g('apib_key', ''), t2 = q.trim().toLowerCase();
         var mineA = Object.keys(OB).filter(function (id) { return OB[id].src === 'apib'; });
-        body.innerHTML = '<p>The New King James, NIV, NASB, Amplified and other copyrighted versions can only be read with a licence. API.Bible gives one free for non-commercial apps (up to 3 of these versions, plus hundreds of open ones):</p>' +
-          '<ol class="obsteps"><li>Make a free account at <b>api.bible</b> and choose the Starter plan.</li><li>In its dashboard, pick the versions you want (for example NKJV, AMP, NASB).</li><li>Copy your API key and paste it here.</li></ol>' +
-          '<div class="obkey"><input id="obk" type="password" placeholder="Paste your API.Bible key" value="' + esc2(key) + '" autocomplete="off"><button class="pri" data-ob="key">' + (key ? 'Update' : 'Connect') + '</button></div>' +
-          (mineA.length ? '<h5>Added</h5>' + mineA.map(function (id) { return '<div class="obr"><div class="obi"><b>' + esc2(OB[id].name) + '</b><small>' + esc2(id) + ' · ' + esc2(OB[id].lang) + '</small></div><div class="oba"><button data-ob="read" data-id="' + id + '">Read</button><button data-ob="cmp" data-id="' + id + '">Compare</button><button data-ob="rm" data-id="' + id + '">✕</button></div></div>'; }).join('') : '') +
-          (key ? (apList === null ? '<p class="dim">Loading the versions your key can read…</p>' : apList === false ? '<p class="dim">Your key was not accepted. Check it on api.bible and paste it again.</p>' :
-            '<h5>Your key can read <small>' + apList.length + '</small></h5>' + apList.map(function (b) { var id = have('apib', b.id); return '<div class="obr"><div class="obi"><b>' + esc2(b.name) + '</b><small>' + esc2(b.abbreviationLocal || b.abbreviation) + ' · ' + esc2(b.language && b.language.name) + '</small></div><div class="oba">' + (id ? '<button data-ob="read" data-id="' + id + '">Read</button>' : '<button class="pri" data-ob="addap" data-bid="' + esc2(b.id) + '">Add</button>') + '</div></div>'; }).join('')) : '') +
-          '<p class="dim obsrc">Licensed text is read live and not kept on the phone, as API.Bible’s terms ask. Upshifts Bible reports reading counts to API.Bible (FUMS), which its licence requires.</p>';
-        if (key && apList === null) apib('/bibles').then(function (d) { apList = (d.data || []).sort(function (a, b) { return (a.language && a.language.name || '').localeCompare(b.language && b.language.name || '') || a.name.localeCompare(b.name); }); draw(); }).catch(function () { apList = false; draw(); });
+        var rowA = function (b) { var id = have('apib', b.id); return '<div class="obr"><div class="obi"><b>' + esc2(b.name) + '</b><small>' + esc2(b.abbreviationLocal || b.abbreviation) + ' · ' + esc2(b.language && b.language.name) + (b.description && b.description !== b.name ? ' · ' + esc2(b.description) : '') + '</small></div><div class="oba">' + (id ? '<button data-ob="read" data-id="' + id + '">Read</button><button data-ob="cmp" data-id="' + id + '">Compare</button>' : '<button class="pri" data-ob="addap" data-bid="' + esc2(b.id) + '">Add to my Bibles</button>') + '</div></div>'; };
+        var hitsA = (apList || []).filter(function (b) { return !t2 || [b.name, b.nameLocal, b.abbreviation, b.abbreviationLocal, b.language && b.language.name, b.language && b.language.nameLocal, b.description].join(' ').toLowerCase().indexOf(t2) >= 0; });
+        // English first, then by language
+        hitsA.sort(function (a, b) { var ea = a.language && a.language.id === 'eng' ? 0 : 1, eb = b.language && b.language.id === 'eng' ? 0 : 1; return ea - eb || (a.language && a.language.name || '').localeCompare(b.language && b.language.name || '') || a.name.localeCompare(b.name); });
+        // the same Bible is sometimes listed more than once; show each name and language once
+        var seen = {}; hitsA = hitsA.filter(function (b) { var k = b.name + '|' + (b.language && b.language.id); if (seen[k]) return false; seen[k] = 1; return true; });
+        body.innerHTML = (mineA.length && !t2 ? '<h5>Added</h5>' + mineA.map(function (id) { return '<div class="obr"><div class="obi"><b>' + esc2(OB[id].name) + '</b><small>' + esc2(id) + ' · ' + esc2(OB[id].lang) + '</small></div><div class="oba"><button data-ob="read" data-id="' + id + '">Read</button><button data-ob="cmp" data-id="' + id + '">Compare</button><button data-ob="rm" data-id="' + id + '" aria-label="Remove ' + esc2(OB[id].name) + '">✕</button></div></div>'; }).join('') : '') +
+          (apList === null ? '<p class="dim">Loading the Bibles…</p>' : apList === false ? '<p class="dim">' + (apErr === 'setup' ? 'These Bibles are being set up. Try again a little later.' : 'The list needs an internet connection. Connect and open this again.') + '</p>' :
+            '<h5>' + (t2 ? 'Matches' : 'All Bibles from API.Bible') + ' <small>' + hitsA.length + '</small></h5>' + hitsA.slice(0, 120).map(rowA).join('') + (hitsA.length > 120 ? '<p class="dim">' + (hitsA.length - 120) + ' more. Type a language or a name to narrow the list.</p>' : '') + (!hitsA.length ? '<p class="dim">No Bible matches “' + esc2(q.trim()) + '”.</p>' : '')) +
+          '<p class="dim obsrc">Read online through API.Bible, with each version’s copyright shown beside its text. Upshifts Bible reports reading counts to API.Bible (FUMS), as its licence requires. Free for non-commercial use.</p>' +
+          '<details class="obown"' + (key ? ' open' : '') + '><summary>Use my own API.Bible key (optional)</summary><p class="dim">Only needed for versions your own API.Bible account has added.</p><div class="obkey"><input id="obk" type="password" placeholder="Paste your API.Bible key" value="' + esc2(key) + '" autocomplete="off"><button class="pri" data-ob="key">' + (key ? 'Update' : 'Use my key') + '</button></div></details>';
+        if (apList === null && !apBusy) { apBusy = true; apib('/bibles').then(function (d) { apBusy = false; apList = d.data || []; draw(); }).catch(function (e) { apBusy = false; apErr = e; apList = false; draw(); }); }
       }
     };
     var openSheet = function (t) {
-      tab = t || 'free'; q = '';
+      tab = t || 'free'; q = ''; if (apList === false) apList = null; // try the list again after a failed load
       if (!SH) {
         SH = document.createElement('div'); SH.id = 'obsheet';
         SH.innerHTML = '<div class="obp" role="dialog" aria-label="Find more Bibles online"><div class="obh"><b>Find more Bibles online</b><button class="ib" data-ob="x" aria-label="Close">✕</button></div>' +
-          '<div class="obt"><button data-tab="free">Free · 1,500+ in many languages</button><button data-tab="lic">Licensed · NKJV, NIV, AMP…</button></div>' +
+          '<div class="obt"><button data-tab="free">Free · 1,500+ in many languages</button><button data-tab="lic">API.Bible · AMP, CSB, NASB…</button></div>' +
           '<input id="obq" placeholder="Search a language or name, like Shona" autocomplete="off"><div class="obb"></div></div>';
         document.body.appendChild(SH);
         SH.addEventListener('input', function (e) { if (e.target.id === 'obq') { q = e.target.value; draw(); } });
@@ -6435,7 +6449,7 @@
           else if (a === 'save') saveOffline(id, b);
           else if (a === 'rm') { removeOnline(id); draw(); }
           else if (a === 'key') { var k = (SH.querySelector('#obk').value || '').trim(); ls.s('apib_key', k); apList = null; draw(); }
-          else if (a === 'addap') { var bb = (apList || []).filter(function (x) { return x.id === b.dataset.bid; })[0]; if (!bb) return; addOnline({ src: 'apib', bid: bb.id, name: bb.name, lang: bb.language && bb.language.name || 'English', langCode: bb.language && bb.language.id }, bb.abbreviationLocal || bb.abbreviation); say(bb.name + ' added.'); draw(); rer(); }
+          else if (a === 'addap') { var bb = (apList || []).filter(function (x) { return x.id === b.dataset.bid; })[0]; if (!bb) return; addOnline({ src: 'apib', bid: bb.id, name: bb.name, lang: bb.language && bb.language.name || 'English', langCode: bb.language && bb.language.id }, bb.abbreviationLocal || bb.abbreviation); say(bb.name + ' added to your Bibles.'); draw(); rer(); }
         });
       }
       SH.style.display = 'flex'; var inp = SH.querySelector('#obq'); inp.value = ''; draw();
@@ -8632,6 +8646,15 @@
       return r;
     };
     try { syncAlarms(); } catch (e) {} // hands the saved reminder times to the phone again at each start
+  })();
+  /* 77. The screen never zooms: no pinch, no double-tap zoom, no Ctrl+wheel or Ctrl +/- (text size is set with Aa). */
+  (function () {
+    var no = function (e) { e.preventDefault(); };
+    document.addEventListener('gesturestart', no, { passive: false }); document.addEventListener('gesturechange', no, { passive: false });
+    document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^(=|\+|-|_|0)$/.test(e.key)) e.preventDefault(); }, true);
+    // double-tap zoom is turned off by touch-action in the styles, so quick double taps still work as taps
   })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer') view = v0;

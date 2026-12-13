@@ -1973,3 +1973,6 @@ html.mwfull #rd .sumbox{margin-left:0;margin-right:0}
 .prpage::after{content:"";display:block;height:calc(120px + env(safe-area-inset-bottom))}
 #side .pmsg .sgh{display:flex!important;align-items:center;justify-content:space-between;width:100%;text-align:left}
 #side .pmsg .sgh svg{transition:transform .2s}#side .pmsg:not(.open) .sgh svg{transform:rotate(-90deg)}
+/* never zoom: pinch and double-tap zoom off everywhere; scrolling still works */
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#obsheet .obown{margin:14px 0 6px;border-top:1px solid var(--line,#e5e5e5);padding-top:10px}#obsheet .obown summary{cursor:pointer;font-weight:600;padding:6px 0}
