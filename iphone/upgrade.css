@@ -1785,3 +1785,38 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .accbar{flex-wrap:wrap}.accbar>span{flex:1 1 160px;min-width:0}
 .upb.upg{width:100%;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;margin:0 0 4px}
 .upor{display:flex;align-items:center;gap:10px;margin:10px 0 12px;color:var(--mute);font-size:12.5px}.upor:before,.upor:after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* ===== 73. English dictionary ===== */
+.dxpanel{padding:2px 2px 12px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.dxhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:2px 0 8px}
+.dxhead h3{margin:0;font:700 1.35em/1.2 var(--ff,Georgia,serif);color:var(--ink)}
+.dxform{font-size:.85em;color:var(--mute)}.dxform b{color:var(--ink)}
+.dxname{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--mn-tl,#E6F8F6) 70%,var(--pane));font-size:.95em}
+.dxname span{display:block;font:600 .72em system-ui,sans-serif;letter-spacing:.04em;color:var(--mute);margin-bottom:2px}
+.dxsec{margin:0 0 12px}.dxsec h4,.dxlex h4{margin:0 0 6px;font:600 .72em system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc,var(--mn-p))}
+.dxpos{margin:0 0 6px}.dxpos em{font-style:italic;color:var(--mute);font-size:.88em}
+.dxpos ol,.dxold ol{margin:4px 0 0;padding-left:1.3em}.dxpos li,.dxold li{margin:0 0 6px;line-height:1.5}
+.dxpos q{display:block;color:var(--mute);font-style:italic;font-size:.92em;margin-top:2px}.dxpos q:before{content:'“'}.dxpos q:after{content:'”'}
+.dxsyn{display:block;font-size:.86em;color:var(--mute);margin-top:2px}.dxsyn a{color:var(--acc,var(--mn-p));cursor:pointer}
+.dxbible p{margin:0;line-height:1.55}.dxxref,.dxref{color:var(--acc,var(--mn-p));cursor:pointer;text-decoration:underline dotted}
+.dxold li{color:var(--ink);opacity:.88}
+.dxnone{color:var(--mute);margin:4px 0}
+.dxmore{display:flex;gap:8px;margin-top:4px}
+.dxb{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer}
+.dxb.pri{background:var(--acc,var(--mn-p));border-color:transparent;color:#fff}
+.dxlex{margin:4px 0 6px}
+.dxhov{padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.45}
+.dxpage{max-width:760px;margin:0 auto;padding:10px 16px 120px}
+.dxtop{display:flex;align-items:center;gap:10px;margin:4px 0 14px}.dxtop small{display:block;font:700 10.5px system-ui,sans-serif;letter-spacing:.12em;color:var(--mute)}.dxtop h1{margin:2px 0 0;font:700 24px/1.2 var(--ff,Georgia,serif);color:var(--ink)}
+@media(min-width:801px){.dxtop .mobm{display:none}}
+.dxsearch{display:flex;gap:8px;margin:0 0 10px}.dxsearch input{flex:1;min-width:0;padding:13px 16px;border-radius:999px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font-size:16px}
+.dxsearch input:focus-visible{outline:2px solid var(--acc,var(--mn-p));outline-offset:1px}
+.dxsugg,.dxhist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.dxhist h4{width:100%;margin:6px 0 2px;font:600 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dxsugg button,.dxhist button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font-size:14px;cursor:pointer}
+.dxcard{background:var(--pane);border:1px solid var(--line);border-radius:20px;padding:18px 18px 12px;margin:0 0 14px;font-size:16px}
+.dxday small{display:block;color:var(--mute);font-size:12px;margin-bottom:6px}
+.dxin{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;color:var(--mute);font-size:14px}
+.dxcredit{color:var(--mute);font-size:12px;line-height:1.5;margin-top:18px}
+.dxsheet{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;margin:4px 0 10px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--acc,#8B6FE8) 7%,var(--pane));color:var(--ink);font:400 14px/1.45 system-ui,sans-serif;cursor:pointer}
+.dxsheet b{font:700 16px var(--ff,Georgia,serif)}.dxst{display:block}.dxsl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dxsl em{color:var(--mute);font-size:.9em}
+.dxsm{font-weight:600;font-size:13px;color:var(--acc,#8B6FE8)}.dxdim{color:var(--mute);font-size:.9em}

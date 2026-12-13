@@ -4337,6 +4337,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 68, n: '5.9', items: [['English dictionary: tap any word while reading to see its meaning in English first, then the Hebrew or Greek behind it. Every word in the King James Bible works offline', 'dict'], ['A Dictionary page in the menu: look up any English word, with similar words, the King James-era meaning, the Bible dictionary and what Bible names mean', 'dict']] },
       { v: 67, n: '5.8', items: [['Continue with Google: create your account or sign in with your Google account in one tap. Your Google name and photo fill in your profile', 'upacct']] },
       { v: 66, n: '5.7.1', items: [['Signing up with an email that already has an account now tells you so, and points you to Sign in or Forgot your password', 'upacct']] },
       { v: 65, n: '5.7', items: [['Check for updates: find it in the menu and on your account page. It shows your version and gets the newest one when there is one', 'upacct']] },
@@ -7513,6 +7514,7 @@
         case 'upback': A.step = 'form'; A.msg = ''; stopPoll(); if (A.tab !== 'up') A.tab = 'in'; rer(); return;
         case 'upforgot': A.step = 'forgot'; A.msg = ''; rer(); return;
         case 'upgoogle': A.busy = true; rer(); try { localStorage.setItem('up_after', JSON.stringify(A.after || null)); } catch (e) {}
+          if (window.DesktopApp && DesktopApp.openExternal) { DesktopApp.openExternal(M.oauthUrl('google')); A.busy = false; A.msg = 'Finish signing in with Google in your browser, then tap “Open the Upshifts Bible app”.'; A.msgOk = true; rer(); return; }
           location.href = M.oauthUrl('google'); setTimeout(function () { A.busy = false; rer(); }, 4000); return;
         case 'uppwshow': { var v = document.querySelector('.uppw input'); A.showPw = !A.showPw; if (v) { v.type = A.showPw ? 'text' : 'password'; var bt = document.querySelector('[data-act="uppwshow"]'); if (bt) bt.textContent = A.showPw ? 'Hide' : 'Show'; } return; }
         case 'upresend': A.busy = true; rer(); M.resend(A.email).then(function () { A.busy = false; A.msg = ''; say('The email is on its way again'); rer(); }).catch(function (x) { A.busy = false; A.msg = friendly(x); rer(); }); return;
@@ -7593,15 +7595,16 @@
     var SITE = 'https://upshifts.github.io/bible-study-app/';
     var say = function (t) { try { toast(t); } catch (e) {} };
     var mine = function () { var w = window.WHATSNEW && window.WHATSNEW[0]; return w ? { v: w.v, n: w.n } : { v: 0, n: '' }; };
-    var android = function () { try { return window.AndroidApp && typeof AndroidApp.checkUpdates === 'function'; } catch (e) { return false; } };
+    var native = function () { try { if (window.AndroidApp && typeof AndroidApp.checkUpdates === 'function') return AndroidApp; if (window.DesktopApp && typeof DesktopApp.checkUpdates === 'function') return DesktopApp; } catch (e) {} return null; };
+    var android = function () { return !!native(); };
     var label = function () {
-      var m = mine(); try { if (window.AndroidApp && AndroidApp.appVersion) { var a = JSON.parse(AndroidApp.appVersion()); if (a.name) return 'Version ' + m.n + ' (app ' + a.name + ')'; } } catch (e) {}
+      var m = mine(); try { var nat = native(); if (nat && nat.appVersion) { var a = JSON.parse(nat.appVersion()); if (a.name) return 'Version ' + m.n + ' (' + (a.desktop ? 'Windows app ' : 'app ') + a.name + ')'; } } catch (e) {}
       return m.n ? 'Version ' + m.n : '';
     };
     var busy = false;
     var check = function () {
       if (busy) return; busy = true; setTimeout(function () { busy = false; }, 4000);
-      if (android()) { say('Checking for updates…'); try { AndroidApp.checkUpdates(); } catch (e) { say('Could not check right now.'); } return; }
+      if (android()) { say('Checking for updates…'); try { native().checkUpdates(); } catch (e) { say('Could not check right now.'); } return; }
       say('Checking for updates…');
       fetch(SITE + 'update.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (u) {
         var m = mine();
@@ -7632,8 +7635,235 @@
       return r;
     };
   })();
+  /* 73. English dictionary. Tap any word while reading: the Word panel shows its English meaning first (modern
+     meanings with examples and similar words, the 1913 meaning from the King James era, the Bible dictionary entry and,
+     for names, what the name means), then the Hebrew or Greek behind it as before. A Dictionary page looks up any
+     English word. Built from WordNet 3.1 (Princeton), Webster's Unabridged Dictionary (1913), Easton's Bible Dictionary
+     (1897), Hitchcock's Bible Names and the dwyl english-words list. Every KJV word is built into the app (dict/kjv.json,
+     works offline); other words come from the Upshifts site, a small file at a time. */
+  (function () {
+    var SITE = 'https://upshifts.github.io/bible-study-app/dict/';
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var D = { kjv: null, map: null, verb: null, shards: {}, words: {}, loading: null };
+    var DW = { word: '', noLex: false, res: null, q: '', hist: [], sugg: [] };
+    try { DW.hist = JSON.parse(localStorage.getItem('dict_hist') || '[]'); } catch (e) {}
+    var rer = function () { try { render(); } catch (e) {} };
+    var base = function () { try { var s = document.querySelector('script[src*="upgrade.js"]'); return s ? s.src.replace(/upgrade\.js.*$/, '') : ''; } catch (e) { return ''; } };
+    var loadKjv = function () {
+      if (D.kjv) return Promise.resolve();
+      if (D.loading) return D.loading;
+      var b = base();
+      D.loading = Promise.all([fetch(b + 'dict/kjv.json').then(function (r) { return r.json(); }), fetch(b + 'dict/kjvmap.json').then(function (r) { return r.json(); })])
+        .then(function (x) { D.kjv = x[0]; D.map = x[1].map; D.verb = new Set(x[1].verb); })
+        .catch(function () { D.kjv = {}; D.map = {}; D.verb = new Set(); });
+      return D.loading;
+    };
+    var clean = function (w) { return String(w || '').toLowerCase().replace(/[’]/g, "'").replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/'s$/, ''); };
+    var shardKey = function (w) { return (w.replace(/[^a-z]/g, '') + '__').slice(0, 2); };
+    var shard = function (w) {
+      var k = shardKey(w); if (D.shards[k]) return Promise.resolve(D.shards[k]);
+      var c = null; try { c = JSON.parse(localStorage.getItem('dict_s_' + k) || 'null'); } catch (e) {}
+      if (c) { D.shards[k] = c; return Promise.resolve(c); }
+      return fetch(SITE + k + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+        D.shards[k] = j; try { var raw = JSON.stringify(j); if (raw.length < 400000) localStorage.setItem('dict_s_' + k, raw); } catch (e) {}
+        return j;
+      });
+    };
+    // look a word up: the KJV copy first (offline), then the full entry from the site
+    var lookup = function (w, full) {
+      var lw = clean(w); if (!lw) return Promise.resolve(null);
+      return loadKjv().then(function () {
+        var head = D.map[lw] || lw, e = D.kjv[head] || null, inK = !!e;
+        var res = { word: lw, head: head, e: e, kjv: inK, verbFirst: D.verb.has(lw), full: false };
+        if (e && !full) return res;
+        return shard(head).then(function (s) {
+          if (s[head]) { res.e = s[head]; res.full = true; return res; }
+          if (head !== lw) return res;
+          // not a headword: try the simple endings
+          var tries = [lw.replace(/ies$/, 'y'), lw.replace(/es$/, ''), lw.replace(/s$/, ''), lw.replace(/ed$/, ''), lw.replace(/ed$/, 'e'), lw.replace(/ing$/, ''), lw.replace(/ing$/, 'e'), lw.replace(/ly$/, '')].filter(function (x) { return x && x !== lw; });
+          return Promise.all(tries.map(function (t) { return shard(t).then(function (z) { return z[t] ? t : null; }, function () { return null; }); })).then(function (h) {
+            var t = h.filter(Boolean)[0]; if (!t) return res;
+            res.head = t; return shard(t).then(function (z) { res.e = z[t]; res.full = true; return res; });
+          });
+        }).catch(function () { return res; });
+      });
+    };
+    window.__dictLookup = lookup;
+
+    /* ---------- what an entry looks like ---------- */
+    var linkRefs = function (t) {   // "Gen. 11:27" in the Bible dictionary opens the verse
+      return e3(t).replace(/\b((?:[1-3]\s)?[A-Z][a-z]{1,9}\.?)\s(\d{1,3}):(\d{1,3})/g, function (m, b, c, v) {
+        try { var p = parse(b.replace(/\.$/, '') + ' ' + c + ':' + v); if (p) return '<a class="dxref" data-act="dxgo" data-r="' + e3(p.b + ' ' + p.c + ':' + p.v) + '">' + m + '</a>'; } catch (e) {}
+        return m;
+      });
+    };
+    var entryHtml = function (r, compact) {
+      if (!r || !r.e) return '<p class="dxnone">No English meaning found for <b>' + e3(r ? r.word : '') + '</b>.' + (compact ? '' : ' Check the spelling, or try a simpler form of the word.') + '</p>';
+      var e = r.e, h = '<div class="dxhead"><h3>' + e3(r.head) + '</h3>' + (r.head !== r.word ? '<span class="dxform">' + e3(r.word) + ' is ' + (r.kjv ? 'an older or related form of' : 'a form of') + ' <b>' + e3(r.head) + '</b></span>' : '') + '</div>';
+      if (e.n) h += '<p class="dxname"><span>Name meaning</span>' + e3(e.n) + '</p>';
+      if (e.m && e.m.length) {
+        var ms = e.m.slice();
+        if (r.verbFirst) ms.sort(function (a, b) { return (b[0] === 'verb') - (a[0] === 'verb'); });
+        var groups = [], seen = {};
+        ms.slice(0, compact ? 4 : 12).forEach(function (s) { if (!seen[s[0]]) { seen[s[0]] = []; groups.push(s[0]); } seen[s[0]].push(s); });
+        h += '<div class="dxsec"><h4>Meaning</h4>' + groups.map(function (g) {
+          return '<div class="dxpos"><em>' + g + '</em><ol>' + seen[g].map(function (s) {
+            return '<li>' + e3(s[1]) + (s[2] ? '<q>' + e3(s[2]) + '</q>' : '') + (!compact && s[3] && s[3].length ? '<span class="dxsyn">Similar: ' + s[3].map(function (x) { return '<a data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</a>'; }).join(', ') + '</span>' : '') + '</li>';
+          }).join('') + '</ol></div>';
+        }).join('') + '</div>';
+      }
+      if (e.b) h += '<div class="dxsec dxbible"><h4>In the Bible</h4><p>' + linkRefs(compact && e.b.length > 420 ? e.b.slice(0, 400).replace(/\s\S*$/, '') + '…' : e.b) + '</p></div>';
+      if (e.o && e.o.length) h += '<div class="dxsec dxold"><h4>In the English of the King James Bible (1913)</h4><ol>' + e.o.slice(0, compact ? 2 : 6).map(function (t) { return '<li>' + e3(t) + '</li>'; }).join('') + '</ol></div>';
+      return h;
+    };
+    var count = null;
+    var kjvCount = function (w) {
+      if (!count) { count = {}; try { for (var b in KJV) for (var c in KJV[b]) KJV[b][c].forEach(function (t) { (plain(t || '').toLowerCase().match(/[a-z]+/g) || []).forEach(function (x) { count[x] = (count[x] || 0) + 1; }); }); } catch (e) {} }
+      var n = 0; for (var x in D.map || {}) if (D.map[x] === w) n += count[x] || 0;
+      return n + (count[w] || 0);
+    };
+
+    /* ---------- the Word panel: English first ---------- */
+    var dH = window.drawerHtml;
+    if (typeof dH === 'function') window.drawerHtml = drawerHtml = function () {
+      var h = dH.apply(this, arguments);
+      if (dtab !== 'w' || !DW.word) return h;
+      var blk = '<section class="dxpanel" id="dxpanel">' + (DW.res && DW.res.word === clean(DW.word) ? entryHtml(DW.res, true) + '<div class="dxmore"><button class="dxb" data-act="dxopen" data-w="' + e3(DW.word) + '">Full dictionary entry</button></div>' : '<p class="dxnone">Looking up <b>' + e3(DW.word) + '</b>…</p>') + '</section>';
+      var i = h.indexOf('<div class="db">'); if (i < 0) return h;
+      var j = i + '<div class="db">'.length;
+      return DW.noLex ? h.slice(0, j) + blk + '</div>' : h.slice(0, j) + blk + '<div class="dxlex"><h4>Hebrew or Greek behind the word</h4></div>' + h.slice(j);
+    };
+    var refresh = function () { if (drawer && dtab === 'w') { try { dr(); } catch (e) {} } };
+    document.addEventListener('click', function (ev) {
+      var el = ev.target.closest && ev.target.closest('.w'); if (!el || !el.closest('#rd, .pane, #main')) return;
+      if (el.closest('.il')) return;   // the interlinear rows already are the original-language words
+      var w = clean((el.querySelector('.e') || el).textContent); if (!w) return;
+      DW.word = w; DW.noLex = !el.dataset.s; DW.res = null;
+      lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; refresh(); });
+      if (DW.noLex && S.auto) setTimeout(function () { drawer = true; dtab = 'w'; try { render(); selUpdate(); } catch (e) {} }, 0);
+    }, true);
+    // the typed lookup box in the Word panel: an English word looks it up too
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || !e.target || e.target.id !== 'wqi') return;
+      var v = e.target.value.trim(); if (!/^[A-Za-z][A-Za-z' -]*$/.test(v)) return;
+      DW.word = clean(v); DW.res = null; lookup(v).then(function (r) { DW.res = r; refresh(); });
+    }, true);
+
+    /* ---------- the hover card: one line of English on top ---------- */
+    document.addEventListener('mouseover', function (e) {
+      var w = e.target.closest && e.target.closest('.w[data-s]'); if (!w || (view !== 'read' && view !== 'analyze')) return;
+      var word = clean(w.textContent); if (!word || !D.kjv) { loadKjv(); return; }
+      var head = D.map[word] || word, en = D.kjv[head]; if (!en) return;
+      var line = en.m && en.m[0] ? en.m[0][1] : en.o && en.o[0] ? en.o[0] : en.n ? 'Name meaning: ' + en.n : ''; if (!line) return;
+      setTimeout(function () { var p = document.getElementById('wpop'); if (!p || p.style.display === 'none' || p.querySelector('.dxhov')) return;
+        p.insertAdjacentHTML('afterbegin', '<div class="dxhov"><b>' + e3(head) + '</b> ' + e3(line.length > 140 ? line.slice(0, 130).replace(/\s\S*$/, '') + '…' : line) + '</div>'); }, 0);
+    }, true);
+
+    /* ---------- the Dictionary page ---------- */
+    var wordsFor = function (l) {
+      if (D.words[l]) return Promise.resolve(D.words[l]);
+      return fetch(SITE.replace(/dict\/$/, 'dict/words/') + l + '.txt').then(function (r) { return r.text(); }).then(function (t) { return (D.words[l] = t.split('\n')); }).catch(function () { return []; });
+    };
+    var suggest = function (q) {
+      var lq = clean(q); if (lq.length < 2) { DW.sugg = []; return Promise.resolve(); }
+      var fromK = Object.keys(D.kjv || {}).filter(function (w) { return w.indexOf(lq) === 0; }).slice(0, 8);
+      return wordsFor(lq[0]).then(function (all) {
+        var out = fromK.slice(); for (var i = 0; i < all.length && out.length < 12; i++) if (all[i].indexOf(lq) === 0 && out.indexOf(all[i]) < 0) out.push(all[i]);
+        DW.sugg = out;
+      });
+    };
+    var wotd = function () {
+      var ks = Object.keys(D.kjv || {}).filter(function (k) { var e = D.kjv[k]; return e.o && e.m && k.length > 5; }); if (!ks.length) return '';
+      var d = new Date(), n = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % ks.length; return ks[n];
+    };
+    var pageHtml = function () {
+      var h = '<div class="dxpage"><header class="dxtop"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>Dictionary</h1></div></header>' +
+        '<form class="dxsearch" data-dxform="1"><input id="dxq" type="search" autocomplete="off" autocapitalize="none" placeholder="Look up any English word" value="' + e3(DW.q) + '"><button class="dxb pri" type="submit">Look up</button></form>' +
+        (DW.sugg.length && !DW.page ? '<div class="dxsugg">' + DW.sugg.map(function (s) { return '<button data-act="dxword" data-w="' + e3(s) + '">' + e3(s) + '</button>'; }).join('') + '</div>' : '');
+      if (DW.page) {
+        var r = DW.page, n = r.e ? kjvCount(r.head) : 0;
+        h += '<article class="dxcard">' + entryHtml(r, false) + (n ? '<div class="dxin"><span>' + n.toLocaleString() + ' time' + (n === 1 ? '' : 's') + ' in the King James Bible</span><button class="dxb" data-act="dxfind" data-w="' + e3(r.word) + '">Find in the Bible</button></div>' : '') + '</article>';
+      } else if (DW.busy) h += '<p class="dxnone">Looking it up…</p>';
+      else {
+        var w = wotd();
+        if (w) h += '<article class="dxcard dxday"><small>Word of the day from the King James Bible</small>' + entryHtml({ word: w, head: w, e: D.kjv[w], kjv: true }, true) + '<div class="dxmore"><button class="dxb" data-act="dxword" data-w="' + e3(w) + '">Open</button></div></article>';
+      }
+      if (DW.hist.length) h += '<div class="dxhist"><h4>Recent</h4>' + DW.hist.map(function (x) { return '<button data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</button>'; }).join('') + '</div>';
+      h += '<p class="dxcredit">Meanings from WordNet 3.1 (Princeton University), Webster’s Unabridged Dictionary (1913), Easton’s Bible Dictionary (1897) and Hitchcock’s Bible Names; word list from dwyl english-words. Every word in the King James Bible works offline.</p></div>';
+      return h;
+    };
+    var show = function (w) {
+      DW.q = w; DW.page = null; DW.busy = true; DW.sugg = []; view = 'dict'; rer();
+      lookup(w, true).then(function (r) {
+        DW.busy = false; DW.page = r || { word: clean(w), e: null };
+        if (r && r.e) { DW.hist = [r.head].concat(DW.hist.filter(function (x) { return x !== r.head; })).slice(0, 12); try { localStorage.setItem('dict_hist', JSON.stringify(DW.hist)); } catch (e) {} }
+        rer();
+      });
+    };
+    window.__dictShow = show;
+    document.addEventListener('submit', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-dxform]')) return; e.preventDefault();
+      var v = (document.getElementById('dxq') || {}).value || ''; if (v.trim()) show(v.trim());
+    }, true);
+    var st = null;
+    document.addEventListener('input', function (e) {
+      if (!e.target || e.target.id !== 'dxq') return; DW.q = e.target.value; DW.page = null; clearTimeout(st);
+      st = setTimeout(function () { loadKjv().then(function () { return suggest(DW.q); }).then(function () {
+        var box = document.querySelector('.dxsugg'), html = DW.sugg.map(function (s) { return '<button data-act="dxword" data-w="' + e3(s) + '">' + e3(s) + '</button>'; }).join('');
+        if (box) box.innerHTML = html; else { var f = document.querySelector('.dxsearch'); if (f && html) f.insertAdjacentHTML('afterend', '<div class="dxsugg">' + html + '</div>'); }
+        var card = document.querySelector('.dxcard'); if (card && !DW.page) card.remove();
+      }); }, 180);
+    }, true);
+
+    var aD = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'dict': view = 'dict'; DW.page = null; if (innerWidth <= 800) side = false; loadKjv().then(rer); rer(); setTimeout(function () { var q = document.getElementById('dxq'); if (q && innerWidth > 800) q.focus(); }, 50); return;
+        case 'dxword': case 'dxopen': show(d.w); return;
+        case 'dxfind': try { doSearch(d.w); } catch (e) {} return;
+        case 'dxgo': { var p = null; try { p = parse(d.r); } catch (e) {} if (p) { cur = { b: p.b, c: p.c, v: p.v }; view = 'read'; try { syncRef(); sv(); } catch (e) {} rer(); } return; }
+      }
+      return aD.apply(this, arguments);
+    };
+    var rD = render;
+    render = function () {
+      var r = rD.apply(this, arguments);
+      if (view === 'dict') { var m = document.getElementById('main'); if (m) m.innerHTML = pageHtml(); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none'; }
+      try {
+        var navs = document.querySelectorAll('#side nav'), sd = navs.length ? navs[0] : null;
+        if (sd && !document.querySelector('#side [data-act="dict"]')) {
+          var b = document.createElement('button'); b.dataset.act = 'dict'; b.title = 'Dictionary';
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/></svg><span class="lb">Dictionary</span>';
+          var after = sd.querySelector('[data-act="lex"]') || sd.querySelector('[data-act="study"]'); if (after && after.nextSibling) after.parentNode.insertBefore(b, after.nextSibling); else sd.appendChild(b);
+        }
+        var db = document.querySelector('#side [data-act="dict"]'); if (db) db.classList.toggle('on', view === 'dict');
+      } catch (e) {}
+      return r;
+    };
+    // on phones a tapped word opens the action sheet: its English meaning sits at the top, the full entry one tap away
+    var sheetHtml = function () {
+      var r = DW.res, w = DW.word; if (!w) return '';
+      if (!r || r.word !== clean(w)) return '<div class="dxsheet"><b>' + e3(w) + '</b> <span class="dxdim">Looking up the meaning…</span></div>';
+      var e = r.e; if (!e) return '<div class="dxsheet"><b>' + e3(w) + '</b> <span class="dxdim">No English meaning found.</span></div>';
+      var ms = (e.m || []).slice(); if (r.verbFirst) ms.sort(function (a, b) { return (b[0] === 'verb') - (a[0] === 'verb'); });
+      var line = ms[0] ? '<em>' + ms[0][0] + '</em> ' + e3(ms[0][1]) : e.o && e.o[0] ? e3(e.o[0]) : e.n ? 'Name meaning: ' + e3(e.n) : e.b ? e3(e.b.slice(0, 160)) + '…' : '';
+      return '<button class="dxsheet" data-act="dxopen" data-w="' + e3(w) + '"><span class="dxst"><b>' + e3(r.head) + '</b>' + (r.head !== r.word ? ' <span class="dxdim">(' + e3(r.word) + ')</span>' : '') + (e.n && ms[0] ? ' <span class="dxdim">· name means ' + e3(e.n) + '</span>' : '') + '</span><span class="dxsl">' + line + '</span><span class="dxsm">Full meaning ›</span></button>';
+    };
+    var tbD = window.tbDraw;
+    if (typeof tbD === 'function') window.tbDraw = tbDraw = function () {
+      tbD.apply(this, arguments);
+      try {
+        var t = document.getElementById('tb'); if (!t || !t.classList.contains('msmode') || !(sel[0] && sel[0][1] >= 0)) return;
+        var cw = document.querySelector('.w[data-vk="' + sel[0][0] + '"][data-i="' + sel[0][1] + '"]'); if (!cw) return;
+        var w = clean(cw.textContent); if (w && w !== DW.word) { DW.word = w; DW.res = null; lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; var o = document.querySelector('#tb .dxsheet'); if (o) o.outerHTML = sheetHtml(); }); }
+        var acts = t.querySelector('.msacts'); if (acts && !t.querySelector('.dxsheet')) acts.insertAdjacentHTML('beforebegin', sheetHtml());
+      } catch (e) {}
+    };
+    setTimeout(loadKjv, 4000);
+  })();
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
