@@ -1,0 +1,22 @@
+{
+ "version": "5.8.0",
+ "size": 246773493,
+ "sha256": "7da8c8ad7d36f0d0ea76645e8a5546178b130d4277c0a892cd3777429297f87e",
+ "parts": [
+  {
+   "file": "app-5.8.0.part1",
+   "size": 94371840,
+   "sha256": "204067a4e9d4c0af54275c13c32687c794cfa4847e2d3a4f9ed729fbf6bb2d2d"
+  },
+  {
+   "file": "app-5.8.0.part2",
+   "size": 94371840,
+   "sha256": "f3603d67ee715e91439cec8dfd85ee2703a603993bd6f0c7b53bd9e5b50ad378"
+  },
+  {
+   "file": "app-5.8.0.part3",
+   "size": 58029813,
+   "sha256": "5e712caf9849ddec9b614a17b0a59b4eb7f3730daa734c2dd67742890a72cf5a"
+  }
+ ]
+}
