@@ -7,6 +7,6 @@
  "apkName": "5.9.6",
  "apkMB": 28,
  "notes": "• Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them\n• Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up\n• Check for updates also works when your network can't reach the Upshifts site: it tries two backup addresses",
- "win": "5.9.5",
+ "win": "5.9.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
