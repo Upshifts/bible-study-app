@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 79, n: '6.1', items: [['Downloads: one page to get ready for no internet. Download the audio Bible by book or all of it, the full English dictionary, and your free Bibles, see the space used, and remove downloads. In the side menu', 'home']] },
       { v: 78, n: '6.0', items: [['Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu', 'wpset']] },
       { v: 77, n: '5.9.9', items: [['Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered', 'prayer'], ['Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too', 'prayer']] },
       { v: 76, n: '5.9.8', items: [['More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed', 'read'], ['The screen no longer zooms when you pinch or double-tap. Change the text size with Aa', 'aa']] },
@@ -6365,9 +6366,9 @@
     };
     // keep a whole free Bible on the phone, so it reads without internet
     var saveOffline = function (id, btn) {
-      var o = OB[id]; if (!o || o.src !== 'hao') return;
+      var o = OB[id]; if (!o || o.src !== 'hao') return Promise.resolve();
       if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-      fetch(HAO + '/api/' + o.tid + '/complete.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      return fetch(HAO + '/api/' + o.tid + '/complete.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         var data = {};
         (d.books || []).forEach(function (bk) {
           var i = CODES.indexOf(bk.id); if (i < 0) return; var nm = NAMES[i]; data[nm] = {};
@@ -6384,6 +6385,7 @@
         });
       }).catch(function () { if (btn) { btn.disabled = false; btn.textContent = 'Save for offline'; } say('Could not download it. Check the internet connection and try again.'); });
     };
+    window.__ob = { all: function () { return OB; }, save: function (id) { return saveOffline(id); } }; // for the Downloads page (79)
 
     /* ---------- the "Find more Bibles online" sheet ---------- */
     var CAT = null, catBusy = false, SH = null, tab = 'free', q = '', apList = null, apBusy = false, apErr = null;
@@ -7751,12 +7753,18 @@
       var k = shardKey(w); if (D.shards[k]) return Promise.resolve(D.shards[k]);
       var c = null; try { c = JSON.parse(localStorage.getItem('dict_s_' + k) || 'null'); } catch (e) {}
       if (c) { D.shards[k] = c; return Promise.resolve(c); }
+      var url = SITE + k + '.json';
+      var kept = window.caches ? caches.open(DCACHE).then(function (cc) { return cc.match(url); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+      return kept.then(function (j0) {
+      if (j0) { D.shards[k] = j0; return j0; }
       var slow = new Promise(function (ok, no) { setTimeout(function () { no('slow'); }, 9000); });   // a weak connection must not leave the page waiting
-      return Promise.race([fetch(SITE + k + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), slow]).then(function (j) {
-        D.shards[k] = j; try { var raw = JSON.stringify(j); if (raw.length < 400000) localStorage.setItem('dict_s_' + k, raw); } catch (e) {}
-        return j;
+      return Promise.race([fetch(url).then(function (r) { if (!r.ok) throw 0; if (window.caches) { var r2 = r.clone(); caches.open(DCACHE).then(function (cc) { return cc.put(url, r2); }).catch(function () {}); } return r.json(); }), slow]).then(function (j) {
+        D.shards[k] = j; return j;
+      });
       });
     };
+    var DCACHE = 'upshifts-dict-v1'; // every part of the dictionary looked up is kept here; the Downloads page can fetch them all
+    window.__dictDL = { site: SITE, cache: DCACHE };
     // look a word up: the KJV copy first (offline), then the full entry from the site
     var lookup = function (w, full) {
       var lw = clean(w); if (!lw) return Promise.resolve(null);
@@ -8964,8 +8972,143 @@
       state().then(function (s) { if (s.on && (window.__idlist || []).length && s.sig !== sig()) build().then(function () { return X('POST', '/__wp/set', JSON.stringify({ on: true, minutes: s.minutes, sig: sig() })); }).catch(function () {}); });
     }, 8000);
   })();
+  /* 79. Downloads: get things ready to use without internet, all in one place. Audio Bible by book or all of it (the
+     phone and Windows apps fetch each chapter once and keep it), the full English dictionary (kept in Cache Storage),
+     and the free Bibles' Save for offline. Shows sizes before downloading and the room used, and can free it. */
+  (function () {
+    var es = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var NAT = function () { return (window.AndroidApp && typeof AndroidApp.dlKept === 'function') ? 'a' : (window.DesktopApp && DesktopApp.downloads) ? 'w' : null; };
+    var X = function (m, path, body) { return new Promise(function (ok, no) { var x = new XMLHttpRequest(); x.open(m, path); x.onload = function () { try { ok(JSON.parse(x.responseText)); } catch (e) { ok(null); } }; x.onerror = function () { no(0); }; x.send(body ? JSON.stringify(body) : null); }); };
+    var kept = function (list) {
+      var n = NAT(); if (!list.length) return Promise.resolve([]);
+      if (n === 'a') { try { return Promise.resolve(JSON.parse(AndroidApp.dlKept(JSON.stringify(list)))); } catch (e) { return Promise.resolve(list.map(function () { return false; })); } }
+      if (n === 'w') return X('POST', '/__dl/kept', list).then(function (r) { return r || []; });
+      return Promise.resolve(list.map(function () { return false; }));
+    };
+    var audioUsed = function () { var n = NAT(); if (n === 'a') { try { return Promise.resolve(+AndroidApp.dlSize() || 0); } catch (e) { return Promise.resolve(0); } } if (n === 'w') return X('GET', '/__dl/size').then(function (r) { return (r && r.audio) || 0; }); return Promise.resolve(0); };
+    var clearAudio = function (list) { var n = NAT(); if (n === 'a') { try { AndroidApp.dlClear(JSON.stringify(list || [])); } catch (e) {} return Promise.resolve(); } if (n === 'w') return X('POST', '/__dl/clear', list || []); return Promise.resolve(); };
+    var AM = function () { return (typeof AUDM !== 'undefined' && AUDM) || (window.__audio && window.__audio.AUDM) || {}; };
+    var est = function (c) { var m = /\/(\d+)-(\d+)\.mp3$/.exec(c.f); return m ? (+m[2] - +m[1] + 1) : Math.round((c.d || 0) * 6000); };
+    var mb = function (b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e7 ? Math.round(b / 1e6) + ' MB' : (b / 1e6).toFixed(1) + ' MB'; };
+    var SHARDS = 'a_ aa ab ac ad ae af ag ah ai aj ak al am an ao ap aq ar as at au av aw ax ay az b_ ba bb bc bd be bf bg bh bi bj bk bl bm bn bo bp br bs bt bu bv bw by c_ ca cb cc cd ce cf cg ch ci cj cl cm cn co cp cr cs ct cu cv cw cx cy cz d_ da db dc dd de df dg dh di dj dk dl dm dn do dp dr ds dt du dv dw dy dz e_ ea eb ec ed ee ef eg eh ei ej ek el em en eo ep eq er es et eu ev ew ex ey ez f_ fa fb fc fd fe fh fi fj fl fm fn fo fp fr fs ft fu fw fy g_ ga gb gc gd ge gf gh gi gj gl gm gn go gp gr gs gu gw gy h_ ha hb hc hd he hf hg hh hi hl hm hn ho hp hq hr hs ht hu hw hy hz i_ ia ib ic id ie if ig ih ii ij ik il im in io ip iq ir is it iu iv iw ix iy iz j_ ja jd je jf jh ji jn jo jp jr ju jv jy k_ ka kb kc ke kg kh ki kj kk kl km kn ko kp kr ks kt ku kv kw ky l_ la lb lc ld le lf lg lh li lj ll lm lo lp lr ls lt lu lv lw lx ly m_ ma mb mc md me mf mg mh mi mk ml mm mn mo mp mr ms mt mu mv mw mx my n_ na nb nc nd ne ng nh ni nj nl nm nn no np nr ns nt nu nv nw ny o_ oa ob oc od oe of og oh oi oj ok ol om on oo op oq or os ot ou ov ow ox oy oz p_ pa pb pc pd pe pf ph pi pj pk pl pm pn po pp pr ps pt pu pv pw px py q_ qa qc qe qf qi qo qu qw r_ ra rb rc re rf rg rh ri rn ro rp rt ru rv rw ry s_ sa sb sc sd se sf sg sh si sj sk sl sm sn so sp sq sr ss st su sv sw sy sz t_ ta tb tc td te th ti tj tk tl tm tn to tp tr ts tt tu tv tw tx ty tz u_ ua ub uc ud ue uf ug uh ui uk ul um un up ur us ut uu uv uw ux uy uz v_ va vc vd ve vf vh vi vj vl vm vn vo vr vs vt vu vx vy w_ wa wb we wh wi wl wm wn wo wp wr ws wt wu wv ww wy x_ xa xc xe xh xi xl xm xo xp xr xs xt xv xx xy y_ ya yb yc yd ye yf yg yh yi yl ym yn yo yp yq yr ys yt yu yv yw z_ za zb zd ze zh zi zl zn zo zr zs zu zw zy'.split(' '), DICT_BYTES = 45544056;
+    var S = { k: {}, used: 0, dict: null, job: null, msg: '', busy: false };
+    var books = function () { var A = AM(); return BOOKS.filter(function (b) { return A[b] && A[b].ch && A[b].ch.length; }); };
+    var refresh = function () {
+      var A = AM(), all = [], idx = [];
+      books().forEach(function (b) { A[b].ch.forEach(function (c) { all.push(c.f); idx.push(b); }); });
+      return Promise.all([kept(all), audioUsed(), dictCount()]).then(function (r) {
+        S.k = {}; r[0].forEach(function (v, i) { if (v) S.k[all[i]] = 1; }); S.used = r[1]; S.dict = r[2]; draw();
+      });
+    };
+    var dictCount = function () {
+      if (!window.caches || !window.__dictDL) return Promise.resolve(null);
+      var nm = window.__dictDL.cache; // check first: opening it would make an empty one
+      return caches.has(nm).then(function (h) { return h ? caches.open(nm).then(function (c) { return c.keys(); }).then(function (ks) { return ks.length; }) : 0; }).catch(function () { return null; });
+    };
+    var bookInfo = function (b) { var ch = AM()[b].ch, n = 0, size = 0, left = 0; ch.forEach(function (c) { var s = est(c); size += s; if (S.k[c.f]) n++; else left += s; }); return { n: n, t: ch.length, size: size, left: left }; };
+    // one job at a time: a list of steps (each a promise), a few running at once; it can be stopped
+    var run = function (label, steps, done, lanes) {
+      if (S.job) return; var J = S.job = { label: label, i: 0, n: steps.length, stop: false }; draw();
+      var at = 0, live = 0, failed = false, finished = false;
+      var show = function () { var p = document.querySelector('.dlprog'); if (p) { p.querySelector('s').style.width = Math.round(J.i / J.n * 100) + '%'; p.querySelector('span').textContent = label + ' · ' + J.i + ' of ' + J.n; } };
+      var end = function () { if (finished) return; finished = true; S.job = null; if (failed) S.msg = 'The download stopped: no connection. What finished is kept; tap Download again to carry on.'; else if (!J.stop && done) done(); refresh(); };
+      var lane = function () {
+        if (J.stop || failed || at >= J.n) { if (!live) end(); return; }
+        var k = at++, tries = 0; live++;
+        var step = function () { return steps[k]().catch(function (e) { if (++tries < 3) return new Promise(function (ok) { setTimeout(ok, 800 * tries); }).then(step); throw e; }); };
+        step().then(function () { live--; J.i++; show(); lane(); }, function () { live--; failed = true; lane(); });
+      };
+      for (var l = 0; l < (lanes || 1); l++) lane();
+    };
+    var fetchKeep = function (rel) { return function () { return fetch(rel, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!b.byteLength) throw 0; S.k[rel] = 1; }); }; };
+    var dlBooks = function (list, label) {
+      var A = AM(), steps = []; list.forEach(function (b) { A[b].ch.forEach(function (c) { if (!S.k[c.f]) steps.push(fetchKeep(c.f)); }); });
+      if (!steps.length) { toast('Already on this device'); return; }
+      run(label, steps, function () { toast(label + ' is ready to play without internet'); }, 2);
+    };
+    var dlDict = function () {
+      var dd = window.__dictDL; if (!dd || !window.caches) return;
+      caches.open(dd.cache).then(function (cc) {
+        return cc.keys().then(function (ks) {
+          var have = {}; ks.forEach(function (r) { have[r.url] = 1; });
+          var steps = SHARDS.filter(function (k) { return !have[dd.site + k + '.json']; }).map(function (k) { return function () { var u = dd.site + k + '.json'; return fetch(u).then(function (r) { if (!r.ok) throw 0; return cc.put(u, r); }); }; });
+          if (!steps.length) { toast('The dictionary is already on this device'); return; }
+          run('Dictionary', steps, function () { toast('The full dictionary now works without internet'); }, 4);
+        });
+      });
+    };
+    var draw = function () {
+      if (view !== 'downloads') return; var m = document.getElementById('main'); if (!m) return;
+      var n = NAT(), bl = books(), tot = 0, have = 0, left = 0;
+      bl.forEach(function (b) { var i = bookInfo(b); tot += i.size; left += i.left; if (i.n === i.t) have++; });
+      var J = S.job, busy = !!J;
+      var h = '<div class="dlpage"><header class="dxtop"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>UPSHIFTS</small><h1>Downloads</h1></div></header>' +
+        '<p class="dim dllead">Get things ready to use without internet, before a trip or a place with no signal. The King James Bible and the app itself always work offline.</p>' +
+        (J ? '<div class="dlprog" role="status"><div><span>' + es(J.label) + ' · ' + J.i + ' of ' + J.n + '</span><button class="dlx" data-dl="stop">Stop</button></div><i><s style="width:' + Math.round(J.i / J.n * 100) + '%"></s></i></div>' : '') +
+        (S.msg ? '<p class="dlmsg" role="alert">' + es(S.msg) + '</p>' : '');
+      // audio
+      h += '<section class="dlsec"><h2>Audio Bible</h2>';
+      if (!n) h += '<p class="dim">Downloading audio needs the Android or Windows app. Here, chapters play over the internet.</p>';
+      else {
+        h += '<div class="dlrow dlall"><div><b>The whole Bible</b><small>' + have + ' of ' + bl.length + ' books on this device' + (left ? ' · about ' + mb(left) + ' still to download' : '') + '</small></div>' +
+          (left ? '<button class="pri" data-dl="all"' + (busy ? ' disabled' : '') + '>Download all</button>' : '<span class="dlok">' + ic('check', 15) + ' Ready</span>') + '</div>' +
+          '<details class="dlbooks"' + (S.open ? ' open' : '') + '><summary>Choose books</summary>' + bl.map(function (b) {
+            var i = bookInfo(b), full = i.n === i.t;
+            return '<div class="dlrow"><div><b>' + es(b) + '</b><small>' + (full ? 'On this device · ' + mb(i.size) : i.n ? i.n + ' of ' + i.t + ' chapters · ' + mb(i.left) + ' to go' : i.t + ' chapters · ' + mb(i.size)) + '</small></div>' +
+              (full ? '<button data-dl="rmbook" data-b="' + es(b) + '"' + (busy ? ' disabled' : '') + '>Remove</button>' : '<button data-dl="book" data-b="' + es(b) + '"' + (busy ? ' disabled' : '') + '>Download</button>') + '</div>';
+          }).join('') + '</details>';
+      }
+      h += '</section>';
+      // dictionary
+      h += '<section class="dlsec"><h2>English dictionary</h2>';
+      if (!window.caches || S.dict === null) h += '<p class="dim">Words from the King James Bible work offline. The full dictionary needs the internet on this device.</p>';
+      else { var dn = Math.min(S.dict, SHARDS.length), full2 = dn >= SHARDS.length;
+        h += '<div class="dlrow"><div><b>Full dictionary</b><small>' + (full2 ? 'On this device · ' + mb(DICT_BYTES) : dn ? Math.round(dn / SHARDS.length * 100) + '% on this device · about ' + mb(DICT_BYTES * (1 - dn / SHARDS.length)) + ' to go' : '209,000 words with meanings, examples and Bible references · ' + mb(DICT_BYTES)) + '</small></div>' +
+          (full2 ? '<button data-dl="rmdict"' + (busy ? ' disabled' : '') + '>Remove</button>' : '<button class="pri" data-dl="dict"' + (busy ? ' disabled' : '') + '>Download</button>') + '</div>'; }
+      h += '</section>';
+      // Bibles
+      var OB = window.__ob ? window.__ob.all() : {}, ids = Object.keys(OB);
+      h += '<section class="dlsec"><h2>Other Bibles</h2>' + (ids.length ? ids.map(function (id) { var o = OB[id];
+          return '<div class="dlrow"><div><b>' + es(o.name) + '</b><small>' + es(o.lang || '') + (o.src === 'apib' ? ' · online only (its licence does not allow keeping a copy)' : o.offline ? ' · on this device' : ' · online') + '</small></div>' +
+            (o.src === 'hao' && !o.offline ? '<button data-dl="bible" data-id="' + es(id) + '"' + (busy ? ' disabled' : '') + '>Save for offline</button>' : o.offline ? '<span class="dlok">' + ic('check', 15) + ' Ready</span>' : '') + '</div>'; }).join('') :
+          '<p class="dim">Add Bibles from Bibles, Find more Bibles online. The free ones can be saved here for offline reading.</p>') + '</section>';
+      // room used
+      h += '<section class="dlsec"><h2>Space used</h2><div class="dlrow"><div><b>' + mb(S.used + (S.dict ? DICT_BYTES * Math.min(1, S.dict / SHARDS.length) : 0)) + '</b><small>Audio ' + mb(S.used) + (S.dict ? ' · dictionary ' + mb(DICT_BYTES * Math.min(1, S.dict / SHARDS.length)) : '') + '</small></div>' +
+        ((S.used || S.dict) ? '<button class="danger" data-dl="rmall"' + (busy ? ' disabled' : '') + '>' + (S.busy === 'rmall' ? 'Tap again to remove' : 'Remove downloads') + '</button>' : '') + '</div>' +
+        '<p class="dim small">Removing downloads frees the room; nothing you wrote is touched. Anything removed downloads again when you use it online.</p></section></div>';
+      m.innerHTML = h; var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none';
+    };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.dlpage [data-dl]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+      var k = b.dataset.dl, A = AM(); S.msg = ''; if (k !== 'rmall') S.busy = false;
+      if (k === 'stop') { if (S.job) S.job.stop = true; return; }
+      if (k === 'all') return dlBooks(books(), 'The whole Bible');
+      if (k === 'book') return dlBooks([b.dataset.b], b.dataset.b);
+      if (k === 'rmbook') { var bk = b.dataset.b; clearAudio(A[bk].ch.map(function (c) { return c.f; })).then(function () { toast(bk + ' removed from this device'); refresh(); }); return; }
+      if (k === 'dict') return dlDict();
+      if (k === 'rmdict') { caches.delete(window.__dictDL.cache).then(function () { toast('Dictionary removed from this device'); refresh(); }); return; }
+      if (k === 'bible') { b.disabled = true; b.textContent = 'Saving…'; window.__ob.save(b.dataset.id).then(draw, draw); return; }
+      if (k === 'rmall') { if (S.busy !== 'rmall') { S.busy = 'rmall'; draw(); return; } S.busy = false; Promise.all([clearAudio([]), window.caches && window.__dictDL ? caches.delete(window.__dictDL.cache) : 0]).then(function () { toast('Downloads removed'); refresh(); }); return; }
+    }, true);
+    var aD = act; act = function (a, d) { if (a === 'downloads') { view = 'downloads'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); refresh(); try { document.getElementById('main').scrollTop = 0; } catch (e) {} return; } return aD.apply(this, arguments); };
+    document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('dlbooks')) S.open = e.target.open; }, true);
+    var DLI = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>';
+    var rD = render; render = function () {
+      var r = rD.apply(this, arguments);
+      if (view === 'downloads') draw();
+      try { // in the menu: the computer's Reference list, the phone's Library group
+        if (!document.querySelector('#side [data-act="downloads"]')) {
+          var nv = document.querySelector('#side .sgrp[data-g="library"] .sgb') || document.querySelector('#side .obnavs');
+          if (nv) { var bt = document.createElement('button'); bt.dataset.act = 'downloads'; bt.title = 'Downloads'; if (nv.classList.contains('sgb')) bt.dataset.pm = '1'; bt.innerHTML = DLI + (nv.classList.contains('sgb') ? '<span>Downloads</span>' : '<span class="lb">Downloads</span>'); nv.appendChild(bt); }
+        }
+        var db = document.querySelector('#side [data-act="downloads"]'); if (db) db.classList.toggle('on', view === 'downloads');
+      } catch (e) {}
+      return r;
+    };
+    window.__downloads = { state: function () { return S; }, refresh: refresh };
+  })();
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();

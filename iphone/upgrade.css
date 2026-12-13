@@ -1991,3 +1991,20 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .prform select{border:1px solid color-mix(in srgb,var(--pt) 22%,transparent);border-radius:14px;background:transparent;color:var(--pt);font:inherit;font-size:16px;font-weight:400;padding:13px 12px}
 .prjoin{margin-top:14px}
 .prtabs{scroll-snap-type:x proximity}.prtabs button{scroll-snap-align:start}
+/* Downloads page */
+.dlpage{max-width:760px;margin:0 auto;padding:10px 16px 140px}
+.dllead{margin:2px 0 18px;line-height:1.55}
+.dlsec{background:var(--pane,#fff);border:1px solid var(--line,#e6e1d8);border-radius:18px;padding:6px 16px 10px;margin:0 0 14px}
+.dlsec h2{font-size:16px;font-weight:650;margin:12px 0 4px}
+.dlrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line,#eee)}.dlsec h2+.dlrow,.dlsec h2+p+.dlrow{border-top:0}
+.dlrow>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dlrow small{color:var(--mute,#777);font-size:13px;line-height:1.4}
+.dlrow button{flex:none;border:1px solid var(--line,#ddd);background:none;color:var(--ink,#222);font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;cursor:pointer}
+.dlrow button.pri{background:var(--acc,#3b1a7a);border-color:var(--acc,#3b1a7a);color:#fff}.dlrow button.danger{color:#B42318;border-color:#f1c4c0}
+.dlrow button:disabled{opacity:.45;cursor:default}
+.dlok{display:inline-flex;align-items:center;gap:5px;color:#2F6B2A;font-weight:600;font-size:14px;flex:none}
+.dlbooks summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--acc,#3b1a7a)}
+.dlprog{background:var(--pane,#fff);border:1px solid var(--line,#e6e1d8);border-radius:16px;padding:12px 16px;margin:0 0 14px;position:sticky;top:8px;z-index:3}
+.dlprog>div{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-size:14px;font-weight:600}
+.dlprog i{display:block;height:8px;border-radius:999px;background:var(--line,#eee);overflow:hidden}.dlprog s{display:block;height:100%;background:var(--acc,#3b1a7a);text-decoration:none;transition:width .3s}
+.dlx{border:0;background:none;color:#B42318;font:inherit;font-weight:600;cursor:pointer}
+.dlmsg{background:#FFF4E5;color:#6B4A12;border-radius:12px;padding:10px 14px;margin:0 0 14px}
