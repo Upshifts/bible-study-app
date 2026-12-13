@@ -55,9 +55,16 @@
         var it = 'intent://auth?at=' + encodeURIComponent(at) + '&rt=' + encodeURIComponent(rt) + '&ei=' + encodeURIComponent(ei) + '#Intent;scheme=upshifts;package=app.bible.study;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
         show('Signed in with Google', 'Opening Upshifts Bible…', '<a class="b" href="' + it + '">Open Upshifts Bible</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser instead</a></p>');
         location.href = it;
-      } else if (/Windows/i.test(navigator.userAgent)) {
+      } else if (/Windows|Macintosh|Linux/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent)) {
         var app = 'upshifts://auth?at=' + encodeURIComponent(at) + '&rt=' + encodeURIComponent(rt) + '&ei=' + encodeURIComponent(ei);
-        show('Signed in with Google', 'If you started in the Upshifts Bible Windows app, tap Open the app. Otherwise continue here.', '<a class="b" href="' + app + '">Open the Upshifts Bible app</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser</a></p>');
+        show('Signing you in…', 'One moment.', '');
+        // the Windows app listens on this computer: hand it the sign-in directly
+        var done = false, fallback = function () { if (done) return; done = true;
+          show('Signed in with Google', 'If you started in the Upshifts Bible Windows app, click Open the app. Otherwise continue here.', '<a class="b" href="' + app + '">Open the Upshifts Bible app</a><p style="margin-top:14px"><a href="' + web + '" style="color:#8B6FE8">Continue in this browser</a></p>'); };
+        var t = setTimeout(fallback, 4000);
+        fetch('http://127.0.0.1:47130/__oauth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ access_token: at, refresh_token: rt, expires_in: +ei }), targetAddressSpace: 'local' })
+          .then(function (r) { if (!r.ok) throw 0; if (done) return; done = true; clearTimeout(t); show('You are signed in', 'Go back to Upshifts Bible: it has opened your account. You can close this tab.', ''); })
+          .catch(function () { clearTimeout(t); fallback(); });
       } else { show('Signed in with Google', 'Opening Upshifts Bible…', ''); location.replace(web); }
       return;
     }

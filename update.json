@@ -1,12 +1,12 @@
 {
- "web": 70,
- "bundle": "web-70.zip",
+ "web": 71,
+ "bundle": "web-71.zip",
  "bundleMB": 27,
- "apk": 70,
+ "apk": 71,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.2",
+ "apkName": "5.9.3",
  "apkMB": 28,
- "notes": "• Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline\n• A much smaller download: Genesis recordings now download when you first play them, like every other book",
+ "notes": "• Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more\n• Google sign-in on Windows comes straight back to the app",
  "win": "5.9.2",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
