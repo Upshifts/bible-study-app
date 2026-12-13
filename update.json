@@ -6,5 +6,7 @@
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
  "apkName": "5.9",
  "apkMB": 105,
- "notes": "• The Dictionary answers at once for every word in the King James Bible, even on a weak connection"
+ "notes": "• The Dictionary answers at once for every word in the King James Bible, even on a weak connection",
+ "win": "5.9.1",
+ "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
