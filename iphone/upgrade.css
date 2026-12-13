@@ -1840,3 +1840,9 @@ body.side-light #side input{background:var(--bg);color:var(--ink);border-color:v
 .upds{width:40px;height:40px;margin:8px auto 6px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc,#8B6FE8);animation:updspin 0.9s linear infinite}
 @keyframes updspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.upds{animation-duration:3s}}
+
+/* reading width: summaries widen with the text; Full uses the whole window */
+#rd .sumbox{max-width:var(--mwb,600px)}
+html.mwfull #rd .panes.solo{max-width:none}
+html.mwfull #rd .txt{margin-left:0;margin-right:0}
+html.mwfull #rd .sumbox{margin-left:0;margin-right:0}

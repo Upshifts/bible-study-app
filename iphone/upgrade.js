@@ -97,13 +97,15 @@
     if (!U.tools) full = full.replace(/<div class="rmenu">[\s\S]*$/, '</div>');
     return bar + full;
   };
+  // reading width: Narrow, Medium (default), Wide, or Full (the whole window); the old Wide (48) reads as Wide
+  function mwOf() { var m = U.mw; if (m === 0) return 0; if (m === 48) return 56; return m === 34 || m === 56 ? m : 40; }
   function aaHtml() {
-    var mw = [[34, 'Narrow'], [40, 'Medium'], [48, 'Wide']], ths = ['paper', 'snow', 'sepia', 'blue', 'forest', 'black'];
+    var mw = [[34, 'Narrow'], [40, 'Medium'], [56, 'Wide'], [0, 'Full']], ths = ['paper', 'snow', 'sepia', 'blue', 'forest', 'black'];
     var tc = { paper: '#FFFDF8', snow: '#fff', sepia: '#ece0c8', blue: '#10203a', forest: '#12251c', black: '#000' };
     return '<div id="aa" role="dialog" aria-label="Text settings">' +
       '<div class="aar"><h6 style="flex:1">Text size</h6><button data-act="sz" data-d="-1" aria-label="Smaller">A−</button><span class="sz">' + S.size + 'px</span><button data-act="sz" data-d="1" aria-label="Bigger">A+</button></div>' +
       '<label>Line spacing <input type="range" min="1.3" max="2.3" step=".05" value="' + S.lh + '" data-set="lh"></label>' +
-      '<div><h6>Text width</h6><div class="aar" style="margin-top:6px">' + mw.map(function (x) { return '<button data-act="mw" data-w="' + x[0] + '" class="' + (U.mw === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div><h6>Text width</h6><div class="aar" style="margin-top:6px">' + mw.map(function (x) { return '<button data-act="mw" data-w="' + x[0] + '" class="' + (mwOf() === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
       '<div><h6>Theme</h6><div class="ths" style="margin-top:6px">' + ths.map(function (t) { return '<button data-act="theme" data-v="' + t + '" class="' + (S.theme === t ? 'on' : '') + '"><i style="background:' + tc[t] + '"></i>' + THEMES[t] + '</button>'; }).join('') + '</div></div>' +
       '<div><h6>Typeface</h6><select data-set="font" style="margin-top:6px">' + FONTS.map(function (f) { return '<option ' + (f === S.font ? 'selected' : '') + '>' + f + '</option>'; }).join('') + '</select></div>' +
       '<div><h6>Strong\'s numbers under words</h6><div class="aar" style="margin-top:6px">' + [[0, 'Off'], [1, 'Numbers'], [2, '+ Meanings']].map(function (x) { return '<button data-act="sn" data-m="' + x[0] + '" class="' + ((+S.il || 0) === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
@@ -403,7 +405,10 @@
   };
   var renderU = render;
   render = function () {
-    document.documentElement.style.setProperty('--mw', (U.mw || 40) + 'em');
+    var m = mwOf(), de = document.documentElement;
+    de.style.setProperty('--mw', m ? m + 'em' : 'none');
+    de.style.setProperty('--mwb', m === 0 ? 'none' : m > 40 ? 'calc(var(--fs,19px) * ' + m + ')' : '600px');
+    de.classList.toggle('mwfull', m === 0);
     document.body.classList.toggle('tools-on', !!U.tools);
     if (view === 'games' || view === 'rebus') { KGHASH = view === 'rebus' ? 'rebus' : 'games'; view = 'kingdom'; KGOK = false; }
     // Keep Kingdom Games alive through background redraws (a Bible finishing loading, the KJV repair, etc.).
@@ -4337,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 73, n: '5.9.5', items: [['Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window', 'aa'], ['Full meaning in the word sheet now opens the word\'s full dictionary entry', 'dict'], ['Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it', 'google']] },
       { v: 72, n: '5.9.4', items: [['Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it', 'chkupd']] },
       { v: 71, n: '5.9.3', items: [['Reading is undisturbed: a tap on a word does nothing. Press and hold a word to see its meaning, the Hebrew or Greek, and more', 'read'], ['Google sign-in on Windows comes straight back to the app', 'upacct']] },
       { v: 70, n: '5.9.2', items: [['Dictionary: type one letter and every word starting with it appears at once, in alphabetical order with a short meaning; each letter you add narrows the list instantly, even offline', 'dict'], ['A much smaller download: Genesis recordings now download when you first play them, like every other book', 'read']] },
@@ -7011,7 +7017,7 @@
         .then(function (r) { if (!r.ok) throw 'net'; return r.json(); }).then(function (u) { j.user = u; keep(j); return j; });
     };
     var providers = function () { return fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } }).then(function (r) { return r.json(); }).then(function (s) { return (s && s.external) || {}; }); };
-    var oauthUrl = function (p) { return CFG.url + '/auth/v1/authorize?provider=' + encodeURIComponent(p) + '&redirect_to=' + encodeURIComponent(AUTHPAGE); };
+    var oauthUrl = function (p) { var back = (window.DesktopApp && DesktopApp.signInPage) || AUTHPAGE; return CFG.url + '/auth/v1/authorize?provider=' + encodeURIComponent(p) + '&redirect_to=' + encodeURIComponent(back); };
     var signOut = function () { var s = SES; signOutLocal(); if (s) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + s.access_token } }).catch(function () {}); };
     window.__manna = { state: function () { return ST; }, session: function () { return SES; }, on: ON, beat: beat, hello: hello, rpc: rpc, cfg: CFG, fresh: fresh, anon: anon, sendCode: sendCode, verify: verify, signOut: signOut, signUp: signUp, signInPw: signInPw, adopt: adopt, providers: providers, oauthUrl: oauthUrl, resend: resend, recover: recover, verifyType: verifyType, setState: setState,
       signInHtml: function () { var s = SES; SES = null; var h = journeyHtml(); SES = s; var m = /<section class="mncard mnwel">[\s\S]*?<\/section>/.exec(h); return m ? m[0] : ''; } };
@@ -7927,6 +7933,15 @@
         var acts = t.querySelector('.msacts'); if (acts && !t.querySelector('.dxsheet')) acts.insertAdjacentHTML('beforebegin', sheetHtml());
       } catch (e) {}
     };
+    // the app's own click handler skips the word sheet (#tb), so the sheet's "Full meaning" button is wired here
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#tb .dxsheet[data-act="dxopen"]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var w = b.dataset.w;
+      try { sel = []; selUpdate(); } catch (x) {}
+      try { if (typeof tbDraw === 'function') tbDraw(); } catch (x) {}
+      show(w);
+    }, true);
     setTimeout(loadKjv, 4000);
   })();
   /* 74. Reading stays undisturbed: a single tap on a word does nothing (or closes an open word sheet). Press and hold a
