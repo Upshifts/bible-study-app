@@ -1,12 +1,12 @@
 {
- "web": 78,
- "bundle": "web-78.zip",
+ "web": 79,
+ "bundle": "web-79.zip",
  "bundleMB": 27,
- "apk": 78,
+ "apk": 79,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.0",
+ "apkName": "6.1",
  "apkMB": 28,
- "notes": "• Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu",
+ "notes": "• Downloads: one page to get ready for no internet. Download the audio Bible by book or all of it, the full English dictionary, and your free Bibles, see the space used, and remove downloads. In the side menu",
  "win": "6.0",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
