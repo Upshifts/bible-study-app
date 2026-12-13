@@ -1972,3 +1972,254 @@ begin
     create policy "anyone sees avatars" on storage.objects for select using (bucket_id = 'avatars');
   end if;
 end $$;
+-- ============================================================================
+-- PRAY TOGETHER: prayer circles for the Prayer Room (Supabase / Postgres). Builds on UPSHIFTS TOGETHER.
+-- A circle is a Together group of kind 'prayer', so it shares the same members, invitation codes and join link.
+-- Members share prayer requests, say "I prayed" (once a day each), mark them answered, and plan group fasts that each
+-- member joins, starts and completes. All writes go through the functions below; members can only read their circles.
+-- Additive only: nothing existing is dropped.
+-- ============================================================================
+
+alter table public.together_groups add column if not exists kind text not null default 'reading';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'together_groups_kind_check') then
+    alter table public.together_groups add constraint together_groups_kind_check check (kind in ('reading', 'prayer'));
+  end if;
+end $$;
+
+create table if not exists public.prayer_items (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  author uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(btrim(title)) between 1 and 140),
+  body text not null default '' check (char_length(body) <= 2000),
+  status text not null default 'open' check (status in ('open', 'answered')),
+  answer text not null default '' check (char_length(answer) <= 2000),
+  answered_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists prayer_items_group on public.prayer_items (group_id, created_at desc);
+
+create table if not exists public.prayer_amens (
+  item_id uuid not null references public.prayer_items (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  at timestamptz not null default now(),
+  primary key (item_id, user_id, day)
+);
+
+create table if not exists public.group_fasts (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  created_by uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(btrim(title)) between 1 and 80),
+  fast_type text not null default 'water' check (fast_type ~ '^[a-z]{2,12}$'),
+  starts_at timestamptz not null,
+  hours int not null check (hours between 1 and 1000),
+  focus text not null default '' check (char_length(focus) <= 400),
+  created_at timestamptz not null default now()
+);
+create index if not exists group_fasts_group on public.group_fasts (group_id, starts_at desc);
+
+create table if not exists public.fast_joins (
+  fast_id uuid not null references public.group_fasts (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'joined' check (status in ('joined', 'fasting', 'done')),
+  started_at timestamptz,
+  ended_at timestamptz,
+  primary key (fast_id, user_id)
+);
+
+alter table public.prayer_items enable row level security;
+alter table public.prayer_amens enable row level security;
+alter table public.group_fasts enable row level security;
+alter table public.fast_joins enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'prayer_items' and policyname = 'members read prayers') then
+    create policy "members read prayers" on public.prayer_items for select to authenticated using (public._together_is_member(group_id)); end if;
+  if not exists (select 1 from pg_policies where tablename = 'group_fasts' and policyname = 'members read fasts') then
+    create policy "members read fasts" on public.group_fasts for select to authenticated using (public._together_is_member(group_id)); end if;
+end $$;
+grant select on public.prayer_items, public.group_fasts to authenticated;
+revoke insert, update, delete, truncate on public.prayer_items, public.prayer_amens, public.group_fasts, public.fast_joins from anon, authenticated;
+revoke select on public.prayer_amens, public.fast_joins from anon, authenticated;
+
+-- the group a prayer or fast belongs to, for the membership checks
+create or replace function public._prayer_group(p_item uuid) returns uuid language sql stable security definer set search_path = public as $$ select group_id from public.prayer_items where id = p_item $$;
+create or replace function public._fast_group(p_fast uuid) returns uuid language sql stable security definer set search_path = public as $$ select group_id from public.group_fasts where id = p_fast $$;
+
+-- ---------- circles ----------
+create or replace function public.prayer_circle_create(p_name text, p_description text, p_display text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid; c text; n int := 0;
+begin
+  if char_length(btrim(coalesce(p_name, ''))) not between 1 and 60 then raise exception 'Give the circle a name (up to 60 letters).'; end if;
+  if (select count(*) from public.together_members where user_id = uid) >= 50 then raise exception 'You are already in 50 groups.'; end if;
+  insert into public.together_groups (name, description, plan_id, plan_days, start_date, owner, kind)
+    values (btrim(p_name), left(btrim(coalesce(p_description, '')), 400), 'prayer', 1, public._together_today(uid), uid, 'prayer') returning id into g;
+  insert into public.together_members (group_id, user_id, role, display_name) values (g, uid, 'admin', public._together_name(p_display));
+  loop
+    c := public._together_code(); n := n + 1;
+    begin insert into public.together_invites (code, group_id, created_by) values (c, g, uid); exit;
+    exception when unique_violation then if n > 5 then raise; end if; end;
+  end loop;
+  return jsonb_build_object('group_id', g, 'code', c);
+end $$;
+
+create or replace function public.prayer_circle(p_group uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); gr public.together_groups; t date := public._together_today(uid); admin boolean;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this circle.'; end if;
+  select * into gr from public.together_groups where id = p_group;
+  admin := public._together_is_member(p_group, true);
+  return jsonb_build_object(
+    'group', jsonb_build_object('id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'kind', gr.kind),
+    'me', uid, 'admin', admin, 'now', now(),
+    'members', coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(pr.display_name, m.display_name), 'username', pr.username,
+        'photo', pr.photo_url, 'role', m.role, 'joined_at', m.joined_at) order by m.role, m.joined_at)
+      from public.together_members m left join public.profiles pr on pr.user_id = m.user_id where m.group_id = gr.id), '[]'::jsonb),
+    'prayers', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'title', i.title, 'body', i.body, 'status', i.status, 'answer', i.answer,
+        'answered_at', i.answered_at, 'created_at', i.created_at, 'author', i.author,
+        'author_name', coalesce((select display_name from public.profiles where user_id = i.author), (select display_name from public.together_members where group_id = gr.id and user_id = i.author), 'A member'),
+        'mine', i.author = uid,
+        'amens', (select count(*) from public.prayer_amens a where a.item_id = i.id),
+        'today', (select count(*) from public.prayer_amens a where a.item_id = i.id and a.day = t),
+        'prayed_by', (select count(distinct a.user_id) from public.prayer_amens a where a.item_id = i.id),
+        'i_prayed_today', exists (select 1 from public.prayer_amens a where a.item_id = i.id and a.user_id = uid and a.day = t))
+      order by (i.status = 'answered'), coalesce(i.answered_at, i.created_at) desc) from public.prayer_items i where i.group_id = gr.id), '[]'::jsonb),
+    'fasts', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'title', f.title, 'type', f.fast_type, 'starts_at', f.starts_at, 'hours', f.hours,
+        'focus', f.focus, 'created_by', f.created_by, 'mine', f.created_by = uid,
+        'joined', (select count(*) from public.fast_joins j where j.fast_id = f.id),
+        'fasting', (select count(*) from public.fast_joins j where j.fast_id = f.id and j.status = 'fasting'),
+        'done', (select count(*) from public.fast_joins j where j.fast_id = f.id and j.status = 'done'),
+        'people', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(pr.display_name, m.display_name), 'status', j.status) order by j.status)
+            from public.fast_joins j join public.together_members m on m.group_id = gr.id and m.user_id = j.user_id left join public.profiles pr on pr.user_id = j.user_id where j.fast_id = f.id), '[]'::jsonb),
+        'my', (select jsonb_build_object('status', j.status, 'started_at', j.started_at, 'ended_at', j.ended_at) from public.fast_joins j where j.fast_id = f.id and j.user_id = uid))
+      order by f.starts_at desc) from public.group_fasts f where f.group_id = gr.id and f.starts_at + make_interval(hours => f.hours) > now() - interval '60 days'), '[]'::jsonb),
+    'invites', case when admin then coalesce((select jsonb_agg(jsonb_build_object('code', v.code, 'uses', v.uses) order by v.created_at desc)
+        from public.together_invites v where v.group_id = gr.id and v.revoked_at is null), '[]'::jsonb) else '[]'::jsonb end
+  );
+end $$;
+
+-- ---------- prayers ----------
+create or replace function public.prayer_add(p_group uuid, p_title text, p_body text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); id uuid;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this circle.'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 140 then raise exception 'Give the prayer a title (up to 140 letters).'; end if;
+  if (select count(*) from public.prayer_items where group_id = p_group and author = uid and created_at > now() - interval '1 day') >= 30 then raise exception 'That is a lot of prayers for one day. Try again tomorrow.'; end if;
+  insert into public.prayer_items (group_id, author, title, body) values (p_group, uid, btrim(p_title), left(btrim(coalesce(p_body, '')), 2000)) returning prayer_items.id into id;
+  return jsonb_build_object('ok', true, 'id', id);
+end $$;
+
+create or replace function public.prayer_amen(p_item uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid := public._prayer_group(p_item); t date := public._together_today(uid); n int;
+begin
+  if g is null or not public._together_is_member(g) then raise exception 'You are not in this circle.'; end if;
+  delete from public.prayer_amens where item_id = p_item and user_id = uid and day = t; get diagnostics n = row_count;
+  if n = 0 then insert into public.prayer_amens (item_id, user_id, day) values (p_item, uid, t); end if;
+  return jsonb_build_object('ok', true, 'prayed', n = 0);
+end $$;
+
+create or replace function public.prayer_answer(p_item uuid, p_answer text, p_reopen boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); i public.prayer_items;
+begin
+  select * into i from public.prayer_items where id = p_item;
+  if not found or not public._together_is_member(i.group_id) then raise exception 'You are not in this circle.'; end if;
+  if i.author <> uid and not public._together_is_member(i.group_id, true) then raise exception 'Only the person who shared it, or a circle admin, can do that.'; end if;
+  if p_reopen then update public.prayer_items set status = 'open', answer = '', answered_at = null where id = p_item;
+  else update public.prayer_items set status = 'answered', answer = left(btrim(coalesce(p_answer, '')), 2000), answered_at = now() where id = p_item; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.prayer_remove(p_item uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); i public.prayer_items;
+begin
+  select * into i from public.prayer_items where id = p_item;
+  if not found then return jsonb_build_object('ok', true); end if;
+  if not public._together_is_member(i.group_id) or (i.author <> uid and not public._together_is_member(i.group_id, true)) then raise exception 'Only the person who shared it, or a circle admin, can remove it.'; end if;
+  delete from public.prayer_items where id = p_item;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------- group fasts ----------
+create or replace function public.fast_create(p_group uuid, p_title text, p_type text, p_starts timestamptz, p_hours int, p_focus text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); id uuid;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this circle.'; end if;
+  if char_length(btrim(coalesce(p_title, ''))) not between 1 and 80 then raise exception 'Give the fast a name (up to 80 letters).'; end if;
+  if p_hours is null or p_hours not between 1 and 1000 then raise exception 'Choose how many hours the fast lasts.'; end if;
+  if p_starts is null or p_starts < now() - interval '7 days' or p_starts > now() + interval '366 days' then raise exception 'Choose a start time within the next year.'; end if;
+  if coalesce(p_type, '') !~ '^[a-z]{2,12}$' then p_type := 'custom'; end if;
+  insert into public.group_fasts (group_id, created_by, title, fast_type, starts_at, hours, focus)
+    values (p_group, uid, btrim(p_title), p_type, p_starts, p_hours, left(btrim(coalesce(p_focus, '')), 400)) returning group_fasts.id into id;
+  insert into public.fast_joins (fast_id, user_id) values (id, uid);
+  return jsonb_build_object('ok', true, 'id', id);
+end $$;
+
+-- p_action: join, start, done, leave
+create or replace function public.fast_mark(p_fast uuid, p_action text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid := public._fast_group(p_fast);
+begin
+  if g is null or not public._together_is_member(g) then raise exception 'You are not in this circle.'; end if;
+  if p_action = 'leave' then delete from public.fast_joins where fast_id = p_fast and user_id = uid; return jsonb_build_object('ok', true); end if;
+  insert into public.fast_joins (fast_id, user_id) values (p_fast, uid) on conflict do nothing;
+  if p_action = 'start' then update public.fast_joins set status = 'fasting', started_at = now(), ended_at = null where fast_id = p_fast and user_id = uid;
+  elsif p_action = 'done' then update public.fast_joins set status = 'done', started_at = coalesce(started_at, now()), ended_at = now() where fast_id = p_fast and user_id = uid;
+  elsif p_action <> 'join' then raise exception 'Unknown action.'; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.fast_remove(p_fast uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); f public.group_fasts;
+begin
+  select * into f from public.group_fasts where id = p_fast;
+  if not found then return jsonb_build_object('ok', true); end if;
+  if not public._together_is_member(f.group_id) or (f.created_by <> uid and not public._together_is_member(f.group_id, true)) then raise exception 'Only the person who planned it, or a circle admin, can remove it.'; end if;
+  delete from public.group_fasts where id = p_fast;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------- Together reports the kind of each group, so reading groups and prayer circles each show in their own place ----------
+create or replace function public.together_peek(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare i public.together_invites; gr public.together_groups;
+begin
+  perform public._manna_uid();
+  select * into i from public.together_invites where code = upper(btrim(p_code));
+  if not found or i.revoked_at is not null then return jsonb_build_object('ok', false, 'error', 'This invitation is not valid any more. Ask the group admin for a new link.'); end if;
+  select * into gr from public.together_groups where id = i.group_id;
+  return jsonb_build_object('ok', true, 'group_id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'plan_id', gr.plan_id,
+    'start_date', gr.start_date, 'kind', gr.kind, 'members', (select count(*) from public.together_members where group_id = gr.id), 'member', public._together_is_member(gr.id));
+end $$;
+
+create or replace function public.together_my_groups() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); t date := public._together_today(uid);
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', g.id, 'name', g.name, 'cover_url', g.cover_url, 'plan_id', g.plan_id, 'plan_days', g.plan_days, 'start_date', g.start_date, 'kind', g.kind,
+      'today', (t - g.start_date), 'role', m.role,
+      'members', (select count(*) from public.together_members x where x.group_id = g.id),
+      'done_today', (select count(*) from public.together_progress p where p.group_id = g.id and p.day_index = t - g.start_date),
+      'my_done', (select count(*) from public.together_progress p where p.group_id = g.id and p.user_id = uid),
+      'open_prayers', (select count(*) from public.prayer_items i where i.group_id = g.id and i.status = 'open'),
+      'fasting_now', (select count(*) from public.fast_joins j join public.group_fasts f on f.id = j.fast_id where f.group_id = g.id and j.status = 'fasting')) order by g.created_at desc)
+    from public.together_members m join public.together_groups g on g.id = m.group_id where m.user_id = uid), '[]'::jsonb);
+end $$;
+
+revoke all on function public._prayer_group(uuid), public._fast_group(uuid) from public, anon, authenticated;
+revoke all on function public.prayer_circle_create(text, text, text), public.prayer_circle(uuid), public.prayer_add(uuid, text, text), public.prayer_amen(uuid),
+  public.prayer_answer(uuid, text, boolean), public.prayer_remove(uuid), public.fast_create(uuid, text, text, timestamptz, int, text), public.fast_mark(uuid, text),
+  public.fast_remove(uuid) from public, anon;
+grant execute on function public.prayer_circle_create(text, text, text), public.prayer_circle(uuid), public.prayer_add(uuid, text, text), public.prayer_amen(uuid),
+  public.prayer_answer(uuid, text, boolean), public.prayer_remove(uuid), public.fast_create(uuid, text, text, timestamptz, int, text), public.fast_mark(uuid, text),
+  public.fast_remove(uuid) to authenticated;

@@ -1,12 +1,12 @@
 {
- "web": 76,
- "bundle": "web-76.zip",
+ "web": 77,
+ "bundle": "web-77.zip",
  "bundleMB": 27,
- "apk": 76,
+ "apk": 77,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.8",
+ "apkName": "5.9.9",
  "apkMB": 28,
- "notes": "• More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed\n• The screen no longer zooms when you pinch or double-tap. Change the text size with Aa",
+ "notes": "• Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered\n• Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too",
  "win": "5.9.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
