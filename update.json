@@ -1,12 +1,12 @@
 {
- "web": 72,
- "bundle": "web-72.zip",
+ "web": 73,
+ "bundle": "web-73.zip",
  "bundleMB": 27,
- "apk": 72,
+ "apk": 73,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.4",
+ "apkName": "5.9.5",
  "apkMB": 28,
- "notes": "• Check for updates now always tells you what it found: that you have the latest version, or what is new with an Update now button that installs it",
+ "notes": "• Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window\n• Full meaning in the word sheet now opens the word's full dictionary entry\n• Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it",
  "win": "5.9.4",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
