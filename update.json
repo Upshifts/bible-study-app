@@ -1,12 +1,12 @@
 {
- "web": 75,
- "bundle": "web-75.zip",
+ "web": 76,
+ "bundle": "web-76.zip",
  "bundleMB": 27,
- "apk": 75,
+ "apk": 76,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.7",
+ "apkName": "5.9.8",
  "apkMB": 28,
- "notes": "• Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God's faithfulness\n• Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals\n• The side menu is grouped into My walk, Study and Together, and each group opens and closes",
+ "notes": "• More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed\n• The screen no longer zooms when you pinch or double-tap. Change the text size with Aa",
  "win": "5.9.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
