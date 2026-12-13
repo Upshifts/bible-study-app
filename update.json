@@ -1,12 +1,12 @@
 {
- "web": 73,
- "bundle": "web-73.zip",
+ "web": 74,
+ "bundle": "web-74.zip",
  "bundleMB": 27,
- "apk": 73,
+ "apk": 74,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "5.9.5",
+ "apkName": "5.9.6",
  "apkMB": 28,
- "notes": "• Wider reading on computers: Aa, then Text width now has Wide and Full, which uses the whole window\n• Full meaning in the word sheet now opens the word's full dictionary entry\n• Continue with Google on Windows now finishes on your own computer, so a slow connection to the website no longer stops it",
+ "notes": "• Search suggests as you type: books from the first letter, then chapters and verses (try john 3:16), and for words the best-known verses that contain them\n• Verse of the day now has its own page in the side menu instead of the home page and the daily pop-up\n• Check for updates also works when your network can't reach the Upshifts site: it tries two backup addresses",
  "win": "5.9.5",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
