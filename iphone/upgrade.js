@@ -4342,6 +4342,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 78, n: '6.0', items: [['Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu', 'wpset']] },
       { v: 77, n: '5.9.9', items: [['Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered', 'prayer'], ['Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too', 'prayer']] },
       { v: 76, n: '5.9.8', items: [['More Bibles: 231 translations from API.Bible, including the Amplified Bible, CSB, NASB 2020, the Berean Standard Bible and many languages. Bibles, Find more Bibles online, API.Bible, then Add to my Bibles. No key needed', 'read'], ['The screen no longer zooms when you pinch or double-tap. Change the text size with Aa', 'aa']] },
       { v: 75, n: '5.9.7', items: [['Prayer Room: a private, PIN-locked place for your prayers. Say Amen each time you pray, mark prayers answered and keep a record of God\'s faithfulness', 'prayer'], ['Prayer reminders on the days and times you choose, and fasting: start and track a fast, fasting reminders, and weekly and monthly goals', 'prayer'], ['The side menu is grouped into My walk, Study and Together, and each group opens and closes', 'home']] },
@@ -5651,6 +5652,7 @@
     var verses = function () { var L = window.__idlist; return L && L.length ? JSON.stringify(L) : ''; };
     var close = function () { var w = document.getElementById('wpsheet'); if (w) w.remove(); try { localStorage.removeItem('wpOpenAt'); } catch (e) {} };
     var draw = function () {
+      if (window.DesktopApp && DesktopApp.wallpaper && window.__wpOpen && window.__wpOpen !== draw) return window.__wpOpen(); // Windows has its own (78)
       var w = document.getElementById('wpsheet'); if (!w) { w = document.createElement('div'); w.id = 'wpsheet'; w.className = 'wpsheet'; document.body.appendChild(w); w.addEventListener('click', function (e) { if (e.target === w) close(); }); }
       if (!can()) { w.innerHTML = '<div class="wpc" role="dialog" aria-label="Wallpaper verses"><button class="ib wpx" data-wp="x" aria-label="Close">' + ic('x', 16) + '</button><img src="brand/dove-violet.png" alt="" class="wpdove"><h3>Wallpaper verses</h3><p>Your phone’s wallpaper can show a different “Who I am in Christ” verse, changing every few minutes, hours or each day.</p><p class="dim">This works in the Upshifts Bible app for Android. ' + (window.AndroidApp ? 'Install the latest app update (version 3.4 or later) to turn it on.' : 'Open the app on your phone to turn it on.') + '</p><button class="pri" data-wp="x">OK</button></div>'; bind(w); return; }
       var st = state(); S.on = st.on; S.minutes = st.minutes; S.target = st.target;
@@ -6233,7 +6235,7 @@
       sp.querySelector('#idv').textContent = '“' + x[2] + '”';
       sp.querySelector('#idr').textContent = x[3] || (x[0] + ' \u00b7 KJV');
       window.__idsplash = x;
-      var wp = sp.querySelector('#idwp'); try { if (wp) wp.hidden = !(window.AndroidApp && AndroidApp.setWallpaper); } catch (e) {}
+      var wp = sp.querySelector('#idwp'); try { if (wp) { var dsk = !!(window.DesktopApp && DesktopApp.wallpaper); wp.hidden = !(dsk || (window.AndroidApp && AndroidApp.setWallpaper)); if (dsk) wp.textContent = 'Use as my desktop wallpaper'; } } catch (e) {}
       document.body.insertBefore(sp, document.body.firstChild);
       bars(ip && ip.bg ? ip.bg : '#FFFDF8', !(ip && ip.dark));
       var gone = false, hide = function () { if (gone) return; gone = true; bars('#2A0866', false); sp.style.opacity = '0'; setTimeout(function () { if (sp.parentNode) sp.remove(); }, 480); };
@@ -8839,6 +8841,128 @@
     document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
     document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && /^(=|\+|-|_|0)$/.test(e.key)) e.preventDefault(); }, true);
     // double-tap zoom is turned off by touch-action in the styles, so quick double taps still work as taps
+  })();
+  /* 78. Wallpaper verses on Windows: the same "Who I am in Christ" card as the phone, drawn here at the screen's
+     own size and saved by the Windows app (wallpaper.go), which changes the desktop on a schedule, even while the app
+     is closed. Uses the phone's choice of backgrounds (wpbg) and the main Bible's wording (__idlist). */
+  (function () {
+    var D = window.DesktopApp; if (!D || !D.wallpaper) return;
+    var X = function (m, path, body) {
+      return new Promise(function (ok, no) { var x = new XMLHttpRequest(); x.open(m, path); x.onload = function () { try { ok(JSON.parse(x.responseText)); } catch (e) { ok({}); } }; x.onerror = function () { no(0); }; x.send(body || null); });
+    };
+    var EVERY = [[10, 'Every 10 minutes'], [30, 'Every 30 minutes'], [60, 'Every hour'], [180, 'Every 3 hours'], [720, 'Twice a day'], [1440, 'Every day']];
+    var BGS = [['theme', 'My app theme'], ['dawn', 'Dawn'], ['ivory', 'Ivory'], ['sky', 'Sky'], ['blush', 'Blush'], ['sage', 'Sage'], ['sand', 'Sand'], ['midnight', 'Midnight'], ['plum', 'Plum'], ['forest', 'Forest'], ['wine', 'Wine'], ['black', 'Black']];
+    var SW = { theme: 'linear-gradient(135deg,#fffdf8 50%,#7c3aed 50%)', dawn: '#FFFDF8', ivory: '#FBF7EF', sky: '#EAF3FB', blush: '#FBEDEE', sage: '#EEF3EA', sand: '#F3E7D3', midnight: '#0B1530', plum: '#22102E', forest: '#0E2018', wine: '#2A0E16', black: '#000' };
+    var ST = { on: false, minutes: 60, count: 0, status: '' }, busy = false, prog = '';
+    var fonts = null;
+    var loadFonts = function () {
+      if (fonts) return fonts;
+      var F = [['WpPlay', 'PlayfairDisplay-i600', { style: 'italic', weight: '600' }], ['WpLora', 'Lora-i400', { style: 'italic', weight: '400' }], ['WpCinzel', 'Cinzel-n600', { weight: '600' }], ['WpJos', 'JosefinSans-n600', { weight: '600' }]];
+      fonts = Promise.all(F.map(function (f) { try { var ff = new FontFace(f[0], 'url(fonts/' + f[1] + '.woff2)', f[2]); return ff.load().then(function (x) { document.fonts.add(x); }, function () {}); } catch (e) { return Promise.resolve(); } }));
+      return fonts;
+    };
+    var dove = null;
+    var loadDove = function () { if (dove) return dove; dove = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = 'brand/dove-violet.png'; }); return dove; };
+    var lines = function (x, text, w) {
+      var out = [], cur = ''; String(text).split(/\s+/).forEach(function (wd) { var t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width > w && cur) { out.push(cur); cur = wd; } else cur = t; }); if (cur) out.push(cur); return out;
+    };
+    var spaced = function (x, s, ls, cx, y) { // letter-spaced text, centred
+      var w = 0, ch = s.split(''); ch.forEach(function (c) { w += x.measureText(c).width + ls; }); w -= ls; var px = cx - w / 2;
+      ch.forEach(function (c) { x.fillText(c, px, y); px += x.measureText(c).width + ls; }); return w;
+    };
+    // one card: v = [ref, title, verse, refLine]
+    var card = function (v, W, H, P, dv) {
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+      var bg = P.bg || '#FFFDF8', g1 = P.g1 || '#EFE6FF', g2 = P.g2 || '#FFF0CF', k = P.k || '#9A6B12', kl = P.kl || '#D9B46A', a = P.a || '#3B1A7A', vc = P.v || '#4A3F5C', br = P.br || '#A99CC2';
+      x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      var clear = function (c) { x.fillStyle = '#000'; x.fillStyle = c; var h = x.fillStyle; if (h[0] === '#') return 'rgba(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ',0)'; return h.replace(/rgba?\(([^,]+),([^,]+),([^,)]+).*$/, 'rgba($1,$2,$3,0)'); };
+      // each glow fades to its own colour made clear (fading to clear black would leave grey patches)
+      var rg = function (cx, cy, r, c) { var g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c); g.addColorStop(1, clear(c)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+      x.globalAlpha = 1; rg(W / 2, -H * 0.1, H * 0.85, g1); rg(W / 2, H * 1.12, H * 0.7, g2);
+      if (dv) { // the dove, large and faint
+        var dh = H * 0.92, dw = dh * dv.width / dv.height, o = document.createElement('canvas'); o.width = Math.round(dw); o.height = Math.round(dh); var ox = o.getContext('2d');
+        ox.drawImage(dv, 0, 0, o.width, o.height); if (P.dove) { ox.globalCompositeOperation = 'source-in'; ox.fillStyle = P.dove; ox.fillRect(0, 0, o.width, o.height); }
+        x.globalAlpha = (P.da || (P.dark ? 20 : 24)) / 255; x.drawImage(o, (W - o.width) / 2, H * 0.47 - o.height / 2); x.globalAlpha = 1;
+      }
+      var u = H / 620, cx = W / 2, tw = Math.min(W * 0.56, H * 1.05);
+      var tS = (v[1].length > 40 ? 31 : v[1].length > 26 ? 35 : 40) * u, vS = (v[2].length > 260 ? 17.5 : v[2].length > 160 ? 19.5 : 22) * u;
+      var fit = function () {
+        x.font = '600 italic ' + tS + 'px WpPlay, Georgia, serif'; var la = lines(x, v[1], tw);
+        x.font = 'italic ' + vS + 'px WpLora, Georgia, serif'; var lt = lines(x, '“' + v[2] + '”', tw);
+        return { la: la, lt: lt, h: 12 * u * 1.3 + 16 * u + la.length * tS * 1.12 + 20 * u + lt.length * vS * 1.5 + 14 * u + 12 * u * 1.3 };
+      };
+      var L = fit(); while (L.h > H * 0.72 && tS > 16 * u) { tS *= 0.92; vS *= 0.92; L = fit(); }
+      var y = H * 0.48 - L.h / 2; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      x.font = '600 ' + 12 * u + 'px WpCinzel, Georgia, serif'; x.fillStyle = k; var kw = spaced(x, 'WHO I AM IN CHRIST', 12 * u * 0.2, cx, y + 12 * u);
+      x.strokeStyle = kl; x.lineWidth = Math.max(1, u); var ly = y + 12 * u * 0.62; x.beginPath(); x.moveTo(cx - kw / 2 - 36 * u, ly); x.lineTo(cx - kw / 2 - 10 * u, ly); x.moveTo(cx + kw / 2 + 10 * u, ly); x.lineTo(cx + kw / 2 + 36 * u, ly); x.stroke();
+      y += 12 * u * 1.3 + 16 * u; x.textAlign = 'center';
+      x.font = '600 italic ' + tS + 'px WpPlay, Georgia, serif'; x.fillStyle = a; L.la.forEach(function (l) { y += tS * 1.12; x.fillText(l, cx, y - tS * 0.22); });
+      y += 20 * u; x.font = 'italic ' + vS + 'px WpLora, Georgia, serif'; x.fillStyle = vc; L.lt.forEach(function (l) { y += vS * 1.5; x.fillText(l, cx, y - vS * 0.45); });
+      y += 14 * u; x.textAlign = 'left'; x.font = '600 ' + 12 * u + 'px WpJos, sans-serif'; x.fillStyle = k; spaced(x, (v[3] || v[0] + ' · KJV').toUpperCase(), 12 * u * 0.14, cx, y + 12 * u);
+      x.font = '600 ' + 10 * u + 'px WpJos, sans-serif'; x.fillStyle = br; spaced(x, 'UPSHIFTS BIBLE', 10 * u * 0.2, cx, H * 0.925);
+      return cv;
+    };
+    var size = function () { var r = window.devicePixelRatio || 1, W = Math.round(screen.width * r), H = Math.round(screen.height * r); if (W < H) { var t = W; W = H; H = t; } var s = Math.min(1, 3840 / W); return [Math.round(W * s), Math.round(H * s)]; };
+    var sig = function () { var L = window.__idlist || []; var s = JSON.stringify([size(), window.__wpPalette ? window.__wpPalette() : 0, L.length, L.map(function (v) { return v[0] + (v[3] || ''); }).join()]); var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
+    var blob = function (cv) { return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', 0.9); }); };
+    // draw every verse and hand the pictures to the Windows app
+    var build = function () {
+      var L = window.__idlist || []; if (!L.length) return Promise.reject('The verses are still loading. Try again in a moment.');
+      var sz = size(), P = window.__wpPalette ? window.__wpPalette() : { dark: false };
+      return Promise.all([loadFonts(), loadDove()]).then(function (r) {
+        var dv = r[1], i = 0;
+        return X('POST', '/__wp/clear').then(function next() {
+          if (i >= L.length) return; prog = 'Drawing verse ' + (i + 1) + ' of ' + L.length + '…'; var pe = document.querySelector('#wpwin .wpprog'); if (pe) pe.textContent = prog;
+          return blob(card(L[i], sz[0], sz[1], P, dv)).then(function (b) { return X('POST', '/__wp/save?i=' + i, b); }).then(function () { i++; return new Promise(function (ok) { setTimeout(ok, 0); }).then(next); });
+        });
+      });
+    };
+    var state = function () { return X('GET', '/__wp/state').then(function (s) { ST = s || ST; return ST; }); };
+    var apply = function (now) {
+      busy = true; prog = 'Getting your verses ready…'; draw();
+      return build().then(function () { return X('POST', '/__wp/set' + (now ? '?now=1' : ''), JSON.stringify({ on: true, minutes: ST.minutes || 60, sig: sig() })); }).then(function (r) {
+        busy = false; prog = ''; if (r && r.ok === false) { ST.status = r.error; toast('Windows did not accept the wallpaper'); } else toast('Your desktop now shows a verse');
+        return state();
+      }, function (e) { busy = false; prog = ''; toast(typeof e === 'string' ? e : 'Could not prepare the wallpaper'); }).then(draw);
+    };
+    var close = function () { var w = document.getElementById('wpwin'); if (w) w.remove(); };
+    var draw = function () {
+      var w = document.getElementById('wpwin'); if (!w) { w = document.createElement('div'); w.id = 'wpwin'; w.className = 'wpsheet'; document.body.appendChild(w); w.addEventListener('click', function (e) { if (e.target === w) close(); }); }
+      var bgc = localStorage.getItem('wpbg') || 'theme';
+      w.innerHTML = '<div class="wpc" role="dialog" aria-label="Wallpaper verses"><button class="ib wpx" data-ww="x" aria-label="Close">' + ic('x', 16) + '</button><img src="brand/dove-violet.png" alt="" class="wpdove">' +
+        '<h3>Wallpaper verses</h3><p class="dim">Put the “Who I am in Christ” card on your desktop, with a new verse as often as you like. It keeps changing even when Upshifts Bible is closed.</p>' +
+        '<label class="wpsw"><input type="checkbox" data-ww="on"' + (ST.on ? ' checked' : '') + (busy ? ' disabled' : '') + '><span>Change my desktop wallpaper</span></label>' +
+        '<div class="wpgrp"><b>How often</b><div class="wpchips">' + EVERY.map(function (e) { return '<button data-ww="every" data-m="' + e[0] + '" class="' + ((ST.minutes || 60) === e[0] ? 'on' : '') + '">' + e[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="wpgrp"><b>Background</b><div class="wpbgs">' + BGS.map(function (b) { return '<label class="' + (bgc === b[0] ? 'on' : '') + '"><i style="background:' + SW[b[0]] + '"></i><input type="radio" name="wwbg" value="' + b[0] + '" data-ww="bg"' + (bgc === b[0] ? ' checked' : '') + '><span>' + b[1] + '</span></label>'; }).join('') + '</div></div>' +
+        (busy ? '<p class="wpprog dim" role="status">' + prog + '</p>' : ST.on ? '<button class="pri wpnow" data-ww="now">' + ic('spark', 15) + ' Show a new verse now</button>' : '') +
+        (ST.status ? '<p class="dim small" role="alert">' + es2(ST.status) + '</p>' : '') +
+        (ST.on && ST.count ? '<p class="dim small">' + ST.count + ' verses ready.' + (ST.lastAt ? ' Last changed ' + new Date(ST.lastAt * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : '') + '</p>' : '') +
+        '<p class="dim small">Turning this off leaves the last verse on your desktop. To choose another wallpaper, right-click the desktop and choose Personalize.</p></div>';
+    };
+    var es2 = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#wpwin [data-ww]'); if (!b || b.tagName === 'INPUT') return; var k = b.dataset.ww;
+      if (k === 'x') return close();
+      if (busy) return;
+      if (k === 'every') { ST.minutes = +b.dataset.m; draw(); if (ST.on) X('POST', '/__wp/set', JSON.stringify({ on: true, minutes: ST.minutes })).then(state).then(draw); return; }
+      if (k === 'now') { X('POST', '/__wp/now').then(function (r) { if (r && r.ok === false) toast(r.error); return state(); }).then(draw); return; }
+    }, true);
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (!t.closest || !t.closest('#wpwin')) return; var k = t.dataset.ww;
+      if (k === 'on') { if (t.checked) { ST.on = true; apply(true); } else { ST.on = false; X('POST', '/__wp/set', JSON.stringify({ on: false, minutes: ST.minutes || 60 })).then(state).then(draw); toast('Wallpaper verses are off'); } }
+      if (k === 'bg') { try { localStorage.setItem('wpbg', t.value); } catch (x) {} try { if (window.__wpSync) window.__wpSync(); } catch (x) {} if (ST.on) apply(true); else draw(); }
+    }, true);
+    window.__wpOpen = function () { state().then(draw, draw); draw(); };
+    // a place for it in the computer's side menu
+    var rW = render; render = function () {
+      var r = rW.apply(this, arguments);
+      try { var nv = document.querySelector('#side .obnavs'); if (nv && !nv.querySelector('[data-act="wpset"]')) { var b = document.createElement('button'); b.dataset.act = 'wpset'; b.title = 'Wallpaper verses'; b.innerHTML = ic('imp', 18) + '<span class="lb">Wallpaper verses</span>'; nv.appendChild(b); } } catch (e) {}
+      return r;
+    };
+    // the pictures are drawn again when the verses, the background or the screen change
+    setTimeout(function () {
+      state().then(function (s) { if (s.on && (window.__idlist || []).length && s.sig !== sig()) build().then(function () { return X('POST', '/__wp/set', JSON.stringify({ on: true, minutes: s.minutes, sig: sig() })); }).catch(function () {}); });
+    }, 8000);
   })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer') view = v0;
