@@ -2223,3 +2223,77 @@ revoke all on function public.prayer_circle_create(text, text, text), public.pra
 grant execute on function public.prayer_circle_create(text, text, text), public.prayer_circle(uuid), public.prayer_add(uuid, text, text), public.prayer_amen(uuid),
   public.prayer_answer(uuid, text, boolean), public.prayer_remove(uuid), public.fast_create(uuid, text, text, timestamptz, int, text), public.fast_mark(uuid, text),
   public.fast_remove(uuid) to authenticated;
+-- ============================================================================
+-- SYNC: each Upshifts account's own app data (highlights, notes, journal, plans, settings, Prayer Room (encrypted
+-- with the person's PIN before it leaves the device) and more), so every device signed in to the same account shows
+-- the same. A person can only ever read and write their own rows. The app merges changes from different devices.
+-- Also a shared store of dictionary answers (Merriam-Webster, Wiktionary) that only the server function writes.
+-- Additive only.
+-- ============================================================================
+
+create table if not exists public.user_sync (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  doc text not null check (doc ~ '^[A-Za-z0-9_.~-]{1,100}$'),
+  body jsonb not null,
+  size int not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, doc)
+);
+alter table public.user_sync enable row level security;
+revoke all on public.user_sync from anon, authenticated;
+
+create or replace function public._sync_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'not_signed_in' using errcode = '28000'; end if;
+  return u;
+end $$;
+
+create or replace function public.sync_all() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := public._sync_uid();
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object('doc', doc, 'body', body)) from public.user_sync where user_id = u), '[]'::jsonb);
+end $$;
+
+create or replace function public.sync_get(p_doc text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := public._sync_uid();
+begin
+  return (select body from public.user_sync where user_id = u and doc = p_doc);
+end $$;
+
+create or replace function public.sync_put(p_doc text, p_body jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._sync_uid(); sz int := octet_length(p_body::text); total bigint;
+begin
+  if p_doc !~ '^[A-Za-z0-9_.~-]{1,100}$' then raise exception 'invalid_argument'; end if;
+  if sz > 300000 then raise exception 'invalid_argument'; end if;
+  select coalesce(sum(size), 0) into total from public.user_sync where user_id = u and doc <> p_doc;
+  if total + sz > 60000000 or (select count(*) from public.user_sync where user_id = u) > 3000 then raise exception 'quota_exceeded'; end if;
+  insert into public.user_sync (user_id, doc, body, size, updated_at) values (u, p_doc, p_body, sz, now())
+    on conflict (user_id, doc) do update set body = excluded.body, size = excluded.size, updated_at = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.sync_del(p_doc text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._sync_uid();
+begin
+  delete from public.user_sync where user_id = u and doc = p_doc;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public._sync_uid(), public.sync_all(), public.sync_get(text), public.sync_put(text, jsonb), public.sync_del(text) from public, anon;
+grant execute on function public.sync_all(), public.sync_get(text), public.sync_put(text, jsonb), public.sync_del(text) to authenticated;
+
+-- dictionary answers kept for every reader; only the dict function (service role) reads and writes them
+create table if not exists public.dict_cache (
+  src text not null check (src in ('mw', 'wk')),
+  word text not null check (char_length(word) between 1 and 60),
+  body jsonb not null,
+  fetched_at timestamptz not null default now(),
+  primary key (src, word)
+);
+alter table public.dict_cache enable row level security;
+revoke all on public.dict_cache from anon, authenticated;
