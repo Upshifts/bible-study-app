@@ -1,12 +1,12 @@
 {
- "web": 84,
- "bundle": "web-84.zip",
+ "web": 85,
+ "bundle": "web-85.zip",
  "bundleMB": 27,
- "apk": 84,
+ "apk": 85,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.6",
+ "apkName": "6.7",
  "apkMB": 28,
- "notes": "• Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning",
+ "notes": "• Choose a passage easily: press and hold a word, then slide your finger to take in more words or more verses. Drag the handles at either end to adjust, or tap verse numbers to add whole verses\n• Copy now gives a properly quoted passage with the reference, for example “…who quickeneth the dead…” — Romans 4:17 (KJV), with small verse numbers when it spans verses. Card uses just the part you chose",
  "win": "6.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
