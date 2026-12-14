@@ -4508,6 +4508,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 84, n: '6.6', items: [["Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning", 'dict']] },
       { v: 83, n: '6.5', items: [["Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered", 'home']] },
       { v: 82, n: '6.4', items: [["Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick", 'home']] },
       { v: 81, n: '6.3', items: [["Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary", 'dict'], ["Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now", 'home']] },
@@ -8000,12 +8001,46 @@
     var stem = function (w) { w = w.toLowerCase(); if (w.length > 5) w = w.replace(/(ations?|ings?|edly|ness|ment|ies|ied|ed|es|s|ly)$/, ''); return w.replace(/e$/, ''); };
     var toks = function (t) { var o = {}; (String(t || '').toLowerCase().match(/[a-z]+/g) || []).forEach(function (w) { if (!STOP[w] && w.length > 1) o[stem(w)] = 1; }); return o; };
     var POSOF = function (p) { p = String(p || '').toLowerCase(); return /verb/.test(p) && !/adverb/.test(p) ? 'verb' : /adverb/.test(p) ? 'adverb' : /adj/.test(p) ? 'adjective' : /pronoun/.test(p) ? 'pronoun' : /noun/.test(p) ? 'noun' : /prep/.test(p) ? 'preposition' : /conj/.test(p) ? 'conjunction' : ''; };
-    var ctxOf = function (el) {
-      if (!el || !el.dataset || !el.dataset.s || typeof LEX === 'undefined') return null;
-      var ks = el.dataset.s.split(/\s+/).filter(function (k) { return LEX[k]; }); if (!ks.length) return null;
-      var vk = el.dataset.vk || (el.closest('[data-vk]') || {}).dataset && el.closest('[data-vk]').dataset.vk || '', ref = String(vk).split('|')[1] || '';
-      return { word: clean((el.querySelector && el.querySelector('.e') || el).textContent), ref: ref, keys: ks };
+    // For a word with no Greek or Hebrew behind it, how it is used here, from the words around it:
+    // "the even" is a noun (evening), "even God" an adverb, "shall suffer" a verb, "quickeneth" a verb.
+    var DETW = 'the,a,an,this,that,these,those,his,her,my,thy,thine,our,their,your,its,every,each,no,any,some,mine,whose'.split(','), MODW = 'shall,will,may,can,must,should,would,might,did,doth,dost,hath,hast,have,had,do,does,didst,shalt,wilt,canst,mayest,let,cannot'.split(','),
+      SUBJ = 'i,he,she,we,they,ye,thou,who'.split(','), PREPW = 'unto,at,in,on,of,for,with,by,from,upon,into,toward,towards,through,before,after,among,against,over,under,without,within'.split(','),
+      ADVW = 'even,so,also,then,now,yet,still,only,ever,never,thus,therefore,verily,surely,very,too,again,hence,here,there,already,indeed,wherefore,thereof,therein,whither,thither,hither,lest,nay,yea,howbeit,notwithstanding,afterward,henceforth,forthwith,straightway,anon,peradventure'.split(',');
+    var FUNCW = {}; 'to,and,or,but,if,nor,that,which,whom,what,whosoever,whatsoever,him,them,me,us,thee,you,it,is,are,was,were,be,been,am,art,as,than,o,oh,lo,behold,yes,amen'.split(',').forEach(function (x) { FUNCW[x] = 1; });
+    var posGuess = function (el) {
+      var box = el.closest('.vs') || el.parentNode, ws = box ? Array.prototype.slice.call(box.querySelectorAll('.w')) : [el], i = ws.indexOf(el);
+      var raw = function (e) { return e ? ((e.querySelector('.e') || e).textContent || '').trim() : ''; };
+      var w = clean(raw(el)), pr = raw(ws[i - 1]), p = clean(pr), cut = /[,;:.!?)]$/.test(pr);
+      if (!w) return null;
+      if (FUNCW[w] || DETW.indexOf(w) >= 0 || MODW.indexOf(w) >= 0 || SUBJ.indexOf(w) >= 0 || PREPW.indexOf(w) >= 0) return null; // little words keep their usual entry
+      if (/^(saith|spake|brake|bare|wast|wert|sware|clave|slew|gat|gotten|holpen|knewest|sayest)$/.test(w)) return ['verb'];
+      if (/^[a-z]{3,}(eth|est)$/.test(w) && !/(west|rest|nest|guest|feast|beast|priest|breast|forest|honest|chest|test|harvest|interest|request|conquest|quest|crest|best|least|most|first|lest|haste|east|midst|modest|earnest|greatest|highest|holiest)$/.test(w) && !/(est)$/.test(w) || /^[a-z]{3,}(est)$/.test(w) && SUBJ.indexOf(p) >= 0) return ['verb'];
+      if (/[a-z]ed$/.test(w) && /^(that|who|which|and)$/.test(p) && !cut) return ['verb', 'adjective'];
+      if (ADVW.indexOf(w) >= 0) return (DETW.indexOf(p) >= 0 && !cut) || (w === 'even' && /^(at|until|till|unto|toward|towards)$/.test(p) && !cut) ? ['noun'] : ['adverb', 'conjunction'];
+      if (!cut && DETW.indexOf(p) >= 0) return ['noun', 'adjective'];
+      if (!cut && p === 'to') return ['verb', 'noun'];
+      if (!cut && (MODW.indexOf(p) >= 0 || SUBJ.indexOf(p) >= 0)) return ['verb', 'adjective'];
+      if (!cut && PREPW.indexOf(p) >= 0) return ['noun', 'adjective'];
+      if (/^[a-z]{4,}ly$/.test(w)) return ['adverb'];
+      return null;
     };
+    // the dictionary sense that matches that use: the modern dictionary first, then the offline one; none rather than a wrong one
+    var posSense = function (r, pos) {
+      var c = [];
+      [r && r.modern, r && r.modern2].forEach(function (md) { ((md && md.entries) || []).forEach(function (en) { var ep = POSOF(en.pos); en.defs.forEach(function (d) { c.push([ep, d.d]); }); }); });
+      ((r && r.e && r.e.m) || []).forEach(function (m) { c.push([POSOF(m[0]), m[1]]); });
+      for (var k = 0; k < pos.length; k++) for (var j = 0; j < c.length; j++) if (c[j][0] === pos[k]) return { pos: pos[k], d: c[j][1] };
+      return null;
+    };
+    var ctxOf = function (el) {
+      if (!el || !el.dataset) return null;
+      var vk = el.dataset.vk || (el.closest('[data-vk]') || {}).dataset && el.closest('[data-vk]').dataset.vk || '', ref = String(vk).split('|')[1] || '', word = clean((el.querySelector && el.querySelector('.e') || el).textContent);
+      var ks = typeof LEX === 'undefined' ? [] : String(el.dataset.s || '').split(/\s+/).filter(function (k) { return LEX[k]; });
+      if (ks.length) return { word: word, ref: ref, keys: ks };
+      var pg = posGuess(el); return pg ? { word: word, ref: ref, keys: [], pos: pg } : null;
+    };
+    window.__posGuess = function (el) { return posGuess(el); };
+    var AN = function (p) { return /^[aeiou]/.test(p) ? 'an ' + p : 'a ' + p; };
     // the English sense that fits the original word: same part of speech, most words in common with its meaning
     var fitSense = function (ctx, r) {
       var L = LEX[ctx.keys[0]], pos = POSOF(L[6]), want = toks([L[3], L[4], L[7]].join(' ')), best = null;
@@ -8020,7 +8055,9 @@
       return best;
     };
     var ctxHtml = function (ctx, r, compact) {
-      if (!ctx || !ctx.keys || typeof LEX === 'undefined') return '';
+      if (ctx && ctx.pos && !ctx.keys.length) { var ps = posSense(r, ctx.pos); if (!ps && ctx.pos[0] !== 'adverb') return '';
+        return '<div class="dxctx"><small>In this verse' + (ctx.ref ? ' · ' + e3(ctx.ref) : '') + '</small><p class="dxctxm"><b>' + e3(ctx.word) + '</b> is used here as ' + AN(ps ? ps.pos : ctx.pos[0]) + '</p>' + (ps ? '<p class="dxctxf">Meaning here: ' + e3(ps.d.replace(/[.;]+$/, '')) + '</p>' : '') + (compact ? '' : '<p class="dxctxo">The King James translators added this word, or it has no single Greek or Hebrew word behind it, so its use in the sentence decides the meaning.</p>') + '</div>'; }
+      if (!ctx || !ctx.keys || !ctx.keys.length || typeof LEX === 'undefined') return '';
       var parts = ctx.keys.map(function (k) { return [k, LEX[k]]; }).filter(function (x) { return x[1]; }); if (!parts.length) return '';
       var L = parts[0][1], gloss = (L[7] || L[3] || '').replace(/[;,.\s]+$/, ''), lang = parts[0][0][0] === 'H' ? 'Hebrew' : 'Greek', pos = POSOF(L[6]);
       var fit = r ? fitSense(ctx, r) : null;
@@ -8239,11 +8276,12 @@
       var e = r.e; if (!e) return '<div class="dxsheet"><b>' + e3(w) + '</b> <span class="dxdim">No English meaning found.</span></div>';
       var ms = (e.m || []).slice(); if (r.verbFirst) ms.sort(function (a, b) { return (b[0] === 'verb') - (a[0] === 'verb'); });
       var line = ms[0] ? '<em>' + ms[0][0] + '</em> ' + e3(ms[0][1]) : e.o && e.o[0] ? e3(e.o[0]) : e.n ? 'Name meaning: ' + e3(e.n) : e.b ? e3(e.b.slice(0, 160)) + '…' : '';
-      if (CTX && CTX.word === r.word && typeof LEX !== 'undefined' && LEX[CTX.keys[0]]) { // the meaning in this verse comes first
+      if (CTX && CTX.word === r.word && CTX.pos && !CTX.keys.length && (posSense(r, CTX.pos) || CTX.pos[0] === 'adverb')) { var ps0 = posSense(r, CTX.pos); line = ps0 ? '<em>here</em> ' + e3(ps0.d.replace(/[.;]+$/, '')) + '<span class="dxsl2">' + ps0.pos + '</span>' : '<em>here</em> used as ' + AN(CTX.pos[0]) + '<span class="dxsl2">Full meaning has the details</span>'; }
+      else if (CTX && CTX.word === r.word && typeof LEX !== 'undefined' && LEX[CTX.keys[0]]) { // the meaning in this verse comes first
         var Lx = LEX[CTX.keys[0]], gl = (Lx[7] || Lx[3] || '').replace(/[;,.\s]+$/, ''), ft = fitSense(CTX, r);
         line = '<em>here</em> ' + e3(gl) + (ft ? '<span class="dxsl2">' + e3(ft.d.replace(/[.;]+$/, '')) + '</span>' : '');
       }
-      return '<button class="dxsheet" data-act="dxopen" data-w="' + e3(w) + '"><span class="dxst"><b>' + e3(r.head) + '</b>' + (r.head !== r.word ? ' <span class="dxdim">(' + e3(r.word) + ')</span>' : '') + (e.n && ms[0] ? ' <span class="dxdim">· name means ' + e3(e.n) + '</span>' : '') + '</span><span class="dxsl">' + line + '</span><span class="dxsm">Full meaning ›</span></button>';
+      return '<button class="dxsheet" data-act="dxopen" data-w="' + e3(w) + '"><span class="dxst"><b>' + e3(r.head) + '</b>' + (r.head !== r.word ? ' <span class="dxdim">(' + e3(r.word) + ')</span>' : '') + (e.n && ms[0] && /^[A-Z]/.test(String(w).trim()) ? ' <span class="dxdim">· name means ' + e3(e.n) + '</span>' : '') + '</span><span class="dxsl">' + line + '</span><span class="dxsm">Full meaning ›</span></button>';
     };
     var tbD = window.tbDraw;
     if (typeof tbD === 'function') window.tbDraw = tbDraw = function () {
