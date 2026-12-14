@@ -1,12 +1,12 @@
 {
- "web": 82,
- "bundle": "web-82.zip",
+ "web": 83,
+ "bundle": "web-83.zip",
  "bundleMB": 27,
- "apk": 82,
+ "apk": 83,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.4",
+ "apkName": "6.5",
  "apkMB": 28,
- "notes": "• Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick",
+ "notes": "• Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered",
  "win": "6.4",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
