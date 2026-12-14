@@ -1091,7 +1091,7 @@
     });
     return chain.then(function () {
       SY.busy = false; SY.last = Date.now(); syMeta(); syStatus(Object.keys(SY.dirty).length ? 'saving' : 'ok', '');
-      if (SY.pendingData && SY.pendingData.length) { if (SY.starting && syCanReload()) { syApply(SY.pendingData); return; } syBanner(); }
+      if (SY.pendingData && SY.pendingData.length) { if (SY.starting && syCanReload()) { syApply(SY.pendingData); return; } syQuiet(); }
       if (Object.keys(SY.dirty).length) { clearTimeout(SY.timer); SY.timer = setTimeout(syPush, 1500); }
     }).catch(function (e) {
         SY.busy = false; var code = e && e.code;
@@ -1123,7 +1123,7 @@
       bvSave(); SY.last = Date.now(); syMeta();
       if (apply.length) { // at start these are applied together with any merges below, in a single reload
         SY.pendingData = (SY.pendingData || []).filter(function (x) { return !apply.some(function (y) { return y.k === x.k; }); }).concat(apply);
-        if (!atStart) syBanner();
+        if (!atStart) syQuiet();
       }
       syStatus('ok', '');
       return syPush().then(function () { SY.starting = false; });
@@ -1163,6 +1163,33 @@
     }
     return JSON.stringify(m(A, B));
   }
+  // Newer data from another device is put in quietly, with no pop-up: straight away while the app is in the
+  // background, otherwise at the first quiet moment (no touch, typing or scrolling for a few seconds, nothing being
+  // typed into a box, nothing playing). The page and the place on it come back exactly as they were.
+  var syIn = Date.now();
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { syIn = Date.now(); }, { capture: true, passive: true }); });
+  function syBusyNow() {
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return true;
+    if (document.querySelector('#modal:not(:empty), .prpage .prvault input')) return true;
+    try { var md = document.querySelectorAll('audio,video'); for (var i = 0; i < md.length; i++) if (!md[i].paused) return true; } catch (e) {}
+    try { if (window.speechSynthesis && speechSynthesis.speaking) return true; } catch (e) {}
+    return Date.now() - syIn < 6000;
+  }
+  function syQuiet() {
+    clearInterval(SY.qt);
+    var go = function () {
+      if (!SY.pendingData || !SY.pendingData.length) { clearInterval(SY.qt); return; }
+      if ((document.visibilityState === 'hidden' || !syBusyNow()) && syCanReload()) { clearInterval(SY.qt); syKeepPlace(); syApply(SY.pendingData); }
+    };
+    SY.qt = setInterval(go, 2000); go();
+  }
+  function syKeepPlace() { try { sessionStorage.setItem('sync.place', JSON.stringify({ y: window.scrollY, h: location.hash, t: Date.now() })); } catch (e) {} }
+  (function () { // after a quiet reload, return to the same spot
+    var p = null; try { p = JSON.parse(sessionStorage.getItem('sync.place') || 'null'); sessionStorage.removeItem('sync.place'); } catch (e) {}
+    if (!p || Date.now() - p.t > 30000) return;
+    var n = 0, t = setInterval(function () { n++; window.scrollTo(0, p.y); if (Math.abs(window.scrollY - p.y) < 4 || n > 25) clearInterval(t); }, 120);
+  })();
   function syBanner() {
     if (document.getElementById('synbn')) return;
     var b = document.createElement('div'); b.id = 'synbn'; b.setAttribute('role', 'status');
@@ -1223,14 +1250,17 @@
     }).catch(function () { syStatus('local', 'Saving online is not available right now. Your data is saved on this device.'); });
   }
   setTimeout(syStart, 0);
+  // keep checking in the background while the app is open, so changes from another device arrive on their own
+  setInterval(function () { if (SY.db && !SY.busy && !SY.frozen && document.visibilityState === 'visible') syPull(false); }, 45000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && SY.db && !SY.busy) syPull(false); else if (document.visibilityState === 'hidden' && SY.db) { clearTimeout(SY.timer); syPush(); } });
   window.__sync = SY;
+  window.__syncWhen = function () { return SY.last ? new Date(SY.last).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet'; };
 
   var actS = act;
   act = function (a, d) {
     if (a === 'syncreload') { if (SY.pendingData && SY.pendingData.length) syApply(SY.pendingData); else location.reload(); return; }
     if (a === 'syncclose') { var b = document.getElementById('synbn'); if (b) b.remove(); return; }
-    if (a === 'syncnow') { if (SY.db) { syStatus('saving'); syPull(false).then(function () { toast(SY.state === 'ok' ? 'Everything is saved online' : 'Not saved online yet'); var m = document.getElementById('syninfo'); if (m) m.remove(); }); } else toast('Saving online is not available here'); return; }
+    if (a === 'syncnow') { if (SY.db) { var bt = document.querySelectorAll('[data-act="syncnow"]'); bt.forEach(function (x) { x.disabled = true; x.textContent = 'Syncing…'; }); clearInterval(SY.qt); syStatus('saving'); syPull(false).then(function () { clearInterval(SY.qt); if (SY.pendingData && SY.pendingData.length) { syKeepPlace(); toast('Bringing in your latest changes…'); setTimeout(function () { syApply(SY.pendingData); }, 500); return; } bt.forEach(function (x) { x.disabled = false; x.textContent = 'Sync now'; }); toast(SY.state === 'ok' ? 'Everything is up to date' : 'Could not sync just now. Your data is safe on this device.'); var m = document.getElementById('syninfo'); if (m) m.remove(); if (window.__syncCard) window.__syncCard(); }); } else toast('Sign in to your Upshifts account to sync'); return; }
     if (a === 'syncinfo') {
       var old = document.getElementById('syninfo'); if (old) { old.remove(); return; }
       var m = document.createElement('div'); m.id = 'syninfo'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Saving online');
@@ -4386,6 +4416,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 81, n: '6.3', items: [["Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary", 'dict'], ["Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now", 'home']] },
       { v: 80, n: '6.2', items: [['Your account now syncs: sign in on your phone and computer with the same Upshifts account and your highlights, notes, journal, plans, sermons, word studies, Prayer Room (still locked with your PIN) and settings follow you', 'home'], ['Better dictionary: modern meanings with pronunciation you can hear, examples, word origins and similar words, with the Christian sense first. The 1913 King James English meaning is still there', 'dict']] },
       { v: 79, n: '6.1', items: [['Downloads: one page to get ready for no internet. Download the audio Bible by book or all of it, the full English dictionary, and your free Bibles, see the space used, and remove downloads. In the side menu', 'home']] },
       { v: 78, n: '6.0', items: [['Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu', 'wpset']] },
@@ -7475,6 +7506,7 @@
       var p = A.prof, row = function (l, v) { return v ? '<div><dt>' + l + '</dt><dd>' + e3(v) + '</dd></div>' : ''; };
       return '<div class="uppage">' + head('Your account') + '<section class="upcard upme">' + avatar(p, 'upav big') + '<h2>' + e3(p.display_name) + '</h2><p class="updim">@' + e3(p.username) + (p.role ? ' · ' + e3(p.role) : '') + '</p>' + (p.bio ? '<p>' + e3(p.bio) + '</p>' : '') + '</section>' +
         '<section class="upcard"><dl class="updl">' + row('Email', (M.session().user || {}).email + ' (verified)') + row('Age group', p.age_group) + row('Country', p.country) + row('Language', p.lang) + row('Church', p.church) + '</dl></section>' +
+        '<section class="upcard upsync"><h3>Sync</h3><p class="updim">Your notes, highlights, prayers and progress sync on their own in the background to every device where you sign in. Last synced: <span id="upsyncw">' + e3(window.__syncWhen ? window.__syncWhen() : 'not yet') + '</span>.</p><button class="upb pri" data-act="syncnow">Sync now</button></section>' +
         '<div class="upfoot"><button class="upb pri" data-act="upedit">Edit profile</button><button class="upb" data-act="upout">Sign out</button><button class="upb upbad" data-act="updel">' + (A.cf ? 'Tap again to delete your profile' : 'Delete profile') + '</button></div></div>';
     };
 
@@ -7869,6 +7901,44 @@
         return m;
       });
     };
+    // ---------- "In this verse": what the Bible means by the word here, from the Hebrew or Greek behind it ----------
+    var STOP = { the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, or: 1, in: 1, on: 1, for: 1, by: 1, as: 1, be: 1, is: 1, ie: 1, from: 1, with: 1, at: 1, it: 1, that: 1, this: 1, which: 1, one: 1, into: 1, out: 1, up: 1, also: 1, other: 1, any: 1, etc: 1, compare: 1, perhaps: 1, probably: 1, specifically: 1, especially: 1, figuratively: 1, literally: 1, properly: 1, e: 1, g: 1, s: 1 };
+    var stem = function (w) { w = w.toLowerCase(); if (w.length > 5) w = w.replace(/(ations?|ings?|edly|ness|ment|ies|ied|ed|es|s|ly)$/, ''); return w.replace(/e$/, ''); };
+    var toks = function (t) { var o = {}; (String(t || '').toLowerCase().match(/[a-z]+/g) || []).forEach(function (w) { if (!STOP[w] && w.length > 1) o[stem(w)] = 1; }); return o; };
+    var POSOF = function (p) { p = String(p || '').toLowerCase(); return /verb/.test(p) && !/adverb/.test(p) ? 'verb' : /adverb/.test(p) ? 'adverb' : /adj/.test(p) ? 'adjective' : /pronoun/.test(p) ? 'pronoun' : /noun/.test(p) ? 'noun' : /prep/.test(p) ? 'preposition' : /conj/.test(p) ? 'conjunction' : ''; };
+    var ctxOf = function (el) {
+      if (!el || !el.dataset || !el.dataset.s || typeof LEX === 'undefined') return null;
+      var ks = el.dataset.s.split(/\s+/).filter(function (k) { return LEX[k]; }); if (!ks.length) return null;
+      var vk = el.dataset.vk || (el.closest('[data-vk]') || {}).dataset && el.closest('[data-vk]').dataset.vk || '', ref = String(vk).split('|')[1] || '';
+      return { word: clean((el.querySelector && el.querySelector('.e') || el).textContent), ref: ref, keys: ks };
+    };
+    // the English sense that fits the original word: same part of speech, most words in common with its meaning
+    var fitSense = function (ctx, r) {
+      var L = LEX[ctx.keys[0]], pos = POSOF(L[6]), want = toks([L[3], L[4], L[7]].join(' ')), best = null;
+      var cand = [];
+      ((r && r.modern && r.modern.entries) || []).concat((r && r.modern2 && r.modern2.entries) || []).forEach(function (en) { en.defs.forEach(function (d, i) { cand.push({ pos: String(en.pos || '').toLowerCase(), d: d.d, i: i, src: 1 }); }); });
+      ((r && r.e && r.e.m) || []).forEach(function (m, i) { cand.push({ pos: String(m[0] || '').toLowerCase(), d: m[1], i: i + 50, src: 2 }); });
+      cand.forEach(function (c) {
+        if (pos && c.pos && c.pos.indexOf(pos) < 0) return;
+        var t = toks(c.d), sc = 0; for (var k in t) if (want[k]) sc++;
+        if (sc && (!best || sc > best.sc || (sc === best.sc && c.src < best.src) || (sc === best.sc && c.src === best.src && c.i < best.i))) best = { sc: sc, d: c.d, pos: c.pos, src: c.src, i: c.i };
+      });
+      return best;
+    };
+    var ctxHtml = function (ctx, r, compact) {
+      if (!ctx || !ctx.keys || typeof LEX === 'undefined') return '';
+      var parts = ctx.keys.map(function (k) { return [k, LEX[k]]; }).filter(function (x) { return x[1]; }); if (!parts.length) return '';
+      var L = parts[0][1], gloss = (L[7] || L[3] || '').replace(/[;,.\s]+$/, ''), lang = parts[0][0][0] === 'H' ? 'Hebrew' : 'Greek', pos = POSOF(L[6]);
+      var fit = r ? fitSense(ctx, r) : null;
+      var h = '<div class="dxctx"><small>In this verse' + (ctx.ref ? ' · ' + e3(ctx.ref) : '') + '</small>' +
+        '<p class="dxctxm"><b>' + e3(ctx.word) + '</b> here means <b class="dxhere">' + e3(gloss) + '</b></p>';
+      if (fit) h += '<p class="dxctxf">In everyday English: ' + e3(fit.d.replace(/[.;]+$/, '')) + '</p>';
+      if (!compact) h += '<p class="dxctxo">' + lang + ' ' + parts.map(function (x) { return '<span class="dxorig">' + e3(x[1][0]) + '</span> (' + e3(x[1][1]) + ')'; }).join(' + ') + (pos ? ' · ' + pos : '') +
+        (L[3] && L[3] !== gloss ? ' · Strong’s: “' + e3(L[3].replace(/[;,.\s]+$/, '')) + '”' : '') + (L[4] ? '. The King James translators also render it: ' + e3(L[4].replace(/[.\s]+$/, '')) + '.' : '') + '</p>';
+      return h + '</div>';
+    };
+    var CTX = null; // the reader word this lookup came from
+    window.__dxCtx = { of: ctxOf, fit: fitSense, set: function (c) { CTX = c; }, get: function () { return CTX; } };
     var modernHtml = function (m, compact) {
       if (!m || !m.entries || !m.entries.length) return '';
       var E = m.entries, first = E[0], pr = first.mw ? '\\' + first.mw + '\\' : first.ipa, au = (E.filter(function (x) { return x.audio; })[0] || {}).audio;
@@ -7889,6 +7959,11 @@
     };
     document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dxsay]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { var a = new Audio(b.dataset.dxsay); a.play().catch(function () { toast('The pronunciation could not be played'); }); } catch (x) {} }, true);
     var entryHtml = function (r, compact) {
+      var cx = CTX && r && (CTX.word === r.word || CTX.word === r.head) ? ctxHtml(CTX, r, compact) : '';
+      if (cx) { var rest = entryHtml0(r, compact); return rest.replace(/(<\/div>)/, '$1' + cx); }
+      return entryHtml0(r, compact);
+    };
+    var entryHtml0 = function (r, compact) {
       if (r && !r.e && r.modern) return '<div class="dxhead"><h3>' + e3(r.modern.entries[0].hw || r.word) + '</h3></div>' + modernHtml(r.modern, compact);
       if (r && r.offline) return '<p class="dxnone">The dictionary site could not be reached for <b>' + e3(r.word) + '</b>. Words from the King James Bible work offline; other words need a connection. Try again when the signal is better.</p>';
       if (!r || !r.e) return '<p class="dxnone">No English meaning found for <b>' + e3(r ? r.word : '') + '</b>.' + (compact ? '' : ' Check the spelling, or try a simpler form of the word.') + '</p>';
@@ -7927,13 +8002,18 @@
       var j = i + '<div class="db">'.length;
       return DW.noLex ? h.slice(0, j) + blk + '</div>' : h.slice(0, j) + blk + '<div class="dxlex"><h4>Hebrew or Greek behind the word</h4></div>' + h.slice(j);
     };
-    var refresh = function () { if (drawer && dtab === 'w') { try { dr(); } catch (e) {} } };
+    var refresh = function () { if (drawer && dtab === 'w') { try { dr(); } catch (e) {} } var o = document.querySelector('#tb .dxsheet'); if (o && window.__dxSheet) o.outerHTML = window.__dxSheet(); };
+    var withModern = function (w, r, done) { // the word's modern meaning and, for a form like departed, its base (depart)
+      if (!r) return; var lw = clean(w);
+      modern(lw).then(function (m) { if (m) { r.modern = m; done(); } });
+      if (r.head && r.head !== lw) modern(r.head).then(function (m) { if (m) { r.modern2 = m; done(); } });
+    };
     document.addEventListener('click', function (ev) {
       var el = ev.target.closest && ev.target.closest('.w'); if (!el || !el.closest('#rd, .pane, #main')) return;
       if (el.closest('.il')) return;   // the interlinear rows already are the original-language words
       var w = clean((el.querySelector('.e') || el).textContent); if (!w) return;
-      DW.word = w; DW.noLex = !el.dataset.s; DW.res = null;
-      lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; refresh(); });
+      DW.word = w; DW.noLex = !el.dataset.s; DW.res = null; CTX = ctxOf(el);
+      lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; refresh(); withModern(w, r, function () { if (DW.word === w) refresh(); }); });
       if (DW.noLex && S.auto) setTimeout(function () { drawer = true; dtab = 'w'; try { render(); selUpdate(); } catch (e) {} }, 0);
     }, true);
     // the typed lookup box in the Word panel: an English word looks it up too
@@ -8011,7 +8091,8 @@
       lookup(w, false).then(function (r) {
         if (r && r.e) done(r);
         if (r && !r.e) { done(r); return; }   // not in the built-in copy: the site was already asked
-        lookup(w, true).then(function (f) { if (f && f.e && (f.full || !(r && r.e))) done(f); else if (!(r && r.e)) done(f); })
+        lookup(w, true).then(function (f) { if (f && f.e && (f.full || !(r && r.e))) done(f); else if (!(r && r.e)) done(f);
+            if (f && CTX && f.head && f.head !== f.word) modern(f.head).then(function (m) { if (m && DW.page === f) { f.modern2 = m; rer(); } }); })
           .catch(function () { if (!(r && r.e)) { DW.busy = false; DW.page = { word: lw, e: null, offline: true }; rer(); } });
       });
     };
@@ -8021,7 +8102,7 @@
       var v = (document.getElementById('dxq') || {}).value || ''; if (v.trim()) show(v.trim());
     }, true);
     document.addEventListener('input', function (e) {
-      if (!e.target || e.target.id !== 'dxq') return; DW.q = e.target.value; DW.page = null;
+      if (!e.target || e.target.id !== 'dxq') return; DW.q = e.target.value; DW.page = null; CTX = null;
       var q = DW.q;
       suggest(q).then(function () {
         if (DW.q !== q) return;
@@ -8058,12 +8139,16 @@
       return r;
     };
     // on phones a tapped word opens the action sheet: its English meaning sits at the top, the full entry one tap away
-    var sheetHtml = function () {
+    var sheetHtml = window.__dxSheet = function () {
       var r = DW.res, w = DW.word; if (!w) return '';
       if (!r || r.word !== clean(w)) return '<div class="dxsheet"><b>' + e3(w) + '</b> <span class="dxdim">Looking up the meaning…</span></div>';
       var e = r.e; if (!e) return '<div class="dxsheet"><b>' + e3(w) + '</b> <span class="dxdim">No English meaning found.</span></div>';
       var ms = (e.m || []).slice(); if (r.verbFirst) ms.sort(function (a, b) { return (b[0] === 'verb') - (a[0] === 'verb'); });
       var line = ms[0] ? '<em>' + ms[0][0] + '</em> ' + e3(ms[0][1]) : e.o && e.o[0] ? e3(e.o[0]) : e.n ? 'Name meaning: ' + e3(e.n) : e.b ? e3(e.b.slice(0, 160)) + '…' : '';
+      if (CTX && CTX.word === r.word && typeof LEX !== 'undefined' && LEX[CTX.keys[0]]) { // the meaning in this verse comes first
+        var Lx = LEX[CTX.keys[0]], gl = (Lx[7] || Lx[3] || '').replace(/[;,.\s]+$/, ''), ft = fitSense(CTX, r);
+        line = '<em>here</em> ' + e3(gl) + (ft ? '<span class="dxsl2">' + e3(ft.d.replace(/[.;]+$/, '')) + '</span>' : '');
+      }
       return '<button class="dxsheet" data-act="dxopen" data-w="' + e3(w) + '"><span class="dxst"><b>' + e3(r.head) + '</b>' + (r.head !== r.word ? ' <span class="dxdim">(' + e3(r.word) + ')</span>' : '') + (e.n && ms[0] ? ' <span class="dxdim">· name means ' + e3(e.n) + '</span>' : '') + '</span><span class="dxsl">' + line + '</span><span class="dxsm">Full meaning ›</span></button>';
     };
     var tbD = window.tbDraw;
@@ -8072,7 +8157,7 @@
       try {
         var t = document.getElementById('tb'); if (!t || !t.classList.contains('msmode') || !(sel[0] && sel[0][1] >= 0)) return;
         var cw = document.querySelector('.w[data-vk="' + sel[0][0] + '"][data-i="' + sel[0][1] + '"]'); if (!cw) return;
-        var w = clean(cw.textContent); if (w && w !== DW.word) { DW.word = w; DW.res = null; lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; var o = document.querySelector('#tb .dxsheet'); if (o) o.outerHTML = sheetHtml(); }); }
+        var w = clean(cw.textContent); if (w && w !== DW.word) { DW.word = w; DW.res = null; CTX = ctxOf(cw); var redo = function () { if (DW.word !== w) return; var o = document.querySelector('#tb .dxsheet'); if (o) o.outerHTML = sheetHtml(); }; lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; redo(); withModern(w, r, redo); }); }
         var acts = t.querySelector('.msacts'); if (acts && !t.querySelector('.dxsheet')) acts.insertAdjacentHTML('beforebegin', sheetHtml());
       } catch (e) {}
     };
@@ -8091,10 +8176,10 @@
      word (about half a second) to open its sheet with the English meaning, the Hebrew or Greek and the rest; with a
      mouse, press and hold or double-click. A light vibration confirms the hold. The first plain tap shows a one-time tip. */
   (function () {
-    var HOLD = 450, MOVE = 10, timer = null, sx = 0, sy = 0, target = null, pass = false, fired = false;
+    var HOLD = 450, MOVE = 10, held = false, eat = false, timer = null, sx = 0, sy = 0, target = null, pass = false, fired = false;
     var inReader = function (el) { var w = el && el.closest ? el.closest('#rd .w, .pane .w') : null; return w && !w.closest('.il') ? w : null; };
     var open = function (w) {
-      fired = true; pass = true;
+      fired = true; pass = true; held = true;
       try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
       try { w.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: sx, clientY: sy })); } finally { pass = false; }
     };
@@ -8106,10 +8191,15 @@
     }, true);
     document.addEventListener('pointermove', function (e) { if (timer && (Math.abs(e.clientX - sx) > MOVE || Math.abs(e.clientY - sy) > MOVE)) cancel(); }, true);
     ['pointerup', 'pointercancel', 'scroll'].forEach(function (t) { document.addEventListener(t, cancel, true); });
+    // the finger that held the word is lifted: the click that follows belongs to the hold, wherever it lands
+    document.addEventListener('pointerup', function () { if (held) { held = false; eat = true; setTimeout(function () { eat = false; }, 600); } }, true);
+    document.addEventListener('pointerdown', function () { held = false; eat = false; }, true);
     // the long press must not also start the phone's own text selection or menu
     document.addEventListener('contextmenu', function (e) { if (inReader(e.target)) e.preventDefault(); }, true);
     // plain clicks on words stop here, before the app's word handlers (window listeners run first)
     window.addEventListener('click', function (e) {
+      // lifting the finger after a hold must not also tap whatever just opened under it
+      if (!pass && eat && !inReader(e.target)) { eat = false; fired = false; e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); return; }
       var w = inReader(e.target); if (!w || pass) return;
       e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
       if (fired) { fired = false; return; }   // the click that ends a long press

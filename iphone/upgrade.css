@@ -2015,3 +2015,11 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .dxsrc{font-size:.78em;color:var(--mute);margin:8px 0 0}.dxsrc a{color:inherit;text-decoration:underline}
 details.dxmore>summary{cursor:pointer;font-weight:600;color:var(--acc,var(--mn-p));padding:4px 0;list-style:revert}
 details.dxmore[open]>summary{margin-bottom:6px}
+/* "In this verse": the meaning the Bible uses, first */
+.dxctx{background:color-mix(in srgb,var(--acc,var(--mn-p)) 8%,transparent);border-left:3px solid var(--acc,var(--mn-p));border-radius:0 12px 12px 0;padding:10px 14px;margin:6px 0 12px}
+.dxctx small{display:block;font-weight:650;font-size:.78em;color:var(--acc,var(--mn-p));margin-bottom:4px}
+.dxctxm{margin:0 0 4px;line-height:1.5}.dxhere{color:var(--ink)}
+.dxctxf{margin:0 0 4px;font-size:.92em;line-height:1.45}
+.dxctxo{margin:4px 0 0;font-size:.82em;color:var(--mute);line-height:1.5}.dxorig{font-size:1.08em;color:var(--ink)}
+.dxsl2{display:block;font-size:.9em;color:var(--mute);margin-top:2px}
+.upsync h3{margin:0 0 6px;font-size:16px}.upsync p{margin:0 0 12px}
