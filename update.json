@@ -1,12 +1,12 @@
 {
- "web": 83,
- "bundle": "web-83.zip",
+ "web": 84,
+ "bundle": "web-84.zip",
  "bundleMB": 27,
- "apk": 83,
+ "apk": 84,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.5",
+ "apkName": "6.6",
  "apkMB": 28,
- "notes": "• Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered",
+ "notes": "• Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning",
  "win": "6.5",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
