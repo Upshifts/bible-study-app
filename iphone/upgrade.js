@@ -3822,6 +3822,10 @@
         A('ul', '#3B82F6', '<span style="text-decoration:underline;text-decoration-color:#3B82F6;text-decoration-thickness:3px">A</span>', 'Blue underline', msAll(function (m) { return m.u && m.uc === '#3B82F6'; })) +
         A('cp', null, 'AA', 'Capitals', msAll(function (m) { return m.cp; }), 'font-size:15px;font-weight:800') + A('ol', null, '<span class="olA">A</span>', 'Outlined letters', msAll(function (m) { return m.ol; })) +
         A('br', null, '[ ]', 'Brackets', msAll(function (m) { return m.br; }), 'font-size:16px') +
+        A('sc', null, '<span style="font-variant:small-caps">Aa</span>', 'Small capitals', msAll(function (m) { return m.sc; }), 'font-size:16px;font-weight:700') +
+        A('x', 'box', '<span class="msbx" style="border:1.5px solid var(--ink)">A</span>', 'Box', msAll(function (m) { return m.x === 'box'; })) +
+        A('x', 'cbox', '<span class="msbx" style="border:2px solid #2e8b57;background:#fffbc2;color:#111">A</span>', 'Colour box', msAll(function (m) { return m.x === 'cbox'; })) +
+        [['mko', 'Orange'], ['mky', 'Yellow'], ['mkg', 'Green'], ['mkp', 'Pink'], ['mkb', 'Blue']].map(function (c) { return A('x', c[0], '<span class="bx bx-' + c[0] + ' msmk">A</span>', c[1] + ' marker', msAll(function (m) { return m.x === c[0]; })); }).join('') +
         MHL.map(function (c) { return A('hl', c[0], '<i class="sw2" style="background:' + c[0] + '"></i>', c[1] + ' highlight', msAll(function (m) { return m.g === c[0]; })); }).join('') +
         A('clr', null, '✕', 'Clear styles', false, 'font-size:15px;color:var(--mute)');
       var C = function (attr, icn, l, cls) { return '<button class="msc' + (cls ? ' ' + cls : '') + '" ' + attr + '>' + ic(icn, 18) + '<span>' + l + '</span></button>'; };
@@ -3843,7 +3847,12 @@
     var msFx = function () { // outlined letters and brackets, which the core styles do not cover
       document.querySelectorAll('.fx-ol,.fx-br').forEach(function (e) { e.classList.remove('fx-ol', 'fx-br'); });
       for (var k in M) { var m = M[k]; if (!m || !(m.ol || m.br)) continue; var p = k.split('|'), vk = p[0] + '|' + p[1], i = p[2];
-        document.querySelectorAll(i != null ? '.w[data-vk="' + vk + '"][data-i="' + i + '"]' : '.vs[data-vk="' + vk + '"]').forEach(function (e) { if (m.ol) e.classList.add('fx-ol'); if (m.br) e.classList.add('fx-br'); }); }
+        document.querySelectorAll(i != null ? '.w[data-vk="' + vk + '"][data-i="' + i + '"]' : '.vs[data-vk="' + vk + '"]').forEach(function (e) { if (m.ol) { e.classList.add('fx-ol'); if (m.c) e.style.setProperty('--ol', m.c); } if (m.br) e.classList.add('fx-br'); }); }
+      // brackets wrap the whole bracketed phrase, not each word: [he considered not his own body]
+      document.querySelectorAll('.w.fx-br').forEach(function (e) {
+        var i = +e.dataset.i, q = function (j) { return document.querySelector('.w.fx-br[data-vk="' + e.dataset.vk + '"][data-i="' + j + '"]'); };
+        e.classList.toggle('fx-brn', !!q(i - 1)); e.classList.toggle('fx-bra', !!q(i + 1));
+      });
     };
     var renderMS = render;
     render = function () { renderMS(); try { msFx(); } catch (e) {} };
@@ -3863,7 +3872,8 @@
       if (y === 'z') { szb(+v > 0 ? .15 : -.15); return; }
       if (y === 'b' || y === 'i') { tg(y); return; }
       if (y === 'ul') { var allu = msAll(function (m) { return m.u && m.uc === v; }); ap(function (m) { if (allu) { m.u = 0; m.uc = 0; } else { m.u = 1; m.uc = v; } }); return; }
-      if (y === 'cp' || y === 'ol' || y === 'br') { var allx = msAll(function (m) { return m[y]; }); ap(function (m) { m[y] = allx ? 0 : 1; }); return; }
+      if (y === 'x') { var allb = msAll(function (m) { return m.x === v; }); ap(function (m) { m.x = allb ? 0 : v; }); return; }
+      if (y === 'cp' || y === 'ol' || y === 'br' || y === 'sc') { var allx = msAll(function (m) { return m[y]; }); ap(function (m) { m[y] = allx ? 0 : 1; }); return; }
       if (y === 'clr') { ap(function (m) { for (var x in m) delete m[x]; }); return; }
       if (y === 'wstudy') { var w = document.querySelector('.w.sel[data-s]'); if (w) act('lab', { k: w.dataset.s.split(' ')[0] }); return; }
       if (y === 'search') { var q = sel[0][1] >= 0 ? Array.prototype.map.call(document.querySelectorAll('.w.sel'), function (x) { return x.textContent; }).join(' ').replace(/[^A-Za-z' ]/g, '').trim() : sel[0][0].split('|')[1]; sel = []; selUpdate(); headSearch(q); return; }
@@ -4416,6 +4426,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 82, n: '6.4', items: [["Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick", 'home']] },
       { v: 81, n: '6.3', items: [["Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary", 'dict'], ["Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now", 'home']] },
       { v: 80, n: '6.2', items: [['Your account now syncs: sign in on your phone and computer with the same Upshifts account and your highlights, notes, journal, plans, sermons, word studies, Prayer Room (still locked with your PIN) and settings follow you', 'home'], ['Better dictionary: modern meanings with pronunciation you can hear, examples, word origins and similar words, with the Christian sense first. The 1913 King James English meaning is still there', 'dict']] },
       { v: 79, n: '6.1', items: [['Downloads: one page to get ready for no internet. Download the audio Bible by book or all of it, the full English dictionary, and your free Bibles, see the space used, and remove downloads. In the side menu', 'home']] },

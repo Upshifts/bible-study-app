@@ -2023,3 +2023,8 @@ details.dxmore[open]>summary{margin-bottom:6px}
 .dxctxo{margin:4px 0 0;font-size:.82em;color:var(--mute);line-height:1.5}.dxorig{font-size:1.08em;color:var(--ink)}
 .dxsl2{display:block;font-size:.9em;color:var(--mute);margin-top:2px}
 .upsync h3{margin:0 0 6px;font-size:16px}.upsync p{margin:0 0 12px}
+
+.fx-br.fx-brn::before,.fx-br.fx-bra::after{content:none}
+.msA .msbx{display:inline-block;padding:0 5px;border-radius:3px;line-height:1.2;font-weight:800}
+.msA .msmk{font-weight:800;padding:0 6px}
+.fx-ol{-webkit-text-stroke-color:var(--ol,#C9962B)!important}
