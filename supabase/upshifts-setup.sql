@@ -2297,3 +2297,231 @@ create table if not exists public.dict_cache (
 );
 alter table public.dict_cache enable row level security;
 revoke all on public.dict_cache from anon, authenticated;
+
+
+-- ============================================================================
+-- CIRCLE CHAT: members of a Together group (prayer circles included) talk to each other, WhatsApp style:
+-- messages, replies to a message, deleting your own (or, for an admin, anyone's), and what each member has read.
+-- Only members can read or write a group's messages; every write goes through the functions below.
+-- Additive only: nothing existing is dropped.
+-- ============================================================================
+
+create table if not exists public.circle_messages (
+  id bigint generated always as identity primary key,
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  author uuid not null references auth.users (id) on delete cascade,
+  body text not null default '' check (char_length(body) <= 4000),
+  reply_to bigint references public.circle_messages (id) on delete set null,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists circle_messages_group on public.circle_messages (group_id, id);
+create index if not exists circle_messages_author on public.circle_messages (author, created_at desc);
+
+create table if not exists public.circle_reads (
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  last_id bigint not null default 0,
+  primary key (group_id, user_id)
+);
+
+alter table public.circle_messages enable row level security;
+alter table public.circle_reads enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'circle_messages' and policyname = 'members read messages') then
+    create policy "members read messages" on public.circle_messages for select to authenticated using (public._together_is_member(group_id)); end if;
+end $$;
+grant select on public.circle_messages to authenticated;
+revoke insert, update, delete, truncate on public.circle_messages, public.circle_reads from anon, authenticated;
+revoke select on public.circle_reads from anon, authenticated;
+revoke select on public.circle_messages from anon;
+
+-- how a member is named in the chat
+create or replace function public._chat_name(p_group uuid, p_user uuid) returns text language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(btrim((select display_name from public.profiles where user_id = p_user)), ''),
+                  nullif(btrim((select display_name from public.together_members where group_id = p_group and user_id = p_user)), ''), 'A member')
+$$;
+
+create or replace function public._chat_row(m public.circle_messages, uid uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', m.id, 'author', m.author, 'name', public._chat_name(m.group_id, m.author),
+    'body', case when m.deleted then '' else m.body end, 'deleted', m.deleted, 'mine', m.author = uid, 'at', m.created_at,
+    'reply', case when m.reply_to is null then null else (select jsonb_build_object('id', r.id, 'name', public._chat_name(r.group_id, r.author),
+      'body', case when r.deleted then '' else left(r.body, 160) end, 'deleted', r.deleted) from public.circle_messages r where r.id = m.reply_to) end)
+$$;
+
+-- send a message, optionally as a reply to another message in the same group
+create or replace function public.chat_send(p_group uuid, p_body text, p_reply bigint default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); b text := btrim(coalesce(p_body, '')); m public.circle_messages;
+begin
+  if uid is null then raise exception 'Sign in to chat.'; end if;
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if char_length(b) = 0 then raise exception 'Type a message first.'; end if;
+  if char_length(b) > 4000 then raise exception 'That message is too long (4000 letters at most).'; end if;
+  if (select count(*) from public.circle_messages where author = uid and created_at > now() - interval '1 minute') >= 30 then raise exception 'You are sending messages very fast. Wait a moment.'; end if;
+  if p_reply is not null and not exists (select 1 from public.circle_messages where id = p_reply and group_id = p_group) then p_reply := null; end if;
+  insert into public.circle_messages (group_id, author, body, reply_to) values (p_group, uid, b, p_reply) returning * into m;
+  insert into public.circle_reads (group_id, user_id, last_id) values (p_group, uid, m.id)
+    on conflict (group_id, user_id) do update set last_id = greatest(public.circle_reads.last_id, excluded.last_id);
+  return jsonb_build_object('ok', true, 'message', public._chat_row(m, uid));
+end $$;
+
+-- the latest messages (p_after = 0), new ones since p_after, or older ones before p_before
+create or replace function public.chat_list(p_group uuid, p_after bigint default 0, p_before bigint default null, p_limit int default 60) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); lim int := least(greatest(coalesce(p_limit, 60), 1), 200); rows jsonb; seen bigint;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if p_before is not null then
+    select coalesce(jsonb_agg(public._chat_row(x, uid) order by x.id), '[]'::jsonb) into rows from
+      (select * from public.circle_messages where group_id = p_group and id < p_before order by id desc limit lim) x;
+  elsif coalesce(p_after, 0) > 0 then
+    select coalesce(jsonb_agg(public._chat_row(x, uid) order by x.id), '[]'::jsonb) into rows from
+      (select * from public.circle_messages where group_id = p_group and id > p_after order by id limit 500) x;
+  else
+    select coalesce(jsonb_agg(public._chat_row(x, uid) order by x.id), '[]'::jsonb) into rows from
+      (select * from public.circle_messages where group_id = p_group order by id desc limit lim) x;
+  end if;
+  select last_id into seen from public.circle_reads where group_id = p_group and user_id = uid;
+  return jsonb_build_object('messages', rows, 'me', uid, 'read', coalesce(seen, 0),
+    'more', (p_before is not null or coalesce(p_after, 0) = 0) and exists (select 1 from public.circle_messages where group_id = p_group
+      and id < coalesce((select min((e->>'id')::bigint) from jsonb_array_elements(rows) e), 0)));
+end $$;
+
+-- deleting leaves "This message was deleted" in its place, as WhatsApp does
+create or replace function public.chat_delete(p_id bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); m public.circle_messages;
+begin
+  select * into m from public.circle_messages where id = p_id;
+  if not found then return jsonb_build_object('ok', true); end if;
+  if not public._together_is_member(m.group_id) or (m.author <> uid and not public._together_is_member(m.group_id, true)) then
+    raise exception 'Only the person who sent it, or a group admin, can delete it.'; end if;
+  update public.circle_messages set deleted = true, body = '' where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- remember how far a member has read
+create or replace function public.chat_read(p_group uuid, p_last bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if not public._together_is_member(p_group) then return jsonb_build_object('ok', false); end if;
+  insert into public.circle_reads (group_id, user_id, last_id) values (p_group, uid, coalesce(p_last, 0))
+    on conflict (group_id, user_id) do update set last_id = greatest(public.circle_reads.last_id, excluded.last_id);
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- unread messages in each of my groups: { "<group id>": 3, ... }
+create or replace function public.chat_unread() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(m.group_id, n), '{}'::jsonb) from (
+    select tm.group_id, (select count(*) from public.circle_messages c where c.group_id = tm.group_id and c.author <> tm.user_id and not c.deleted
+      and c.id > coalesce((select last_id from public.circle_reads r where r.group_id = tm.group_id and r.user_id = tm.user_id), 0)) n
+    from public.together_members tm where tm.user_id = public._manna_uid()) m where n > 0
+$$;
+
+revoke all on function public.chat_send(uuid, text, bigint), public.chat_list(uuid, bigint, bigint, int), public.chat_delete(bigint), public.chat_read(uuid, bigint), public.chat_unread() from public, anon;
+grant execute on function public.chat_send(uuid, text, bigint), public.chat_list(uuid, bigint, bigint, int), public.chat_delete(bigint), public.chat_read(uuid, bigint), public.chat_unread() to authenticated;
+revoke all on function public._chat_name(uuid, uuid), public._chat_row(public.circle_messages, uuid) from public, anon, authenticated;
+
+
+-- ============================================================================
+-- CIRCLE NOTIFICATIONS: each phone or computer that is signed in gets a private notification key. With it, the device
+-- asks "what is new for me?" (also while the app is closed, from the phone's background check) and hears about:
+-- chat messages from others, people joining my groups, new prayer requests, answered prayers and new group fasts.
+-- The key only reads that summary for its own person; it cannot sign in or change anything else.
+-- Additive only: nothing existing is dropped.
+-- ============================================================================
+
+create table if not exists public.notify_devices (
+  id uuid primary key default gen_random_uuid(),
+  secret_hash text not null unique,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  platform text not null default 'web' check (platform ~ '^[a-z]{2,12}$'),
+  prefs jsonb not null default '{"chat": true, "joins": true, "prayers": true}'::jsonb,
+  last_msg bigint not null default 0,
+  last_poll timestamptz not null default now(),
+  last_ask timestamptz not null default now() - interval '1 minute',
+  created_at timestamptz not null default now()
+);
+alter table public.notify_devices add column if not exists last_ask timestamptz not null default now() - interval '1 minute';
+create index if not exists notify_devices_user on public.notify_devices (user_id);
+alter table public.notify_devices enable row level security;
+revoke all on public.notify_devices from anon, authenticated;
+
+create or replace function public._notify_hash(p_secret text) returns text language sql immutable as $$ select encode(sha256(convert_to(coalesce(p_secret, ''), 'UTF8')), 'hex') $$;
+
+-- a signed-in device asks for its key (one person can have up to 20 devices; the oldest goes first)
+create or replace function public.notify_register(p_platform text default 'web') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); sec text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); top bigint;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  select coalesce(max(c.id), 0) into top from public.circle_messages c join public.together_members m on m.group_id = c.group_id and m.user_id = uid;
+  insert into public.notify_devices (secret_hash, user_id, platform, last_msg)
+    values (public._notify_hash(sec), uid, case when coalesce(p_platform, '') ~ '^[a-z]{2,12}$' then p_platform else 'web' end, top);
+  delete from public.notify_devices where user_id = uid and id not in (select id from public.notify_devices where user_id = uid order by created_at desc limit 20);
+  return jsonb_build_object('ok', true, 'secret', sec);
+end $$;
+
+-- what is new for this device since it last asked
+create or replace function public.notify_poll(p_secret text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d public.notify_devices; ev jsonb := '[]'::jsonb; top bigint; since timestamptz; now_ts timestamptz := clock_timestamp();
+begin
+  select * into d from public.notify_devices where secret_hash = public._notify_hash(p_secret);
+  if not found then return jsonb_build_object('ok', false, 'gone', true); end if;
+  if d.last_ask > now_ts - interval '8 seconds' then return jsonb_build_object('ok', true, 'events', '[]'::jsonb); end if;
+  update public.notify_devices set last_ask = now_ts where id = d.id;
+  since := d.last_poll;
+  select coalesce(max(c.id), d.last_msg) into top from public.circle_messages c join public.together_members m on m.group_id = c.group_id and m.user_id = d.user_id;
+  if coalesce((d.prefs->>'chat')::boolean, true) then
+    select coalesce(jsonb_agg(x order by (x->>'id')::bigint), '[]'::jsonb) into ev from (
+      select jsonb_build_object('kind', 'msg', 'id', c.id, 'group', c.group_id, 'gname', g.name, 'name', public._chat_name(c.group_id, c.author),
+        'body', left(c.body, 200), 'at', c.created_at) x
+      from public.circle_messages c join public.together_members m on m.group_id = c.group_id and m.user_id = d.user_id join public.together_groups g on g.id = c.group_id
+      where c.id > d.last_msg and c.author <> d.user_id and not c.deleted order by c.id limit 60) s;
+  end if;
+  if coalesce((d.prefs->>'joins')::boolean, true) then
+    ev := ev || coalesce((select jsonb_agg(jsonb_build_object('kind', 'join', 'group', j.group_id, 'gname', g.name, 'name', public._chat_name(j.group_id, j.user_id), 'at', j.joined_at) order by j.joined_at)
+      from public.together_members j join public.together_members m on m.group_id = j.group_id and m.user_id = d.user_id join public.together_groups g on g.id = j.group_id
+      where j.user_id <> d.user_id and j.joined_at > since and j.joined_at <= now_ts), '[]'::jsonb);
+  end if;
+  if coalesce((d.prefs->>'prayers')::boolean, true) then
+    ev := ev || coalesce((select jsonb_agg(jsonb_build_object('kind', 'prayer', 'group', p.group_id, 'gname', g.name, 'name', public._chat_name(p.group_id, p.author), 'title', p.title, 'at', p.created_at) order by p.created_at)
+      from public.prayer_items p join public.together_members m on m.group_id = p.group_id and m.user_id = d.user_id join public.together_groups g on g.id = p.group_id
+      where p.author <> d.user_id and p.created_at > since and p.created_at <= now_ts), '[]'::jsonb);
+    ev := ev || coalesce((select jsonb_agg(jsonb_build_object('kind', 'answered', 'group', p.group_id, 'gname', g.name, 'name', public._chat_name(p.group_id, p.author), 'title', p.title, 'at', p.answered_at) order by p.answered_at)
+      from public.prayer_items p join public.together_members m on m.group_id = p.group_id and m.user_id = d.user_id join public.together_groups g on g.id = p.group_id
+      where p.author <> d.user_id and p.status = 'answered' and p.answered_at > since and p.answered_at <= now_ts), '[]'::jsonb);
+    ev := ev || coalesce((select jsonb_agg(jsonb_build_object('kind', 'fast', 'group', f.group_id, 'gname', g.name, 'name', public._chat_name(f.group_id, f.created_by), 'title', f.title, 'at', f.created_at, 'starts', f.starts_at) order by f.created_at)
+      from public.group_fasts f join public.together_members m on m.group_id = f.group_id and m.user_id = d.user_id join public.together_groups g on g.id = f.group_id
+      where f.created_by <> d.user_id and f.created_at > since and f.created_at <= now_ts), '[]'::jsonb);
+  end if;
+  update public.notify_devices set last_msg = greatest(d.last_msg, coalesce(top, 0)), last_poll = now_ts where id = d.id;
+  return jsonb_build_object('ok', true, 'events', ev);
+end $$;
+
+-- which kinds of notification this device wants
+create or replace function public.notify_prefs(p_secret text, p_prefs jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.notify_devices set prefs = jsonb_build_object('chat', coalesce((p_prefs->>'chat')::boolean, true), 'joins', coalesce((p_prefs->>'joins')::boolean, true), 'prayers', coalesce((p_prefs->>'prayers')::boolean, true))
+    where secret_hash = public._notify_hash(p_secret); get diagnostics n = row_count;
+  return jsonb_build_object('ok', n > 0);
+end $$;
+
+-- signing out on a device ends its notifications
+create or replace function public.notify_unregister(p_secret text) returns jsonb
+language sql security definer set search_path = public as $$
+  with x as (delete from public.notify_devices where secret_hash = public._notify_hash(p_secret) returning 1) select jsonb_build_object('ok', true)
+$$;
+
+revoke all on function public.notify_register(text), public.notify_poll(text), public.notify_prefs(text, jsonb), public.notify_unregister(text) from public;
+grant execute on function public.notify_register(text) to authenticated;
+grant execute on function public.notify_poll(text), public.notify_prefs(text, jsonb), public.notify_unregister(text) to anon, authenticated;
+
+revoke execute on function public.notify_register(text) from anon;
+revoke execute on function public._notify_hash(text) from anon, authenticated;
