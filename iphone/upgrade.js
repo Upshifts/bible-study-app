@@ -3502,10 +3502,13 @@
 
   // ===== 30. Verse card studio: the verse of the day as a designed card, saved as an image =====
   try {
-    var VC = { bg: null, font: 0, shape: 'sq', marks: {}, ref: null, text: '', open: false, url: null };
+    var VC = { bg: null, font: 0, shape: 'sq', marks: {}, ref: null, text: '', open: false, url: null, lay: 'classic', size: 1, tc: null, ver: 'KJV', src: 'votd' };
+    // the person's last design is kept, so the next card starts from it
+    var VCP = (function () { try { return JSON.parse(localStorage.getItem('vc.prefs') || 'null'); } catch (e) { return null; } })();
+    var vcSavePrefs = function () { try { localStorage.setItem('vc.prefs', JSON.stringify({ bg: VC.bg, font: VC.font, shape: VC.shape, lay: VC.lay, size: VC.size, tc: VC.tc })); } catch (e) {} };
     var VCB = [
       ['today', 'Today\u2019s pick'], ['auto', 'For this verse'], ['glory', 'Glory'], ['creation', 'Creation'], ['shepherd', 'Shepherd'], ['cross', 'The cross'], ['redsea', 'Red Sea'], ['eden', 'Garden'], ['throne', 'Throne'], ['crown', 'Crown'], ['burningbush', 'Burning bush'], ['tomb', 'Empty tomb'], ['pentecost', 'Pentecost'],
-      ['midnight', 'Midnight'], ['parchment', 'Parchment'], ['olive', 'Olive'], ['royal', 'Royal'], ['sunrise', 'Sunrise'], ['ocean', 'Ocean']
+      ['midnight', 'Midnight'], ['parchment', 'Parchment'], ['olive', 'Olive'], ['royal', 'Royal'], ['sunrise', 'Sunrise'], ['ocean', 'Ocean'], ['paper', 'Paper'], ['white', 'White'], ['ink', 'Ink'], ['forest', 'Forest'], ['rose', 'Rose'], ['sky', 'Sky'], ['sand', 'Sand']
     ];
     var VCS = { // colour styles: background stops, text, accent 1 (God's names), accent 2 (key words), frame
       midnight: [['#0B1430', '#1D2B5C'], '#F6F1E4', '#F2C15B', '#7FD8C9', '#C9A24A'],
@@ -3514,9 +3517,22 @@
       royal: [['#2A1240', '#5A2A78'], '#FBF4FF', '#F5C75B', '#FF9CC0', '#D9B25A'],
       sunrise: [['#F7B267', '#E8608A'], '#FFFFFF', '#FFF3B0', '#3B1F4A', '#FFF1D6'],
       ocean: [['#06324A', '#0E7490'], '#F0FBFF', '#FFD27A', '#9BE7FF', '#BFE9F7'],
+      paper: [['#FBF8F1', '#EFE6D4'], '#2A2118', '#9A5A12', '#2F6F64', '#B8925A'],
+      white: [['#FFFFFF', '#F3F2EE'], '#1C1C1C', '#B4232C', '#1F5FAD', '#C9C3B5'],
+      ink: [['#111214', '#26282C'], '#F5F2EA', '#E9C46A', '#8FD3C8', '#8C7A55'],
+      forest: [['#0F2A1D', '#1E4D35'], '#F1F5EC', '#E8C872', '#A7D9B5', '#C2A86B'],
+      rose: [['#F9D9DF', '#EBAFC0'], '#3A1724', '#9C1D4A', '#5B2A86', '#B05A78'],
+      sky: [['#DCEFFF', '#A9D2F5'], '#0E2A47', '#B45309', '#0F6E8C', '#5B8DB8'],
+      sand: [['#EAD9BB', '#D2B48C'], '#3B2A17', '#7A2E0E', '#2F5D50', '#8B6A3E'],
       scene: [null, '#FFFFFF', '#FFD66B', '#9EF0E0', '#F3DDA4']
     };
-    var VCF = [['Cormorant Garamond', '700', 'Elegant'], ['Libre Caslon Display', '400', 'Classic'], ['EB Garamond', 'italic 400', 'Book'], ['Lora', '700', 'Warm'], ['Merriweather', '700', 'Bold'], ['Fredoka', '600', 'Friendly'], ['Inter', '600', 'Modern']];
+    var VCF = [['Cormorant Garamond', '700', 'Elegant'], ['Libre Caslon Display', '400', 'Classic'], ['EB Garamond', 'italic 400', 'Book'], ['Lora', '700', 'Warm'], ['Merriweather', '700', 'Bold'], ['Fredoka', '600', 'Friendly'], ['Inter', '600', 'Modern'],
+      ['Playfair Display', 'italic 600', 'Graceful'], ['Cinzel', '600', 'Roman'], ['DM Serif Display', '400', 'Display'], ['Abril Fatface', '400', 'Headline'], ['Yeseva One', '400', 'Heritage'], ['Marcellus', '400', 'Engraved'], ['Philosopher', '400', 'Gentle'],
+      ['Josefin Sans', '600', 'Clean'], ['Bebas Neue', '400', 'Poster'], ['Dancing Script', '600', 'Script'], ['Great Vibes', '400', 'Calligraphy'], ['Caveat', '500', 'Handwritten'], ['Amatic SC', '700', 'Sketch']];
+    var VCL = [['classic', 'Classic'], ['minimal', 'Minimal'], ['left', 'Left'], ['bold', 'Bold'], ['panel', 'Panel'], ['paper', 'Card']];
+    var VCSH = { sq: [1080, 1080, 'Square'], pt: [1080, 1350, 'Portrait'], st: [1080, 1920, 'Story'], wd: [1920, 1080, 'Wide'] };
+    var VCT = [[null, 'Auto'], ['#FFFFFF', 'White'], ['#1C1C1C', 'Black'], ['#F2C15B', 'Gold'], ['#F6E7C1', 'Cream'], ['#7FD8C9', 'Teal'], ['#FF9CC0', 'Pink'], ['#9EC5FF', 'Blue'], ['#C0504D', 'Red'], ['#5B2A86', 'Purple']];
+    if (VCP) { ['font', 'shape', 'lay', 'size', 'tc'].forEach(function (k) { if (VCP[k] != null) VC[k] = VCP[k]; }); if (VC.font >= 20) VC.font = 0; if (!VCSH[VC.shape]) VC.shape = 'sq'; if (VCP.font != null) VC.fontSet = true; }
     var DIV = /^(LORD|GOD|God|Lord|Jesus|Christ|JESUS|Spirit|Ghost|Father|Almighty|Saviour|Redeemer|Lamb)$/;
     var STOP = 'the,and,of,to,in,that,for,unto,shall,with,thee,thou,thy,them,they,their,him,his,her,not,but,all,are,was,were,will,have,hath,from,this,which,when,what,then,than,there,these,those,upon,into,also,even,shalt,said,saith,your,you,our,ye,are,be,is,it,as,at,by,on,or,an,a,i,me,my,we,us,he,she,so,if,no,do,did,let,may,might,would,could,should,every,any,one'.split(',');
     var vcWords = function (t) { return t.split(/\s+/).filter(Boolean); };
@@ -3545,54 +3561,105 @@
       if (line.length) lines.push({ ws: line, w: w }); return { lines: lines, sp: sp };
     };
     var vcDraw = function (cv) {
-      var W = 1080, H = VC.shape === 'st' ? 1920 : 1080; cv.width = W; cv.height = H;
-      var ctx = cv.getContext('2d'), st = vcStyle(), id = vcBgId(), F = VCF[VC.font];
+      var SH = VCSH[VC.shape] || VCSH.sq, W = SH[0], H = SH[1]; cv.width = W; cv.height = H;
+      var ctx = cv.getContext('2d'), st = vcStyle(), id = vcBgId(), lay = VC.lay || 'classic', tall = H > W * 1.4, wide = W > H;
+      var onCard = lay === 'panel' || lay === 'paper', bold = lay === 'bold';
+      var ink = onCard ? ['#2A2118', '#9A5A12', '#2F6F64', '#B8925A'] : [st[1], st[2], st[3], st[4]];
+      var tcol = VC.tc || ink[0];
       return Promise.all([vcImg(id, W, H), document.fonts ? document.fonts.load(vcFontStr(VC.font, 60)).catch(function () {}) : null, document.fonts ? document.fonts.load('600 30px "Inter"').catch(function () {}) : null]).then(function (r) {
         var im = r[0];
-        if (im) { ctx.drawImage(im, 0, 0, W, H); var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,10,20,.35)'); g.addColorStop(.45, 'rgba(8,10,20,.62)'); g.addColorStop(1, 'rgba(8,10,20,.78)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+        if (im) { var sc = Math.max(W / im.width, H / im.height); ctx.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2, im.width * sc, im.height * sc);
+          if (!onCard) { var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,10,20,.35)'); g.addColorStop(.45, 'rgba(8,10,20,.62)'); g.addColorStop(1, 'rgba(8,10,20,.78)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } }
         else { var g2 = ctx.createLinearGradient(0, 0, W, H); g2.addColorStop(0, st[0][0]); g2.addColorStop(1, st[0][1]); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
           var rg = ctx.createRadialGradient(W * .8, H * .15, 10, W * .8, H * .15, W * .7); rg.addColorStop(0, 'rgba(255,255,255,.18)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); }
-        // card frame, like the Kingdom cards
-        ctx.strokeStyle = st[4]; ctx.globalAlpha = .9; ctx.lineWidth = 3; ctx.strokeRect(44, 44, W - 88, H - 88); ctx.globalAlpha = .45; ctx.lineWidth = 1.5; ctx.strokeRect(58, 58, W - 116, H - 116); ctx.globalAlpha = 1;
-        ctx.fillStyle = st[4]; [[44, 44], [W - 44, 44], [44, H - 44], [W - 44, H - 44]].forEach(function (p) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillRect(-9, -9, 18, 18); ctx.restore(); });
+        var rr = function (x, y, w, h, r0) { ctx.beginPath(); ctx.moveTo(x + r0, y); ctx.arcTo(x + w, y, x + w, y + h, r0); ctx.arcTo(x + w, y + h, x, y + h, r0); ctx.arcTo(x, y + h, x, y, r0); ctx.arcTo(x, y, x + w, y, r0); ctx.closePath(); };
+        // the text box for each design
+        var bx = { x: 110, y: tall ? 360 : wide ? 150 : 190, w: W - 220, b: H - (tall ? 420 : wide ? 230 : 250) };
+        if (lay === 'classic') {
+          ctx.strokeStyle = ink[3]; ctx.globalAlpha = .9; ctx.lineWidth = 3; ctx.strokeRect(44, 44, W - 88, H - 88); ctx.globalAlpha = .45; ctx.lineWidth = 1.5; ctx.strokeRect(58, 58, W - 116, H - 116); ctx.globalAlpha = 1;
+          ctx.fillStyle = ink[3]; [[44, 44], [W - 44, 44], [44, H - 44], [W - 44, H - 44]].forEach(function (p) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillRect(-9, -9, 18, 18); ctx.restore(); });
+        }
+        if (lay === 'minimal') { bx = { x: 150, y: tall ? 420 : 200, w: W - 300, b: H - (tall ? 460 : 240) }; }
+        if (lay === 'left') { bx = { x: wide ? 200 : 140, y: tall ? 420 : wide ? 210 : 250, w: W - (wide ? 400 : 260), b: H - (tall ? 440 : 230) }; }
+        if (lay === 'bold') { bx = { x: 90, y: tall ? 300 : 130, w: W - 180, b: H - (tall ? 380 : 210) }; }
+        if (onCard) { // a light card on the background, like a page or a postcard
+          var m = lay === 'paper' ? (wide ? 110 : 80) : (wide ? 260 : 120), py = lay === 'paper' ? (tall ? 180 : 80) : (tall ? 420 : wide ? 150 : 200);
+          var cx = m, cy = py, cw = W - m * 2, ch = H - py * 2;
+          ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.fillStyle = lay === 'paper' ? '#FBF6EA' : 'rgba(255,252,245,.93)'; rr(cx, cy, cw, ch, lay === 'paper' ? 10 : 34); ctx.fill(); ctx.restore();
+          if (lay === 'paper') { ctx.strokeStyle = '#C9A86B'; ctx.lineWidth = 2; rr(cx + 22, cy + 22, cw - 44, ch - 44, 4); ctx.stroke(); }
+          bx = { x: cx + 80, y: cy + (lay === 'paper' ? 110 : 90), w: cw - 160, b: cy + ch - (lay === 'paper' ? 190 : 150), cb: cy + ch };
+        }
         // big quotation mark
-        ctx.fillStyle = st[3]; ctx.globalAlpha = .22; ctx.font = '700 260px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('“', 96, 300); ctx.globalAlpha = 1;
-        // the verse, sized to fit
-        var words = vcWords(VC.text), maxW = W - 220, top = VC.shape === 'st' ? 360 : 190, bottom = H - (VC.shape === 'st' ? 420 : 250), px = VC.shape === 'st' ? 92 : 78, L;
-        for (; px >= 30; px -= 2) { L = vcLayout(ctx, words, VC.font, px, maxW); if (L.lines.length * px * 1.32 <= bottom - top) break; }
-        var lh = px * 1.32, y0 = top + ((bottom - top) - L.lines.length * lh) / 2 + px;
-        ctx.textBaseline = 'alphabetic'; ctx.shadowColor = im ? 'rgba(0,0,0,.45)' : 'transparent'; ctx.shadowBlur = im ? 14 : 0;
+        if (lay === 'classic' || lay === 'left' || lay === 'paper') { ctx.fillStyle = ink[2]; ctx.globalAlpha = lay === 'left' ? .5 : .22; ctx.font = '700 ' + (lay === 'left' ? 220 : 260) + 'px "Cormorant Garamond", Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('“', lay === 'left' ? bx.x - 14 : lay === 'paper' ? bx.x - 40 : 96, lay === 'left' ? bx.y + 40 : lay === 'paper' ? bx.y + 120 : 300); ctx.globalAlpha = 1; if (lay === 'left') bx.y += 110; }
+        // the words, sized to fit
+        var words = vcWords(VC.text).map(function (w) { return bold ? w.toUpperCase() : w; }), lhK = bold ? 1.12 : 1.32;
+        var px = Math.round((tall ? 92 : wide ? 84 : 78) * (bold ? 1.35 : lay === 'minimal' ? .95 : 1) * (VC.size || 1)), L;
+        for (; px >= 26; px -= 2) { L = vcLayout(ctx, words, VC.font, px, bx.w); if (L.lines.length * px * lhK <= bx.b - bx.y) break; }
+        var lh = px * lhK, left = lay === 'left', y0 = bx.y + ((bx.b - bx.y) - L.lines.length * lh) / 2 + px * (bold ? .9 : 1);
+        if (left) y0 = bx.y + px;
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.shadowColor = im && !onCard ? 'rgba(0,0,0,.45)' : 'transparent'; ctx.shadowBlur = im && !onCard ? 14 : 0;
+        if (left) { ctx.fillStyle = ink[1]; ctx.fillRect(bx.x - 40, y0 - px * .9, 6, L.lines.length * lh); }
         L.lines.forEach(function (ln, k) {
-          var x = (W - ln.w) / 2, y = y0 + k * lh;
-          ln.ws.forEach(function (o) { var mk = VC.marks[o[0]] || 0; ctx.fillStyle = mk === 1 ? st[2] : mk === 2 ? st[3] : st[1]; ctx.fillText(o[1], x, y);
+          var x = left ? bx.x : bx.x + (bx.w - ln.w) / 2, y = y0 + k * lh;
+          ln.ws.forEach(function (o) { var mk = VC.marks[o[0]] || 0; ctx.fillStyle = mk === 1 ? ink[1] : mk === 2 ? ink[2] : tcol; ctx.fillText(o[1], x, y);
             if (mk === 2) { ctx.fillRect(x, y + px * .14, o[2], Math.max(2, px * .045)); } o.x = x; o.y = y; x += o[2] + L.sp; });
         });
         VC.hit = { lines: L.lines, px: px, W: W, H: H };
         ctx.shadowBlur = 0;
-        // reference and signature
-        ctx.textAlign = 'center'; ctx.fillStyle = st[4]; ctx.font = '600 ' + (VC.shape === 'st' ? 40 : 34) + 'px "Inter", system-ui, sans-serif';
-        var refY = bottom + (VC.shape === 'st' ? 110 : 80); var rs = VC.ref.toUpperCase().split('').join(' ');
-        ctx.fillText(rs + '  ·  KJV', W / 2, refY);
-        ctx.fillRect(W / 2 - 60, refY - (VC.shape === 'st' ? 78 : 64), 120, 3);
-        ctx.globalAlpha = .75; ctx.fillStyle = st[1]; ctx.font = 'italic 400 26px "Libre Caslon Text", Georgia, serif'; ctx.fillText('Upshifts Bible · Attend, affirm, matter', W / 2, H - 84); ctx.globalAlpha = 1;
+        // the reference
+        var endY = y0 + (L.lines.length - 1) * lh, rsz = Math.round((tall ? 40 : 34) * (wide ? 1.05 : 1)), ver = VC.ver ? '  ·  ' + VC.ver : '';
+        ctx.fillStyle = onCard ? ink[3] : (VC.tc && lay === 'minimal' ? VC.tc : ink[3]);
+        if (left) { ctx.textAlign = 'left'; ctx.font = '600 ' + rsz + 'px "Inter", system-ui, sans-serif'; ctx.fillText('— ' + VC.ref + ver, bx.x, endY + px * .6 + rsz * 1.8); }
+        else if (lay === 'minimal') { ctx.textAlign = 'center'; ctx.font = 'italic 400 ' + Math.round(rsz * 1.15) + 'px "Libre Caslon Text", Georgia, serif'; ctx.fillText(VC.ref + (VC.ver ? ' (' + VC.ver + ')' : ''), W / 2, endY + px * .6 + rsz * 2); }
+        else if (bold) { ctx.textAlign = 'center'; ctx.font = '700 ' + rsz + 'px "Inter", system-ui, sans-serif'; var rt = VC.ref.toUpperCase() + ver, tw = ctx.measureText(rt).width + 64, ry = endY + px * .5 + rsz * 1.6; ctx.fillStyle = ink[1]; rr(W / 2 - tw / 2, ry - rsz * 1.15, tw, rsz * 1.75, rsz * .9); ctx.fill(); var hx = String(ink[1]).replace('#', ''), lu = hx.length === 6 ? (parseInt(hx.slice(0, 2), 16) * .3 + parseInt(hx.slice(2, 4), 16) * .59 + parseInt(hx.slice(4, 6), 16) * .11) : 200; ctx.fillStyle = lu > 140 ? '#111' : '#fff'; ctx.fillText(rt, W / 2, ry); }
+        else { ctx.textAlign = 'center'; ctx.font = '600 ' + rsz + 'px "Inter", system-ui, sans-serif'; var refY = onCard ? bx.b + (lay === 'paper' ? 80 : 100) : bx.b + (tall ? 110 : 80); ctx.fillText(VC.ref.toUpperCase().split('').join(' ') + ver, W / 2, refY); ctx.fillRect(W / 2 - 60, refY - rsz * 1.9, 120, 3); }
+        // signature
+        if (lay !== 'minimal') { ctx.textAlign = left ? 'left' : 'center'; ctx.globalAlpha = .7; ctx.fillStyle = onCard && lay === 'panel' ? (im ? '#fff' : st[1]) : onCard ? '#6B5A40' : st[1]; ctx.font = 'italic 400 ' + (wide ? 24 : 26) + 'px "Libre Caslon Text", Georgia, serif'; ctx.fillText('Upshifts Bible', left ? bx.x : W / 2, lay === 'paper' ? bx.cb - 44 : H - 70); ctx.globalAlpha = 1; }
       });
     };
     var vcClean = function (t) { return String(t || '').replace(/\{[^{}]*\}/g, '').replace(/[{}]/g, '').replace(/\s+([,;:.!?])/g, '$1'); };
     var vcSet = function (dv) { if (!dv) return false; if (VC.ref !== dv.ref || /[{}]/.test(VC.text || '')) { VC.ref = dv.ref; if (!VC.fontSet) VC.font = [0, 1, 3, 2, 4][vcDay() % 5]; VC.text = vcClean(dv.t).replace(/([?!;:,.])(?=[A-Za-z])/g, '$1 ').replace(/\s+/g, ' ').trim(); VC.marks = vcAuto(vcWords(vcClean(dv.t))); VC.bg = VC.bg || 'auto'; } return true; };
+    var vcSetSel = function (text, ref, ver) {
+      VC.src = 'sel'; VC.ref = ref; VC.ver = ver; VC.text = text; VC.marks = vcAuto(vcWords(text)); if (!VC.bg) VC.bg = (VCP && VCP.bg) || 'auto';
+    };
+    window.__vcFromSel = function () { // the words or verses that are selected, in reading order, in the version they were picked in
+      if (typeof sel === 'undefined' || !sel.length) return null;
+      var seen = {}, els = [];
+      sel.forEach(function (x) { var list = x[1] < 0 ? document.querySelectorAll('.w[data-vk="' + x[0] + '"]') : document.querySelectorAll('.w[data-vk="' + x[0] + '"][data-i="' + x[1] + '"]');
+        for (var k = 0; k < list.length; k++) { var e = list[k], key = e.dataset.vk + '|' + e.dataset.i; if (!seen[key] && !e.closest('#vcstudio')) { seen[key] = 1; els.push(e); } } });
+      if (!els.length) return null;
+      var num = function (e) { var m = /(\d+):(\d+)$/.exec(e.dataset.vk.split('|')[1]) || [0, 0, 0]; return [+m[1], +m[2], +e.dataset.i]; };
+      els.sort(function (a, b) { var x = num(a), y = num(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+      var text = els.map(function (e) { return ((e.querySelector('.e') || e).textContent || '').trim(); }).join(' ').replace(/\s+([,;:.!?])/g, '$1').replace(/\s+/g, ' ').trim();
+      var r1 = els[0].dataset.vk.split('|'), r2 = els[els.length - 1].dataset.vk.split('|'), v = r1[0];
+      var p1 = /^(.*) (\d+):(\d+)$/.exec(r1[1]), p2 = /^(.*) (\d+):(\d+)$/.exec(r2[1]), ref = r1[1];
+      if (p1 && p2 && r1[1] !== r2[1]) ref = p1[1] === p2[1] && p1[2] === p2[2] ? r1[1] + '–' + p2[3] : p1[1] === p2[1] ? r1[1] + '–' + p2[2] + ':' + p2[3] : r1[1] + ' – ' + r2[1];
+      var ver = v && v.length <= 8 ? v : (typeof VINFO !== 'undefined' && VINFO[v] ? VINFO[v][0] : '');
+      return { text: text, ref: ref, ver: ver, n: els.length };
+    };
+    var vcFonts = function () { if (!document.querySelector('link[href*="dvfonts.css"]')) { var m = document.querySelector('script[src*="upgrade.js"]'), q = m && m.getAttribute('src').split('?')[1], l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'dvfonts.css' + (q ? '?' + q : ''); document.head.appendChild(l); } };
     var vcRender = function () { var cvs = document.querySelectorAll('canvas.vccv'); cvs.forEach(function (cv) { vcDraw(cv); }); };
     var vcBlob = function () { return new Promise(function (res) { var cv = document.createElement('canvas'); vcDraw(cv).then(function () { cv.toBlob(function (b) { res(b); }, 'image/png'); }); }); };
     var vcName = function () { return (VC.ref || 'verse').replace(/[^A-Za-z0-9]+/g, '-') + '.png'; };
     var vcStudio = function () {
-      var bgs = VCB.map(function (b) { return '<button class="vcbg' + ((VC.bg || 'today') === b[0] ? ' on' : '') + '" data-act="vcbg" data-v="' + b[0] + '" style="' + (VCS[b[0]] ? 'background:linear-gradient(135deg,' + VCS[b[0]][0][0] + ',' + VCS[b[0]][0][1] + ')' : '') + '">' + (!VCS[b[0]] && b[0] !== 'auto' && b[0] !== 'today' && window.KGScenes ? KGScenes.svg(b[0]) : '') + '<span>' + b[1] + '</span></button>'; }).join('');
+      var bgs = VCB.map(function (b) { return '<button class="vcbg' + ((VC.bg || 'today') === b[0] ? ' on' : '') + '" data-act="vcbg" data-v="' + b[0] + '" style="' + (VCS[b[0]] ? 'background:linear-gradient(135deg,' + VCS[b[0]][0][0] + ',' + VCS[b[0]][0][1] + ');color:' + VCS[b[0]][1] : '') + '">' + (!VCS[b[0]] && b[0] !== 'auto' && b[0] !== 'today' && window.KGScenes ? KGScenes.svg(b[0]) : '') + '<span>' + (b[0] === 'today' && VC.src === 'sel' ? 'Picture of the day' : b[1]) + '</span></button>'; }).join('');
       var fonts = VCF.map(function (f, i) { return '<button class="vcfont' + (VC.font === i ? ' on' : '') + '" data-act="vcfont" data-v="' + i + '" style="font-family:\'' + f[0] + '\',Georgia,serif;font-weight:' + f[1].replace('italic ', '') + ';' + (/italic/.test(f[1]) ? 'font-style:italic' : '') + '">' + f[2] + '</button>'; }).join('');
-      return '<div class="vcwrap2" id="vcstudio" role="dialog" aria-modal="true" aria-label="Verse card"><div class="vcpanel"><div class="vchead"><h3>Verse card</h3><button class="ib" data-act="vcclose" aria-label="Close">' + ic('x', 18) + '</button></div>' +
-        '<div class="vcbody"><div class="vcprev"><canvas class="vccv" id="vcmain" aria-label="Verse card preview"></canvas><p class="vctip">Tap a word on the card to colour it: gold, then a second colour, then plain.</p></div>' +
-        '<div class="vcopts"><h4>Background</h4><div class="vcbgs">' + bgs + '</div><h4>Font</h4><div class="vcfonts">' + fonts + '</div>' +
-        '<h4>Shape</h4><div class="vcseg"><button data-act="vcshape" data-v="sq" class="' + (VC.shape === 'sq' ? 'on' : '') + '">Square post</button><button data-act="vcshape" data-v="st" class="' + (VC.shape === 'st' ? 'on' : '') + '">Story</button></div>' +
+      var lays = VCL.map(function (l) { return '<button class="vclay' + (VC.lay === l[0] ? ' on' : '') + '" data-act="vclay" data-v="' + l[0] + '"><i class="vcl vcl-' + l[0] + '" aria-hidden="true"><b></b><b></b><b></b></i><span>' + l[1] + '</span></button>'; }).join('');
+      var shapes = Object.keys(VCSH).map(function (k) { var d = VCSH[k], r = d[1] / d[0]; return '<button data-act="vcshape" data-v="' + k + '" class="' + (VC.shape === k ? 'on' : '') + '"><i class="vcsh" style="width:' + Math.round(22 / Math.max(1, r)) + 'px;height:' + Math.round(22 * Math.min(1, r)) + 'px"></i>' + d[2] + '</button>'; }).join('');
+      var tcs = VCT.map(function (c) { return '<button class="vctc' + (VC.tc === c[0] ? ' on' : '') + '" data-act="vctc" data-v="' + (c[0] || '') + '" aria-label="' + c[1] + ' text" title="' + c[1] + '"' + (c[0] ? ' style="background:' + c[0] + '"' : '') + '>' + (c[0] ? '' : 'Auto') + '</button>'; }).join('');
+      var sizes = [[.8, 'Smaller'], [1, 'Fit'], [1.2, 'Larger']].map(function (z) { return '<button data-act="vcsize" data-v="' + z[0] + '" class="' + (VC.size === z[0] ? 'on' : '') + '">' + z[1] + '</button>'; }).join('');
+      return '<div class="vcwrap2" id="vcstudio" role="dialog" aria-modal="true" aria-label="Make a card"><div class="vcpanel"><div class="vchead"><h3>' + (VC.src === 'sel' ? 'Make a card' : 'Verse card') + '</h3><button class="ib" data-act="vcclose" aria-label="Close">' + ic('x', 18) + '</button></div>' +
+        '<div class="vcbody"><div class="vcprev"><canvas class="vccv vcs-' + VC.shape + '" id="vcmain" aria-label="Card preview"></canvas><p class="vctip">Tap a word on the card to colour it: gold, then a second colour, then plain.</p></div>' +
+        '<div class="vcopts"><h4>Design</h4><div class="vclays">' + lays + '</div>' +
+        '<h4>Background</h4><div class="vcbgs">' + bgs + '</div><h4>Font</h4><div class="vcfonts">' + fonts + '</div>' +
+        '<h4>Text colour</h4><div class="vctcs">' + tcs + '</div>' +
+        '<h4>Text size</h4><div class="vcseg">' + sizes + '</div>' +
+        '<h4>Shape</h4><div class="vcseg vcshs">' + shapes + '</div>' +
         '<h4>Coloured words</h4><div class="vcseg"><button data-act="vcauto">Choose for me</button><button data-act="vcclear">Plain</button></div>' +
+        '<h4>Words on the card</h4><textarea id="vctxt" class="vctxt" rows="3" aria-label="Words on the card">' + esc(VC.text) + '</textarea><div class="vcrefrow"><input id="vcref" class="vcref" aria-label="Reference" value="' + esc(VC.ref || '') + '"><input id="vcver" class="vcver" aria-label="Version" value="' + esc(VC.ver || '') + '" placeholder="Version"></div>' +
         '<div class="vcsave"><button class="pri" data-act="vcshare">' + ic('imp', 16) + ' Save or share image</button><button data-act="vcdl">Download</button></div></div></div></div></div>';
     };
-    var vcOpenStudio = function () { var dv = dailyVerse(); if (!vcSet(dv)) { toast('The verse of the day is still loading'); return; } var o = document.getElementById('vcstudio'); if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', vcStudio()); VC.open = true; vcRender(); };
+    var vcOpenStudio = function (fromSel) { vcFonts(); if (fromSel) { var f = window.__vcFromSel(); if (!f || !f.text) { toast('Select a word, a line or a verse first'); return; } if (f.n > 180) { toast('That is a lot for one card. Pick a few verses'); return; } vcSetSel(f.text, f.ref, f.ver); } else { var dv = dailyVerse(); if (!vcSet(dv)) { toast('The verse of the day is still loading'); return; } VC.src = 'votd'; VC.ver = 'KJV'; } var o = document.getElementById('vcstudio'); if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', vcStudio()); VC.open = true; vcRender(); };
     var vcRefresh = function () { if (!VC.open) return; var o = document.getElementById('vcstudio'); if (!o) return; var y = o.querySelector('.vcopts').scrollTop; o.outerHTML = vcStudio(); var n = document.getElementById('vcstudio'); n.querySelector('.vcopts').scrollTop = y; vcRender(); };
     var vcShow = function (blob) { // fallback: show the image so it can be long-pressed and saved
       var u = URL.createObjectURL(blob); var o = document.createElement('div'); o.className = 'vcwrap2 vcimgv'; o.innerHTML = '<div class="vcpanel" style="max-width:520px"><div class="vchead"><h3>Your image</h3><button class="ib" aria-label="Close">' + ic('x', 18) + '</button></div><img src="' + u + '" alt="Verse card for ' + esc(VC.ref) + '"><p class="vctip">On a phone, press and hold the image, then choose Save image or Add to Photos.</p><a class="pri vcdla" href="' + u + '" download="' + vcName() + '">Download</a></div>';
@@ -3600,7 +3667,7 @@
     };
     document.addEventListener('click', function (e) {
       var cv = e.target.closest && e.target.closest('#vcmain'); if (!cv || !VC.hit) return;
-      var r = cv.getBoundingClientRect(), sx = VC.hit.W / r.width, x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sx, px = VC.hit.px;
+      var r = cv.getBoundingClientRect(), k = Math.min(r.width / VC.hit.W, r.height / VC.hit.H), ox = (r.width - VC.hit.W * k) / 2, oy = (r.height - VC.hit.H * k) / 2, x = (e.clientX - r.left - ox) / k, y = (e.clientY - r.top - oy) / k, px = VC.hit.px;
       VC.hit.lines.forEach(function (ln) { ln.ws.forEach(function (o) { if (x >= o.x - 6 && x <= o.x + o[2] + 6 && y <= o.y + px * .3 && y >= o.y - px * 1.0) { VC.marks[o[0]] = ((VC.marks[o[0]] || 0) + 1) % 3; } }); });
       vcRender();
     });
@@ -3610,15 +3677,19 @@
       switch (a) {
         case 'vcopen': vcOpenStudio(); return;
         case 'vcclose': var o = document.getElementById('vcstudio'); if (o) o.remove(); VC.open = false; render(); return;
-        case 'vcbg': VC.bg = d.v === 'today' ? null : d.v; vcRefresh(); return;
-        case 'vcfont': VC.fontSet = 1; VC.font = +d.v; vcRefresh(); return;
-        case 'vcshape': VC.shape = d.v; vcRefresh(); return;
+        case 'vcsel': vcOpenStudio(true); return;
+        case 'vcbg': VC.bg = d.v === 'today' ? null : d.v; vcSavePrefs(); vcRefresh(); return;
+        case 'vcfont': VC.fontSet = 1; VC.font = +d.v; vcSavePrefs(); vcRefresh(); return;
+        case 'vcshape': VC.shape = d.v; vcSavePrefs(); vcRefresh(); return;
+        case 'vclay': VC.lay = d.v; vcSavePrefs(); vcRefresh(); return;
+        case 'vctc': VC.tc = d.v || null; vcSavePrefs(); vcRefresh(); return;
+        case 'vcsize': VC.size = +d.v; vcSavePrefs(); vcRefresh(); return;
         case 'vcauto': VC.marks = vcAuto(vcWords(VC.text)); vcRender(); return;
         case 'vcclear': VC.marks = {}; vcRender(); return;
         case 'vcshare': vcBlob().then(function (b) {
             if (!b) { toast('The image could not be made on this device'); return; }
             var file; try { file = new File([b], vcName(), { type: 'image/png' }); } catch (e) {}
-            if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: VC.ref, text: VC.text + ' (' + VC.ref + ', KJV)' }).catch(function (err) { if (err && err.name !== 'AbortError') vcShow(b); }); }
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: VC.ref, text: VC.text + ' (' + VC.ref + (VC.ver ? ', ' + VC.ver : '') + ')' }).catch(function (err) { if (err && err.name !== 'AbortError') vcShow(b); }); }
             else vcShow(b);
           }); return;
         case 'vcdl': vcBlob().then(function (b) { if (!b) return; var u = URL.createObjectURL(b), aa = document.createElement('a'); aa.href = u; aa.download = vcName(); document.body.appendChild(aa); aa.click(); aa.remove(); setTimeout(function () { vcShow(b); }, 400); }); return;
@@ -3635,7 +3706,16 @@
     };
     var renderVC = render;
     render = function () { renderVC(); if (view === 'home' && document.querySelector('.vchome canvas')) vcRender(); };
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && VC.open) act('vcclose'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && VC.open && !(e.target && /TEXTAREA|INPUT/.test(e.target.tagName))) act('vcclose'); });
+    var vcT = null;
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (!t || !t.closest || !t.closest('#vcstudio')) return;
+      if (t.id === 'vctxt') { VC.text = t.value.replace(/\s+/g, ' ').trim(); VC.marks = vcAuto(vcWords(VC.text)); }
+      else if (t.id === 'vcref') VC.ref = t.value.trim();
+      else if (t.id === 'vcver') VC.ver = t.value.trim();
+      else return;
+      clearTimeout(vcT); vcT = setTimeout(vcRender, 250);
+    });
     window.__vc = VC;
   } catch (e) { console.warn('verse card', e); }
 
@@ -3830,7 +3910,7 @@
         A('clr', null, '✕', 'Clear styles', false, 'font-size:15px;color:var(--mute)');
       var C = function (attr, icn, l, cls) { return '<button class="msc' + (cls ? ' ' + cls : '') + '" ' + attr + '>' + ic(icn, 18) + '<span>' + l + '</span></button>'; };
       var ws = word && document.querySelector('.w.sel[data-s]');
-      var acts = C('data-t="copy"', 'copy', 'Copy') + C('data-x="note"', 'pen', 'Note') + C('data-t="study"', 'spark', 'Explain', 'ai') + (ws ? C('data-y="wstudy"', 'target', 'Word Study') : '') + C('data-y="search"', 'search', 'Search') +
+      var acts = C('data-t="copy"', 'copy', 'Copy') + C('data-x="note"', 'pen', 'Note') + C('data-y="card"', 'imp', 'Card') + C('data-t="study"', 'spark', 'Explain', 'ai') + (ws ? C('data-y="wstudy"', 'target', 'Word Study') : '') + C('data-y="search"', 'search', 'Search') +
         C('data-x="bm"', 'bookmark', 'Bookmark') + C('data-x="cmp"', 'cols', 'Compare') + C('data-x="rel"', 'link', 'Related') + C('data-x="mem"', 'star', 'Memorise') + C('data-t="jr"', 'note', 'Journal');
       var rows = (word ? '<button class="msr" data-t="study">' + ic('target', 18) + '<span>Word Info</span>' + ic('cr', 16) + '</button>' : '<button class="msr" data-t="study">' + ic('bulb', 18) + '<span>Verse Info</span>' + ic('cr', 16) + '</button>') +
         '<button class="msr" data-y="notes">' + ic('note', 18) + '<span>Notes & Journal</span>' + ic('cr', 16) + '</button><button class="msr" data-x="rel">' + ic('link', 18) + '<span>Cross-references' + (function () { try { var r0 = selRefs()[0], L = r0 && window.__XR && __XR.ready() ? __XR.links(r0.ref) : null; return L ? ' <small class="xrn">' + (L.f.length + L.r.length) + '</small>' : ''; } catch (e) { return ''; } })() + '</span>' + ic('cr', 16) + '</button>';
@@ -3872,6 +3952,7 @@
       if (y === 'z') { szb(+v > 0 ? .15 : -.15); return; }
       if (y === 'b' || y === 'i') { tg(y); return; }
       if (y === 'ul') { var allu = msAll(function (m) { return m.u && m.uc === v; }); ap(function (m) { if (allu) { m.u = 0; m.uc = 0; } else { m.u = 1; m.uc = v; } }); return; }
+      if (y === 'card') { act('vcsel'); return; }
       if (y === 'x') { var allb = msAll(function (m) { return m.x === v; }); ap(function (m) { m.x = allb ? 0 : v; }); return; }
       if (y === 'cp' || y === 'ol' || y === 'br' || y === 'sc') { var allx = msAll(function (m) { return m[y]; }); ap(function (m) { m[y] = allx ? 0 : 1; }); return; }
       if (y === 'clr') { ap(function (m) { for (var x in m) delete m[x]; }); return; }
@@ -3880,6 +3961,7 @@
       if (y === 'notes') { sel = []; selUpdate(); act('diary', {}); return; }
     }, true);
     window.addEventListener('resize', function () { if (sel.length) tbDraw(); });
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#tb [data-t="card"]'); if (!b) return; e.stopPropagation(); act('vcsel'); }, true);
     // on phones a word tap opens this sheet; the study panel stays one tap away under Word Info
     document.addEventListener('click', function (e) {
       if (!msPhone() || !e.target.closest || !e.target.closest('#rd .w') || e.target.closest('#tb')) return;
@@ -4426,6 +4508,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 83, n: '6.5', items: [["Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered", 'home']] },
       { v: 82, n: '6.4', items: [["Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick", 'home']] },
       { v: 81, n: '6.3', items: [["Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary", 'dict'], ["Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now", 'home']] },
       { v: 80, n: '6.2', items: [['Your account now syncs: sign in on your phone and computer with the same Upshifts account and your highlights, notes, journal, plans, sermons, word studies, Prayer Room (still locked with your PIN) and settings follow you', 'home'], ['Better dictionary: modern meanings with pronunciation you can hear, examples, word origins and similar words, with the Christian sense first. The 1913 King James English meaning is still there', 'dict']] },
