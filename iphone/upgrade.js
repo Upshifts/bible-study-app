@@ -3889,6 +3889,7 @@
     var msAll = function (fn) { return sel.length && sel.every(function (x) { return fn(M[keyOf(x)] || {}); }); };
     var msLabel = function () {
       if (!sel.length) return '';
+      if (sel.length > 1 && window.__vcFromSel) { var f = window.__vcFromSel(); if (f) { var nv = {}; sel.forEach(function (x) { nv[x[0]] = 1; }); var all = sel.every(function (x) { return x[1] < 0; }); return esc(f.ref) + ' · ' + (all ? Object.keys(nv).length + ' verses' : f.n + ' words'); } }
       if (sel[0][1] >= 0) { var w = document.querySelector('.w[data-vk="' + sel[0][0] + '"][data-i="' + sel[0][1] + '"]'); var t = w ? w.textContent.replace(/[^A-Za-z'’-]/g, '') : ''; return '“' + esc(t) + '”' + (sel.length > 1 ? ' +' + (sel.length - 1) : ''); }
       var r = sel[0][0].split('|')[1]; return esc(r) + (sel.length > 1 ? ' +' + (sel.length - 1) : '');
     };
@@ -4508,6 +4509,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 85, n: '6.7', items: [["Choose a passage easily: press and hold a word, then slide your finger to take in more words or more verses. Drag the handles at either end to adjust, or tap verse numbers to add whole verses", 'home'], ["Copy now gives a properly quoted passage with the reference, for example \u201c\u2026who quickeneth the dead\u2026\u201d \u2014 Romans 4:17 (KJV), with small verse numbers when it spans verses. Card uses just the part you chose", 'home']] },
       { v: 84, n: '6.6', items: [["Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning", 'dict']] },
       { v: 83, n: '6.5', items: [["Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered", 'home']] },
       { v: 82, n: '6.4', items: [["Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick", 'home']] },
@@ -8287,7 +8289,13 @@
     if (typeof tbD === 'function') window.tbDraw = tbDraw = function () {
       tbD.apply(this, arguments);
       try {
-        var t = document.getElementById('tb'); if (!t || !t.classList.contains('msmode') || !(sel[0] && sel[0][1] >= 0)) return;
+        var t = document.getElementById('tb'); if (!t || !t.classList.contains('msmode') || !sel[0]) return;
+        if (sel.length > 1) { // a passage: show it, quoted, rather than one word's dictionary entry
+          var q = window.__selQuote && window.__selQuote(), ac = t.querySelector('.msacts');
+          if (q && ac && !t.querySelector('.mspass')) { var tx = q.text.length > 220 ? q.text.slice(0, 217).replace(/\s+\S*$/, '') + '…' : q.text; var unsup = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9, '˸': ':' }; ac.insertAdjacentHTML('beforebegin', '<div class="mspass"><p>“' + e3(tx).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹˸]+/g, function (m) { return '<sup>' + m.split('').map(function (c) { return unsup[c]; }).join('') + '</sup>'; }) + '”</p><small>' + e3(q.ref) + (q.ver ? ' · ' + e3(q.ver) : '') + '</small></div>'); }
+          return;
+        }
+        if (sel[0][1] < 0) return;
         var cw = document.querySelector('.w[data-vk="' + sel[0][0] + '"][data-i="' + sel[0][1] + '"]'); if (!cw) return;
         var w = clean(cw.textContent); if (w && w !== DW.word) { DW.word = w; DW.res = null; CTX = ctxOf(cw); var redo = function () { if (DW.word !== w) return; var o = document.querySelector('#tb .dxsheet'); if (o) o.outerHTML = sheetHtml(); }; lookup(w).then(function (r) { if (DW.word !== w) return; DW.res = r; redo(); withModern(w, r, redo); }); }
         var acts = t.querySelector('.msacts'); if (acts && !t.querySelector('.dxsheet')) acts.insertAdjacentHTML('beforebegin', sheetHtml());
@@ -8339,6 +8347,155 @@
       try { if (!localStorage.getItem('lpTip')) { localStorage.setItem('lpTip', '1'); toast('Tip: press and hold a word to see its meaning and more'); } } catch (x) {}
     }, true);
     window.addEventListener('dblclick', function (e) { var w = inReader(e.target); if (w) { e.preventDefault(); open(w); } }, true);
+
+    /* ---------- choosing a passage: hold a word and slide; drag the handles; tap verse numbers ---------- */
+    var words = function (box) { return Array.prototype.slice.call((box || document).querySelectorAll('.w')).filter(function (e) { return !e.closest('.il') && e.dataset.vk; }); };
+    var boxOf = function (w) { return w.closest('.pane') || w.closest('#rd') || document.body; };
+    var D = null; // { a: anchor word, b: moving end, box, moved }
+    var range = function (a, b) {
+      var all = words(boxOf(a)), i = all.indexOf(a), j = all.indexOf(b); if (i < 0 || j < 0) return;
+      if (i > j) { var t = i; i = j; j = t; }
+      sel = all.slice(i, j + 1).map(function (e) { return [e.dataset.vk, +e.dataset.i]; });
+    };
+    var wordAt = function (x, y) {
+      var el = document.elementFromPoint(x, y); if (!el) return null;
+      var w = inReader(el); if (w) return w;
+      if (el.closest && el.closest('#tb, .selh')) return null;
+      var vs = el.closest && (el.closest('.vs') || el.closest('#rd, .pane')); if (!vs) return null;
+      var ws = words(vs), best = null, bd = 1e9; // the nearest word (in that verse, or on that line of the page)
+      ws.forEach(function (e) { var r = e.getBoundingClientRect(), dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, d = dy * 4 + dx; if (d < bd) { bd = d; best = e; } });
+      return best;
+    };
+    var scroller = function (w) { var n = w; while (n && n !== document.body) { var cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 4) return n; n = n.parentElement; } return document.scrollingElement; };
+    var edge = null, lastXY = null;
+    var autoScroll = function () {
+      clearInterval(edge); edge = null; if (!D || !lastXY) return;
+      var y = lastXY[1], bottom = innerHeight - 90, top = 110;
+      var dir = y < top ? -1 : y > bottom ? 1 : 0; if (!dir) return;
+      var sc = scroller(D.a);
+      edge = setInterval(function () { if (!D) { clearInterval(edge); edge = null; return; } sc.scrollTop += dir * 14; dragTo(lastXY[0], lastXY[1], true); }, 30);
+    };
+    window.__selD = function () { return D; };
+    var dragTo = function (x, y, fromEdge) {
+      if (!D) return; lastXY = [x, y];
+      var w = wordAt(x, y) || wordAt(x, Math.max(70, Math.min(y, innerHeight - 70))); if (!w) { if (!fromEdge) autoScroll(); return; }
+      // the page may have been redrawn since the press began: find the anchor again in the same column
+      if (!D.a.isConnected) { var na = boxOf(w).querySelector('.w[data-vk="' + D.k[0] + '"][data-i="' + D.k[1] + '"]'); if (na) { D.a = na; D.box = boxOf(na); } }
+      if (boxOf(w) === D.box && w !== D.b) { D.b = w; D.moved = true; range(D.a, D.b); markSel(); }
+      if (!fromEdge) autoScroll();
+    };
+    var markSel = function () { // light redraw while the finger moves; the sheet is drawn when it is lifted
+      document.querySelectorAll('.w.sel,.vs.sel').forEach(function (n) { n.classList.remove('sel'); });
+      sel.forEach(function (x) { document.querySelectorAll(x[1] < 0 ? '.vs[data-vk="' + x[0] + '"]' : '.w[data-vk="' + x[0] + '"][data-i="' + x[1] + '"]').forEach(function (n) { n.classList.add('sel'); }); });
+      place();
+    };
+    var endDrag = function () {
+      if (!D) return; var moved = D.moved; D = null; clearInterval(edge); edge = null; document.documentElement.classList.remove('seldrag');
+      if (moved) {
+        // several words chosen: put away the word's dictionary and show what can be done with the passage
+        try { if (sel.length > 1 && typeof drawer !== 'undefined' && drawer && innerWidth <= 800) { drawer = false; var keep = sel.slice(); render(); sel = keep; } } catch (e) {}
+        try { selUpdate(); } catch (e) {}
+        // keep the end of the passage (and its handle) in view above the sheet
+        setTimeout(function () { try {
+          var ws = document.querySelectorAll('#rd .w.sel, .pane .w.sel'), last = ws[ws.length - 1], tb = document.getElementById('tb'); if (!last || !tb) return;
+          var lb = last.getBoundingClientRect().bottom + 40, top = tb.getBoundingClientRect().top;
+          if (top > innerHeight * .3 && lb > top) { var sc = scroller(last), first = ws[0].getBoundingClientRect().top, room = first - 120; sc.scrollTop += Math.min(lb - top, Math.max(0, room)); place(); }
+        } catch (e) {} }, 80);
+      }
+      place();
+    };
+    // the hold has opened the word: keep following the finger
+    var oOpen = open;
+    open = function (w) {
+      // touch moves keep going to the word first pressed, even after the page is redrawn and it leaves the page: listen on it
+      var tm = function (e) { if (!D) return; if (e.cancelable) e.preventDefault(); var t = e.touches[0]; if (t && !w.isConnected) dragTo(t.clientX, t.clientY); };
+      var te = function () { w.removeEventListener('touchmove', tm); w.removeEventListener('touchend', te); w.removeEventListener('touchcancel', te); if (D && !w.isConnected) setTimeout(endDrag, 0); };
+      w.addEventListener('touchmove', tm, { passive: false }); w.addEventListener('touchend', te); w.addEventListener('touchcancel', te);
+      oOpen(w); D = { a: w, b: w, box: boxOf(w), moved: false, k: [w.dataset.vk, w.dataset.i] }; document.documentElement.classList.add('seldrag'); };
+    document.addEventListener('touchmove', function (e) { if (!D) return; if (H) { if (e.cancelable) e.preventDefault(); return; } if (e.cancelable) e.preventDefault(); var t = e.touches[0]; if (t) dragTo(t.clientX, t.clientY); }, { passive: false, capture: true });
+    document.addEventListener('pointermove', function (e) { if (D && !H && e.pointerType !== 'touch') dragTo(e.clientX, e.clientY); }, true);
+    ['touchend', 'touchcancel', 'pointerup'].forEach(function (t) { document.addEventListener(t, function () { if (D) setTimeout(endDrag, 0); H = null; }, true); });
+
+    // two handles at the ends of the selection, to make it longer or shorter
+    var hs = null, H = null;
+    var mk = function (k) { var d = document.createElement('div'); d.className = 'selh selh-' + k; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<i></i>'; document.body.appendChild(d);
+      d.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation(); var ws = sel.length ? document.querySelectorAll('.w.sel') : []; if (!ws.length) return;
+        var first = ws[0], last = ws[ws.length - 1]; H = k; var an = k === 's' ? last : first; D = { a: an, b: k === 's' ? first : last, box: boxOf(first), moved: false, k: [an.dataset.vk, an.dataset.i] };
+        document.documentElement.classList.add('seldrag'); try { d.setPointerCapture(e.pointerId); } catch (x) {}
+      });
+      d.addEventListener('pointermove', function (e) { if (D && H) { e.preventDefault(); dragTo(e.clientX, e.clientY + (H === 's' ? 22 : -22)); } });
+      return d; };
+    var place = function () {
+      if (!hs) hs = { s: mk('s'), e: mk('e') };
+      var on = typeof sel !== 'undefined' && sel.length && view === 'read', ws = on ? document.querySelectorAll('#rd .w.sel, .pane .w.sel') : [];
+      if (!ws.length) { hs.s.style.display = hs.e.style.display = 'none'; return; }
+      var a = ws[0].getBoundingClientRect(), b = ws[ws.length - 1].getBoundingClientRect(), tb = document.getElementById('tb'), tt = tb && tb.getBoundingClientRect(), lim = tt && tt.height && tt.top > innerHeight * .3 ? tt.top : innerHeight;
+      var put = function (h, x, y, show) { h.style.display = show ? 'block' : 'none'; h.style.left = Math.round(x) + 'px'; h.style.top = Math.round(y) + 'px'; };
+      put(hs.s, a.left, a.top, a.bottom > 60 && a.top < lim);
+      put(hs.e, b.right, b.bottom, b.bottom > 60 && b.bottom < lim);
+    };
+    var oSU = selUpdate;
+    selUpdate = function () { var r = oSU.apply(this, arguments); place(); return r; };
+    document.addEventListener('scroll', function () { if (hs && hs.s.style.display !== 'none' || hs && hs.e.style.display !== 'none' || (typeof sel !== 'undefined' && sel.length)) place(); }, true);
+    window.addEventListener('resize', function () { place(); });
+
+    // verse numbers: with verses already chosen, tapping another verse number adds it (or takes it away)
+    document.addEventListener('click', function (e) {
+      var n = e.target.closest && e.target.closest('.vn'); if (!n || typeof sel === 'undefined' || !sel.length) return;
+      var vs = n.closest('.vs'); if (!vs) return; var vk = vs.dataset.vk;
+      if (!sel.every(function (x) { return x[1] < 0; })) return; // a word choice: the app's own handler starts a new verse choice
+      e.stopPropagation(); e.preventDefault();
+      var had = sel.some(function (x) { return x[0] === vk; });
+      sel = had ? sel.filter(function (x) { return x[0] !== vk; }) : sel.concat([[vk, -1]]);
+      var order = words(boxOf(vs)).map(function (w) { return w.dataset.vk; });
+      sel.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]); });
+      selUpdate(); if (!had && !localStorage.getItem('vnTip')) { try { localStorage.setItem('vnTip', '1'); } catch (x) {} toast('Verse added. Tap more verse numbers to add them'); }
+    }, true);
+
+    /* ---------- copying the passage, quoted with its reference ---------- */
+    var SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', ':': '˸' };
+    var sup = function (t) { return String(t).split('').map(function (c) { return SUP[c] || c; }).join(''); };
+    var tidy = function (t) { return t.replace(/\s+([,;:.!?)])/g, '$1').replace(/([(])\s+/g, '$1').replace(/\s+/g, ' ').trim(); };
+    window.__selQuote = function () {
+      if (typeof sel === 'undefined' || !sel.length) return null;
+      var groups = [], byVk = {};
+      sel.forEach(function (x) {
+        var box = document.querySelector('.w[data-vk="' + x[0] + '"]'); if (!box) return; box = boxOf(box);
+        var all = words(box).filter(function (e) { return e.dataset.vk === x[0]; });
+        var g = byVk[x[0]]; if (!g) { g = byVk[x[0]] = { vk: x[0], all: all, pick: {} }; groups.push(g); }
+        if (x[1] < 0) all.forEach(function (e) { g.pick[e.dataset.i] = 1; }); else g.pick[x[1]] = 1;
+      });
+      if (!groups.length) return null;
+      var order = groups[0].all.length ? words(boxOf(groups[0].all[0])).map(function (w) { return w.dataset.vk; }) : [];
+      groups.sort(function (a, b) { return order.indexOf(a.vk) - order.indexOf(b.vk); });
+      var many = groups.length > 1, parts = [], lastCh = null;
+      groups.forEach(function (g, gi) {
+        var seg = [], cur = [], gap = false;
+        g.all.forEach(function (e) { var t = ((e.querySelector('.e') || e).textContent || '').trim(); if (g.pick[e.dataset.i]) { if (gap && cur.length) { seg.push(cur); cur = []; } gap = false; cur.push(t); } else if (cur.length || seg.length) gap = true; });
+        if (cur.length) seg.push(cur);
+        var txt = seg.map(function (w) { return tidy(w.join(' ')); }).join(' … ');
+        var firstI = g.all.findIndex(function (e) { return g.pick[e.dataset.i]; }), lastI = g.all.length - 1 - g.all.slice().reverse().findIndex(function (e) { return g.pick[e.dataset.i]; });
+        if (gi === 0 && firstI > 0) txt = '…' + txt.replace(/^[,;:]\s*/, '');
+        if (gi === groups.length - 1 && lastI < g.all.length - 1) txt = txt.replace(/[,;:]$/, '') + '…';
+        var m = /(\d+):(\d+)$/.exec(g.vk.split('|')[1]) || [];
+        if (many) { txt = sup(lastCh !== null && m[1] !== lastCh ? m[1] + ':' + m[2] : m[2]) + ' ' + txt; }
+        lastCh = m[1]; parts.push(txt);
+      });
+      var f = window.__vcFromSel ? window.__vcFromSel() : null, ref = f ? f.ref : groups[0].vk.split('|')[1], ver = f ? f.ver : '';
+      return { text: parts.join(' '), ref: ref, ver: ver, quote: '“' + parts.join(' ') + '”\n— ' + ref + (ver ? ' (' + ver + ')' : '') };
+    };
+    var copyText = function (t) {
+      var done = function () { toast('Copied'); }, fall = function () { try { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(ta); ta.select(); var okc = document.execCommand('copy'); ta.remove(); if (okc) return done(); } catch (x) {} if (typeof ask === 'function') ask('Copy this text', t, function () {}); };
+      try { if (window.AndroidApp && AndroidApp.copyText) { AndroidApp.copyText(t); return done(); } } catch (x) {}
+      try { navigator.clipboard.writeText(t).then(done, fall); } catch (x) { fall(); }
+    };
+    window.__copyText = copyText;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#tb [data-t="copy"]'); if (!b) return;
+      var q = window.__selQuote(); if (!q) return;
+      e.stopPropagation(); e.preventDefault(); copyText(q.quote);
+    }, true);
   })();
   /* 75. Verse of the day moves off the home page to its own page in the side menu (no more daily pop-up; the phone's
      morning notification stays). And the search boxes suggest as you type: books from the first letter ("j" gives

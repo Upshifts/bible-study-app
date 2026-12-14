@@ -2054,3 +2054,21 @@ details.dxmore[open]>summary{margin-bottom:6px}
 .vcprev canvas.vcs-wd{aspect-ratio:16/9}.vcprev canvas.vcs-pt{aspect-ratio:4/5}
 @media(max-width:800px){.vcbody{grid-template-columns:minmax(0,1fr)}.vcopts,.vcprev{min-width:0}}
 .vcseg{flex-wrap:wrap}
+/* choosing a passage: handles at both ends of the selection */
+.selh{position:fixed;z-index:60;width:28px;height:28px;margin:-28px 0 0 -14px;touch-action:none;display:none;cursor:grab}
+.selh i{position:absolute;left:8px;top:4px;width:18px;height:18px;border-radius:50% 50% 50% 0;background:var(--acc,#4f46e5);box-shadow:0 1px 4px rgba(0,0,0,.3);transform:rotate(135deg)}
+.selh-s i{transform:rotate(135deg)}
+.selh-e{margin:0 0 0 -14px}.selh-e i{top:6px;transform:rotate(-45deg)}
+.selh::before{content:"";position:absolute;left:12px;width:2.5px;background:var(--acc,#4f46e5);height:22px}
+.selh-s::before{top:22px}.selh-e::before{top:-16px}
+html.seldrag,html.seldrag *{-webkit-user-select:none!important;user-select:none!important}
+html.seldrag #rd,html.seldrag .pane{touch-action:none}
+html.seldrag .selh{pointer-events:none}
+html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
+/* a chosen passage reads as one continuous highlight, like the phone's own text selection */
+#rd .w.sel:has(+ .w.sel),#rd .w.sel + .w.sel,.pane .w.sel:has(+ .w.sel),.pane .w.sel + .w.sel{outline:0;border-radius:0}
+#rd .w.sel:has(+ .w.sel),.pane .w.sel:has(+ .w.sel){box-shadow:.3em 0 0 var(--sel)}
+.mspass{margin:4px 14px 12px;padding:14px 16px;border-radius:14px;background:var(--pane,#fff);border:1px solid var(--line)}
+.mspass p{margin:0 0 6px;font:italic 17px/1.5 'Libre Caslon Text',Lora,Georgia,serif;color:var(--ink)}
+.mspass small{font:600 12.5px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--acc);text-transform:uppercase}
+.mspass sup{font:700 .6em Inter,system-ui,sans-serif;font-style:normal;color:var(--acc);margin-right:2px;vertical-align:.5em}
