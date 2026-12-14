@@ -1,12 +1,12 @@
 {
- "web": 80,
- "bundle": "web-80.zip",
+ "web": 81,
+ "bundle": "web-81.zip",
  "bundleMB": 27,
- "apk": 80,
+ "apk": 81,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.2",
+ "apkName": "6.3",
  "apkMB": 28,
- "notes": "• Your account now syncs: sign in on your phone and computer with the same Upshifts account and your highlights, notes, journal, plans, sermons, word studies, Prayer Room (still locked with your PIN) and settings follow you\n• Better dictionary: modern meanings with pronunciation you can hear, examples, word origins and similar words, with the Christian sense first. The 1913 King James English meaning is still there",
+ "notes": "• Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary\n• Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now",
  "win": "6.2",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
