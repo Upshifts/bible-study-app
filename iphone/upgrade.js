@@ -4528,6 +4528,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 87, n: '6.9', items: [["Instant notifications on Android: new messages, people joining, prayer requests, answered prayers and group fasts in your prayer circles now arrive within seconds, even when the app is closed", 'prayer']] },
       { v: 86, n: '6.8', items: [["Chat in your prayer circles: talk and reply to each other like WhatsApp. Swipe a message right to reply, or press and hold it to reply, copy or delete. Unread badges show what you have missed", 'prayer'], ["Notifications: new messages, people joining your circle, prayer requests, answered prayers and group fasts. You see a banner while the app is open, and on Android a notification even when it is closed. Choose what you hear about in Prayer Room, Together", 'prayer'], ["Press and hold the Who I am in Christ verse to keep it on screen. Let go and it carries on", 'home']] },
       { v: 85, n: '6.7', items: [["Choose a passage easily: press and hold a word, then slide your finger to take in more words or more verses. Drag the handles at either end to adjust, or tap verse numbers to add whole verses", 'home'], ["Copy now gives a properly quoted passage with the reference, for example \u201c\u2026who quickeneth the dead\u2026\u201d \u2014 Romans 4:17 (KJV), with small verse numbers when it spans verses. Card uses just the part you chose", 'home']] },
       { v: 84, n: '6.6', items: [["Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning", 'dict']] },
@@ -7455,6 +7456,7 @@
           var pk = TG.j.peek; if (!pk || !pk.ok) return; TG.busy = true; rer();
           call('together_join', { p_code: TG.j.code, p_display: me() }).then(function (r) {
             TG.busy = false; if (!r.ok) { TG.j.peek = { ok: false, error: r.error }; rer(); return; }
+            if (!r.already && window.__push && r.group_id) window.__push(r.group_id, 'join');
             if (pk.kind === 'prayer' && window.__prOpenCircle) { TG.j = { code: '', peek: null }; ls.s('tg_join', null); say(r.already ? 'You are already in this circle' : 'Welcome to ' + pk.name); window.__prOpenCircle(r.group_id); return; }
             if (window.__rpFollow && plan(pk.plan_id)) window.__rpFollow(pk.plan_id, pk.start_date);
             TG.j = { code: '', peek: null }; ls.s('tg_join', null); say(r.already ? 'You are already in this group' : 'Welcome to ' + pk.name);
@@ -9233,7 +9235,7 @@
       rpc('chat_send', { p_group: gid, p_body: body, p_reply: r ? r.id : null }).then(function (res) {
         var m = res && res.message; if (!m || CH.gid !== gid) return; var i = CH.msgs.indexOf(tmp);
         if (CH.msgs.some(function (x) { return x.id === m.id; })) { if (i >= 0) CH.msgs.splice(i, 1); } else if (i >= 0) CH.msgs[i] = m;
-        CH.last = Math.max(CH.last, m.id); CH.readTo = Math.max(CH.readTo || 0, m.id); paint('end');
+        CH.last = Math.max(CH.last, m.id); CH.readTo = Math.max(CH.readTo || 0, m.id); paint('end'); if (window.__push) window.__push(gid, 'msg');
       }, function (e) { tmp.pending = false; tmp.failed = true; tmp.err = errText(e); paint(); toast(tmp.err); });
     };
     var setReply = function (m) { if (!m || m.pending || m.deleted) return; CH.reply = m; var f = document.getElementById('chcomp'), ta = document.getElementById('chtxt'); if (!f) return; var old = f.querySelector('.chrep'); if (old) old.remove();
@@ -9296,7 +9298,7 @@
       return '<section class="prcard prntf"><h2>Notifications</h2>' + (off ? '<p class="prerr">Notifications are turned off for Upshifts Bible on this phone, so you will not hear about new messages.</p><button class="prbtn pri" data-pr="ntfon">Turn on notifications</button>' : '') +
         [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
         (web ? '<button class="prbtn" data-pr="ntfweb">Show notifications on this computer too</button>' : '') +
-        '<p class="prm">' + (a ? 'While the app is closed, your phone checks about every 15 minutes.' : 'You hear about new things while Upshifts Bible is open.') + '</p></section>';
+        '<p class="prm">' + (a ? 'You get notifications even while the app is closed.' : 'You hear about new things while Upshifts Bible is open.') + '</p></section>';
     };
     document.addEventListener('change', function (e) { var t = e.target; if (t && t.dataset && t.dataset.ntf && window.__ntfPrefs) { window.__ntfPrefs(t.dataset.ntf, t.checked); toast(t.checked ? 'Notifications on' : 'Notifications off'); } });
     var openCircle = function (id) { seenCircle(id); C.gid = id; C.dash = null; C.sig = ''; C.ctab = 'chat'; C.msg = ''; go2({ k: 'circle', id: id }); loadCircle(); };
@@ -9450,15 +9452,15 @@
       }
       if (k === 'cp') {
         if (!v('t')) return true; C.busy = true; C.msg = ''; draw();
-        rpc('prayer_add', { p_group: C.gid, p_title: v('t'), p_body: v('b') }).then(function () { C.busy = false; C.ctab = 'prayers'; toast('Shared with the circle'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        rpc('prayer_add', { p_group: C.gid, p_title: v('t'), p_body: v('b') }).then(function () { if (window.__push) window.__push(C.gid, 'prayer'); C.busy = false; C.ctab = 'prayers'; toast('Shared with the circle'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
         return true;
       }
-      if (k === 'canswer') { rpc('prayer_answer', { p_item: f.dataset.id, p_answer: v('note'), p_reopen: false }).then(function () { toast('Praise God! The circle can see it was answered.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail); return true; }
+      if (k === 'canswer') { rpc('prayer_answer', { p_item: f.dataset.id, p_answer: v('note'), p_reopen: false }).then(function () { if (window.__push) window.__push(C.gid, 'answered'); toast('Praise God! The circle can see it was answered.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail); return true; }
       if (k === 'gf') {
         var hours = +v('hours') || +((f.querySelector('[name="plan"]:checked') || {}).value || 24), st = new Date(v('start')).getTime();
         if (!(st > 0)) { C.msg = 'Choose when the fast starts.'; draw(); return true; }
         C.busy = true; C.msg = ''; draw();
-        rpc('fast_create', { p_group: C.gid, p_title: v('t'), p_type: v('type'), p_starts: new Date(st).toISOString(), p_hours: hours, p_focus: v('focus') }).then(function () { C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        rpc('fast_create', { p_group: C.gid, p_title: v('t'), p_type: v('type'), p_starts: new Date(st).toISOString(), p_hours: hours, p_focus: v('focus') }).then(function () { if (window.__push) window.__push(C.gid, 'fast'); C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
         return true;
       }
       return false;
@@ -9841,6 +9843,14 @@
     setInterval(function () { if (document.visibilityState === 'visible') ensure(); }, 5000); // signing in or out takes effect within seconds
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(poll, 800); });
     window.__ntfPoll = poll; window.__ntfShow = show;
+    // wake the other members' phones straight away (instant notifications); harmless when Firebase is not set up
+    window.__push = function (group, kind) {
+      var m = M(); if (!m || !group || !m.session || !m.session()) return;
+      (m.fresh ? m.fresh() : Promise.resolve()).then(function () {
+        var s2 = m.session(); if (!s2) return;
+        return fetch(m.cfg.url + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key, Authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ group: group, kind: kind }), keepalive: true });
+      }).catch(function () {});
+    };
   })();
 
   // reopen a page the app's start-up list doesn't know about
