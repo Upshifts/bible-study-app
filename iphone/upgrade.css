@@ -2008,3 +2008,10 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .dlprog i{display:block;height:8px;border-radius:999px;background:var(--line,#eee);overflow:hidden}.dlprog s{display:block;height:100%;background:var(--acc,#3b1a7a);text-decoration:none;transition:width .3s}
 .dlx{border:0;background:none;color:#B42318;font:inherit;font-weight:600;cursor:pointer}
 .dlmsg{background:#FFF4E5;color:#6B4A12;border-radius:12px;padding:10px 14px;margin:0 0 14px}
+/* modern meanings in the dictionary */
+.dxpron{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;color:var(--mute)}.dxpron span{font-size:1.02em}
+.dxsay{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:none;color:var(--acc,var(--mn-p));border-radius:999px;padding:4px 12px;font:inherit;font-size:.86em;font-weight:600;cursor:pointer}
+.dxety{font-size:.9em;color:var(--mute);line-height:1.55;margin:10px 0 4px}.dxety b{color:var(--ink);font-weight:600}
+.dxsrc{font-size:.78em;color:var(--mute);margin:8px 0 0}.dxsrc a{color:inherit;text-decoration:underline}
+details.dxmore>summary{cursor:pointer;font-weight:600;color:var(--acc,var(--mn-p));padding:4px 0;list-style:revert}
+details.dxmore[open]>summary{margin-bottom:6px}

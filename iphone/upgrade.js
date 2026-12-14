@@ -1023,7 +1023,10 @@
   // Each signed-in person's data lives at data/users/<their id>/<key>, a subtree nobody else can read (not even
   // the artifact's owner). localStorage stays the working copy; changes upload a few seconds later, and newer
   // data from another device is pulled when the app opens or comes back into view. Last change wins, per item.
-  var SYNC_KEYS = ['set', 'lay', 'tpl', 'marks', 'notes', 'pal', 'prs', 'profile', 'cur', 'fav', 'mem', 'plans', 'rp', 'rpcb', 'u15', 'wb', 'pl', 'jr', 'kids', 'qh', 'qcfg', 'hist', 'kingdomgames.v1'];
+  var SYNC_KEYS = ['set', 'lay', 'tpl', 'marks', 'notes', 'pal', 'prs', 'profile', 'cur', 'fav', 'mem', 'plans', 'rp', 'rpcb', 'u15', 'wb', 'pl', 'jr', 'kids', 'qh', 'qcfg', 'hist', 'kingdomgames.v1',
+    'sermons', 'wstudy', 'refl', 'dict_hist', 'wzpins', 'wzquiz', 'kgprog', 'kfills', 'audset', 'pr_meta', 'pr_vault'];
+  // the Prayer Room is one locked (encrypted) whole: it is never merged, the newest copy is kept
+  var SY_ATOMIC = { pr_meta: 1, pr_vault: 1 };
   var CH = 60000; // characters per stored chunk (keeps each record well under the 256 KiB limit, even for Hebrew/Greek text)
   var SY = { db: null, uid: null, state: 'starting', last: store.g('sync.last', 0), err: '', meta: store.g('sync.meta', {}), sent: {}, dirty: {}, timer: 0, busy: false, first: !store.g('sync.meta', null), pending: false };
   function syMeta() { try { localStorage.setItem('sync.meta', JSON.stringify(SY.meta)); localStorage.setItem('sync.last', JSON.stringify(SY.last)); } catch (e) {} }
@@ -1077,7 +1080,7 @@
         var L = raw(k) || '';
         return readKey(k).then(function (R) {
           var B = SY.bv[k], out = L;
-          if (R != null && R !== L && R !== B) out = B == null ? (syMerge(L, R) || L) : (syMerge3(B, L, R) || L); // the online copy changed elsewhere too: combine both
+          if (R != null && R !== L && R !== B && !SY_ATOMIC[k]) out = B == null ? (syMerge(L, R) || L) : (syMerge3(B, L, R) || L); // the online copy changed elsewhere too: combine both
           return (R === out ? Promise.resolve() : writeKey(k, out)).then(function () {
             if ((raw(k) || '') === L) delete SY.dirty[k];
             if (out === L) { SY.bv[k] = L; } else { SY.pendingData = (SY.pendingData || []).filter(function (x) { return x.k !== k; }).concat([{ k: k, v: out, t: Date.now(), merged: true }]); }
@@ -1166,9 +1169,50 @@
     b.innerHTML = '<span>Newer data from your other device is ready.</span><button class="pri" data-act="syncreload">Load it</button><button data-act="syncclose" aria-label="Later">Later</button>';
     document.body.appendChild(b);
   }
+  // Outside Claude, data is saved to the person's Upshifts account (Supabase: sync_all, sync_get, sync_put and sync_del,
+  // each able to reach only that person's own rows). It answers like the claude.ai store, so the steps above are shared.
+  function upsDb() {
+    var M = window.__manna;
+    var call = function (fn, args) {
+      return M.rpc(fn, args || {}).catch(function (e) {
+        var t = String(e && (e.message || e) || ''), er = new Error(t);
+        er.code = /quota_exceeded/.test(t) ? 'quota_exceeded' : /invalid_argument/.test(t) ? 'invalid_argument' : /not_signed_in|JWT|401/.test(t) ? 'not_granted' : 'unavailable';
+        throw er;
+      });
+    };
+    return { collection: function () { return {
+      doc: function (id) { return {
+        get: function () { return call('sync_get', { p_doc: id }).then(function (b) { return { exists: b != null, data: function () { return b; } }; }); },
+        set: function (o) { return call('sync_put', { p_doc: id, p_body: o }); },
+        delete: function () { return call('sync_del', { p_doc: id }); }
+      }; },
+      get: function () { return call('sync_all').then(function (l) { return { docs: (l || []).map(function (x) { return { id: x.doc, data: function () { return x.body; } }; }) }; }); }
+    }; } };
+  }
+  function upsUser() { try { var S = window.__manna && window.__manna.session(); return S && S.user && S.user.id ? S.user.id : null; } catch (e) { return null; } }
+  function upsAttach(id) {
+    var owner = store.g('sync.owner', null);
+    if (owner && owner !== id) { // this device's data belongs to another account: start clean for this one, then load its data
+      SY.frozen = true; SYNC_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      try { localStorage.removeItem('sync.bv'); localStorage.removeItem('sync.meta'); localStorage.setItem('sync.owner', JSON.stringify(id)); } catch (e) {}
+      location.reload(); return;
+    }
+    try { localStorage.setItem('sync.owner', JSON.stringify(id)); } catch (e) {}
+    SY.ups = true; SY.db = upsDb(); SY.uid = id; syPull(true);
+  }
+  function upsWatch() { // sign in and sign out while the app is open
+    var id = upsUser();
+    if (id && !SY.db) upsAttach(id);
+    else if (!id && SY.ups && SY.db) { SY.db = null; SY.ups = false; syStatus('local', 'Sign in to your Upshifts account to save online and see your data on your other devices.'); }
+  }
+  // some parts of the app save without going through store.s; a quick look every few seconds catches those changes
+  setInterval(function () { if (SY.frozen) return; SYNC_KEYS.forEach(function (k) { var r = raw(k) || ''; if (r !== SY.base[k]) syMark(k); }); }, 4000);
   function syStart() {
     var cl = window.claude;
-    if (!cl || typeof cl.use !== 'function') { syStatus('local', 'This copy of the app is not signed in to claude.ai, so it saves on this device only.'); return; }
+    if (!cl || typeof cl.use !== 'function') {
+      if (window.__manna) { var id = upsUser(); setInterval(upsWatch, 4000); if (id) { upsAttach(id); return; } }
+      syStatus('local', 'Sign in to your Upshifts account to save online and see your data on your other devices.'); return;
+    }
     Promise.all([cl.use('db'), cl.use('user')]).then(function (r) {
       var db = r[0], user = r[1];
       if (!db || !user) { syStatus('local', 'Saving online needs you to be signed in to claude.ai. Your data is saved on this device.'); return; }
@@ -1192,7 +1236,7 @@
       var m = document.createElement('div'); m.id = 'syninfo'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Saving online');
       var when = SY.last ? new Date(SY.last).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet';
       m.innerHTML = '<div class="box"><div class="row" style="justify-content:space-between"><b style="font-size:18px">Saving online</b><button class="ib" data-act="syncinfo" aria-label="Close">' + ic('x', 16) + '</button></div>' +
-        (SY.db ? '<p>Your highlights, notes, saved verses, journal, reading plans, settings and Kingdom Games progress are saved to your claude.ai account and appear on any device where you open this app signed in.</p><p class="dim small">Stored privately for you: other people who open this app cannot see it, and neither can its owner. Last saved: ' + esc(when) + '.</p>' + (SY.err ? '<p class="small" style="color:#C0504D">' + esc(SY.err) + '</p>' : '') + '<div class="row"><button class="pri" data-act="syncnow">Sync now</button></div>'
+        (SY.db ? '<p>Your highlights, notes, saved verses, journal, reading plans, sermons, word studies, Prayer Room, settings and Kingdom Games progress are saved to your ' + (SY.ups ? 'Upshifts' : 'claude.ai') + ' account and appear on any device where you sign in.' + (SY.ups ? ' The Prayer Room stays locked with your PIN: it is saved locked, and opens on another device with the same PIN.' : '') + '</p><p class="dim small">Stored privately for you: other people who open this app cannot see it, and neither can its owner. Last saved: ' + esc(when) + '.</p>' + (SY.err ? '<p class="small" style="color:#C0504D">' + esc(SY.err) + '</p>' : '') + '<div class="row"><button class="pri" data-act="syncnow">Sync now</button></div>'
           : '<p>' + esc(SY.err || 'Your data is saved on this device.') + '</p><p class="dim small">Imported Bibles stay on each device because of their size.</p>') + '</div>';
       document.body.appendChild(m); return;
     }
@@ -4342,6 +4386,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 80, n: '6.2', items: [['Your account now syncs: sign in on your phone and computer with the same Upshifts account and your highlights, notes, journal, plans, sermons, word studies, Prayer Room (still locked with your PIN) and settings follow you', 'home'], ['Better dictionary: modern meanings with pronunciation you can hear, examples, word origins and similar words, with the Christian sense first. The 1913 King James English meaning is still there', 'dict']] },
       { v: 79, n: '6.1', items: [['Downloads: one page to get ready for no internet. Download the audio Bible by book or all of it, the full English dictionary, and your free Bibles, see the space used, and remove downloads. In the side menu', 'home']] },
       { v: 78, n: '6.0', items: [['Wallpaper verses on Windows: the Who I am in Christ card on your desktop, with a new verse every 10 minutes, hour or day, even while the app is closed. Find it in the side menu', 'wpset']] },
       { v: 77, n: '5.9.9', items: [['Pray together: in the Prayer Room, Together, start a prayer circle and send the link. Members share prayer requests, tap I prayed, and mark prayers answered', 'prayer'], ['Group fasts: plan a fast for your circle, then join, start and finish it together, and see who is fasting now. It counts in your own fasting goals too', 'prayer']] },
@@ -7784,6 +7829,37 @@
         }).catch(function () { if (!res.e) res.offline = true; return res; });
       });
     };
+    // modern meanings (Merriam-Webster, or Wiktionary) from the Upshifts server's dict function; kept on this device too
+    var MOD = {}, MCACHE = 'upshifts-defs-v1';
+    var modern = function (w) {
+      w = String(w || '').toLowerCase().trim(); if (!/^[a-z][a-z' -]{0,58}$/.test(w)) return Promise.resolve(null);
+      if (MOD[w] !== undefined) return Promise.resolve(MOD[w]);
+      var c = (window.__manna && window.__manna.cfg) || { url: 'https://tolqqpdhtrmthkprtazh.supabase.co', key: 'sb_publishable_IZWjpBML_G9SrwmGS0TkVQ_1Ka0NbAb' };
+      var url = c.url + '/functions/v1/dict?w=' + encodeURIComponent(w);
+      var keepIt = function (j) { MOD[w] = j && j.entries && j.entries.length ? j : null; return MOD[w]; };
+      var fromDevice = window.caches ? caches.open(MCACHE).then(function (cc) { return cc.match(url); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+      return fromDevice.then(function (j0) {
+        if (j0) return keepIt(j0);
+        var slow = new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); });
+        return Promise.race([fetch(url, { headers: { apikey: c.key } }).then(function (r) {
+          if (r.status === 404) return keepIt(null); if (!r.ok) return null;
+          return r.json().then(function (j) { if (window.caches && j.entries && j.entries.length) caches.open(MCACHE).then(function (cc) { cc.put(url, new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {}); return keepIt(j); });
+        }).catch(function () { return null; }), slow]);
+      });
+    };
+    var lookup0 = lookup;
+    lookup = function (w, full) {
+      var base = lookup0(w, full);
+      if (!full) { // the instant answer: add a modern meaning only if it is already on hand
+        return base.then(function (r) { var k = String(r && r.head || clean(w)); if (r && MOD[k]) r.modern = MOD[k]; return r; });
+      }
+      return Promise.all([base, modern(clean(w))]).then(function (x) {
+        var r = x[0] || { word: clean(w), head: clean(w), e: null }, m = x[1];
+        if (!m && r.head && r.head !== r.word) return modern(r.head).then(function (m2) { if (m2) r.modern = m2; return r; });
+        if (m) r.modern = m; return r;
+      });
+    };
+    window.__dictModern = modern;
     window.__dictLookup = lookup;
 
     /* ---------- what an entry looks like ---------- */
@@ -7793,21 +7869,42 @@
         return m;
       });
     };
+    var modernHtml = function (m, compact) {
+      if (!m || !m.entries || !m.entries.length) return '';
+      var E = m.entries, first = E[0], pr = first.mw ? '\\' + first.mw + '\\' : first.ipa, au = (E.filter(function (x) { return x.audio; })[0] || {}).audio;
+      var h = '<div class="dxsec dxmod">' + (pr || au ? '<p class="dxpron">' + (pr ? '<span>' + e3(pr) + '</span>' : '') + (au ? '<button class="dxsay" data-dxsay="' + e3(au) + '" aria-label="Hear how to say it">' + ic('play', 13) + ' Hear it</button>' : '') + '</p>' : '');
+      // in a Bible app the Christian senses come first (each part of speech keeps its own order otherwise)
+      var FAITH = /\b(god|god's|divine|christ|christian|jesus|lord|bible|biblical|scripture|spiritual|sin|sins|holy|heaven|church|religio\w*|theolog\w*|salvation|prophet|apostle|gospel|worship|prayer|faith)\b/i;
+      var GOD = /\b(god|god's|divine|christ|jesus|lord|holy spirit|holy ghost|salvation|sanctif\w*|redeem\w*|redemption)\b/i;
+      var ordered = function (defs) { return defs.map(function (d, i) { return [GOD.test(d.d) ? 0 : FAITH.test(d.d) ? 1 : 2, i, d]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); };
+      (compact ? E.slice(0, 2) : E).forEach(function (en) {
+        h += '<div class="dxpos"><em>' + e3(en.pos) + '</em><ol>' + ordered(en.defs).slice(0, compact ? 2 : 8).map(function (d) { return '<li>' + e3(d.d) + (!compact && d.ex && d.ex[0] ? '<q>' + e3(d.ex[0]) + '</q>' : '') + '</li>'; }).join('') + '</ol>' +
+          (!compact && en.syns && en.syns.length ? '<span class="dxsyn">Similar: ' + en.syns.slice(0, 8).map(function (x) { return '<a data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</a>'; }).join(', ') + '</span>' : '') +
+          (!compact && en.ants && en.ants.length ? '<span class="dxsyn">Opposite: ' + en.ants.slice(0, 6).map(function (x) { return '<a data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</a>'; }).join(', ') + '</span>' : '') + '</div>';
+      });
+      var ety = E.filter(function (x) { return x.ety; })[0], dt = E.filter(function (x) { return x.date; })[0];
+      if (!compact && (ety || dt)) h += '<p class="dxety">' + (ety ? '<b>Origin</b> ' + e3(ety.ety) : '') + (dt ? (ety ? ' · ' : '') + '<b>First known use</b> ' + e3(dt.date) : '') + '</p>';
+      h += '<p class="dxsrc">' + (m.src === 'mw' ? 'From Merriam-Webster’s Collegiate® Dictionary' + (compact ? '' : ' · <a href="https://www.merriam-webster.com/dictionary/' + encodeURIComponent(m.word) + '" target="_blank" rel="noopener">merriam-webster.com</a>') : 'From Wiktionary, the free dictionary' + (compact ? '' : ' (CC BY-SA) · <a href="https://en.wiktionary.org/wiki/' + encodeURIComponent(m.word) + '" target="_blank" rel="noopener">wiktionary.org</a>')) + '</p>';
+      return h + '</div>';
+    };
+    document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-dxsay]'); if (!b) return; e.preventDefault(); e.stopPropagation(); try { var a = new Audio(b.dataset.dxsay); a.play().catch(function () { toast('The pronunciation could not be played'); }); } catch (x) {} }, true);
     var entryHtml = function (r, compact) {
+      if (r && !r.e && r.modern) return '<div class="dxhead"><h3>' + e3(r.modern.entries[0].hw || r.word) + '</h3></div>' + modernHtml(r.modern, compact);
       if (r && r.offline) return '<p class="dxnone">The dictionary site could not be reached for <b>' + e3(r.word) + '</b>. Words from the King James Bible work offline; other words need a connection. Try again when the signal is better.</p>';
       if (!r || !r.e) return '<p class="dxnone">No English meaning found for <b>' + e3(r ? r.word : '') + '</b>.' + (compact ? '' : ' Check the spelling, or try a simpler form of the word.') + '</p>';
       var e = r.e, h = '<div class="dxhead"><h3>' + e3(r.head) + '</h3>' + (r.head !== r.word ? '<span class="dxform">' + e3(r.word) + ' is ' + (r.kjv ? 'an older or related form of' : 'a form of') + ' <b>' + e3(r.head) + '</b></span>' : '') + '</div>';
       if (e.n) h += '<p class="dxname"><span>Name meaning</span>' + e3(e.n) + '</p>';
-      if (e.m && e.m.length) {
+      var mod = r.modern ? modernHtml(r.modern, compact) : ''; h += mod;
+      if (e.m && e.m.length && !(mod && compact)) {
         var ms = e.m.slice();
         if (r.verbFirst) ms.sort(function (a, b) { return (b[0] === 'verb') - (a[0] === 'verb'); });
         var groups = [], seen = {};
         ms.slice(0, compact ? 4 : 12).forEach(function (s) { if (!seen[s[0]]) { seen[s[0]] = []; groups.push(s[0]); } seen[s[0]].push(s); });
-        h += '<div class="dxsec"><h4>Meaning</h4>' + groups.map(function (g) {
+        h += (mod ? '<details class="dxsec dxmore"><summary>More meanings</summary>' : '<div class="dxsec"><h4>Meaning</h4>') + groups.map(function (g) {
           return '<div class="dxpos"><em>' + g + '</em><ol>' + seen[g].map(function (s) {
             return '<li>' + e3(s[1]) + (s[2] ? '<q>' + e3(s[2]) + '</q>' : '') + (!compact && s[3] && s[3].length ? '<span class="dxsyn">Similar: ' + s[3].map(function (x) { return '<a data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</a>'; }).join(', ') + '</span>' : '') + '</li>';
           }).join('') + '</ol></div>';
-        }).join('') + '</div>';
+        }).join('') + (mod ? '</details>' : '</div>');
       }
       if (e.b) h += '<div class="dxsec dxbible"><h4>In the Bible</h4><p>' + linkRefs(compact && e.b.length > 420 ? e.b.slice(0, 400).replace(/\s\S*$/, '') + '…' : e.b) + '</p></div>';
       if (e.o && e.o.length) h += '<div class="dxsec dxold"><h4>In the English of the King James Bible (1913)</h4><ol>' + e.o.slice(0, compact ? 2 : 6).map(function (t) { return '<li>' + e3(t) + '</li>'; }).join('') + '</ol></div>';
@@ -7899,7 +7996,7 @@
         if (w) h += '<article class="dxcard dxday"><small>Word of the day from the King James Bible</small>' + entryHtml({ word: w, head: w, e: D.kjv[w], kjv: true }, true) + '<div class="dxmore"><button class="dxb" data-act="dxword" data-w="' + e3(w) + '">Open</button></div></article>';
       }
       if (DW.hist.length) h += '<div class="dxhist"><h4>Recent</h4>' + DW.hist.map(function (x) { return '<button data-act="dxword" data-w="' + e3(x) + '">' + e3(x) + '</button>'; }).join('') + '</div>';
-      h += '<p class="dxcredit">Meanings from WordNet 3.1 (Princeton University), Webster’s Unabridged Dictionary (1913), Easton’s Bible Dictionary (1897) and Hitchcock’s Bible Names; word list from dwyl english-words. Every word in the King James Bible works offline.</p></div>';
+      h += '<p class="dxcredit">Modern meanings from Merriam-Webster’s Collegiate® Dictionary or Wiktionary (CC BY-SA); more from WordNet 3.1 (Princeton University), Webster’s Unabridged Dictionary (1913), Easton’s Bible Dictionary (1897) and Hitchcock’s Bible Names; word list from dwyl english-words. Every word in the King James Bible works offline.</p></div>';
       return h;
     };
     var show = function (w) {
