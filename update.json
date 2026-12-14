@@ -1,12 +1,12 @@
 {
- "web": 81,
- "bundle": "web-81.zip",
+ "web": 82,
+ "bundle": "web-82.zip",
  "bundleMB": 27,
- "apk": 81,
+ "apk": 82,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "6.3",
+ "apkName": "6.4",
  "apkMB": 28,
- "notes": "• Press and hold a word and its meaning in that verse comes first: \"departed\" in Matthew 15:29 shows \"to pass over, withdraw, depart\" from the Greek, then the matching everyday English sense, then the full dictionary\n• Syncing now happens quietly in the background with no pop-ups. To sync straight away, open your account and tap Sync now",
+ "notes": "• Mark your Bible like Logos: marker-pen highlights in five colours, box and colour box, brackets around a whole phrase, small capitals and outlined letters. Highlights and underlines now run unbroken across the words you pick",
  "win": "6.3",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
