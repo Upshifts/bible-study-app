@@ -4178,6 +4178,25 @@
     };
   })();
 
+  // "Who I am in Christ": press and hold anywhere to keep the verse on screen; let go and it carries on
+  window.__idHold = function (sp, hide, ms) {
+    var left = ms, t0 = Date.now(), tm = setTimeout(hide, ms), held = false;
+    var bar = sp.querySelector('.idbar b'), tip = document.createElement('div');
+    tip.className = 'idhold'; tip.setAttribute('aria-live', 'polite'); sp.appendChild(tip);
+    var hold = function (e) {
+      if (held || (e.target.closest && e.target.closest('button, a, [data-wp], #idgo'))) return;
+      held = true; clearTimeout(tm); left -= Date.now() - t0; sp.classList.add('idpaused'); tip.textContent = 'Paused. Let go to carry on';
+    };
+    var go = function () {
+      if (!held) return; held = false; sp.classList.remove('idpaused'); tip.textContent = '';
+      left = Math.max(left, 2500); t0 = Date.now(); tm = setTimeout(hide, left);
+      if (bar) { var done = 1 - left / ms; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = 'idbar ' + (ms / 1000) + 's linear both'; bar.style.animationDelay = (-done * ms / 1000) + 's'; }
+    };
+    sp.addEventListener('pointerdown', hold); sp.addEventListener('touchstart', hold, { passive: true });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (t) { sp.addEventListener(t, go); });
+    sp.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    return { stop: function () { clearTimeout(tm); } };
+  };
   // 38. brand splash: the full logo shows while the app loads, then fades (tap to skip); icon-only artwork elsewhere
   (function () {
     var sp = document.getElementById('bsplash'); if (!sp) return;
@@ -4191,7 +4210,7 @@
       bars(ip0 && ip0.bg ? ip0.bg : '#FFFDF8', !(ip0 && ip0.dark)); var hide0 = hide; hide = function () { bars('#2A0866', false); hide0(); };
       var go = document.getElementById('idgo'); if (go) go.addEventListener('click', hide);
       var since = (window.performance && performance.now) ? performance.now() : 0;
-      setTimeout(hide, navigator.webdriver && !window.__idtest ? 200 : Math.max(1500, 10000 - since));
+      if (navigator.webdriver && !window.__idtest) setTimeout(hide, 200); else window.__idHold(sp, hide, Math.max(1500, 10000 - since));
       return;
     }
     sp.addEventListener('click', hide);
@@ -4509,6 +4528,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 86, n: '6.8', items: [["Chat in your prayer circles: talk and reply to each other like WhatsApp. Swipe a message right to reply, or press and hold it to reply, copy or delete. Unread badges show what you have missed", 'prayer'], ["Notifications: new messages, people joining your circle, prayer requests, answered prayers and group fasts. You see a banner while the app is open, and on Android a notification even when it is closed. Choose what you hear about in Prayer Room, Together", 'prayer'], ["Press and hold the Who I am in Christ verse to keep it on screen. Let go and it carries on", 'home']] },
       { v: 85, n: '6.7', items: [["Choose a passage easily: press and hold a word, then slide your finger to take in more words or more verses. Drag the handles at either end to adjust, or tap verse numbers to add whole verses", 'home'], ["Copy now gives a properly quoted passage with the reference, for example \u201c\u2026who quickeneth the dead\u2026\u201d \u2014 Romans 4:17 (KJV), with small verse numbers when it spans verses. Card uses just the part you chose", 'home']] },
       { v: 84, n: '6.6', items: [["Better meanings for words with no Greek or Hebrew word behind them: the app now reads how the word is used in the verse. \"even God\" shows the adverb meaning, not \"evening\"; \"at even\" still means evening; words like \"quickeneth\" and \"shall rise\" show the verb meaning", 'dict']] },
       { v: 83, n: '6.5', items: [["Make a card from anything you select: a word, a line or several verses. Tap Card, then choose a design (Classic, Minimal, Left, Bold, Panel, Card), a background, one of 20 fonts, a text colour and size, and a shape (Square, Portrait, Story or Wide). You can edit the words, and your last design is remembered", 'home']] },
@@ -6415,7 +6435,7 @@
       var gone = false, hide = function () { if (gone) return; gone = true; bars('#2A0866', false); sp.style.opacity = '0'; setTimeout(function () { if (sp.parentNode) sp.remove(); }, 480); };
       var go = sp.querySelector('#idgo'); if (go) go.addEventListener('click', hide);
       if (wp) wp.addEventListener('click', function () { hide(); setTimeout(function () { if (window.__wpOpen) window.__wpOpen(); }, 350); });
-      setTimeout(hide, 10000);
+      window.__idHold(sp, hide, 10000);
     };
     window.__idShowAgain = show;
     document.addEventListener('visibilitychange', function () {
@@ -8766,6 +8786,7 @@
     var FT = [['water', 'Water fast', 'No food; water only.'], ['full', 'Absolute fast', 'No food and no water. Keep it short (Esther 4:16).'], ['daniel', 'Daniel fast', 'Vegetables, fruit, grains and water; no meat, sweets or wine (Daniel 1:12, 10:3).'], ['partial', 'Partial fast', 'No food from morning until evening, then a simple meal.'], ['liquid', 'Liquid fast', 'Juices, broths and water only.'], ['meal', 'Skip a meal', 'Give one meal to prayer.'], ['media', 'Media fast', 'No social media, TV or games; give the time to God.'], ['custom', 'My own fast', 'You decide what to give up.']];
     var ftName = function (k) { var f = FT.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : 'Fast'; };
     var ICON = {
+      x: '<path d="M6 6l12 12M18 6 6 18"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
       today: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 5v3M5 9.5l2 2M19 9.5l-2 2"/>',
       list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
       bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
@@ -8947,7 +8968,7 @@
       if (!META) return '<div class="prpage" ' + st + '>' + head('Prayer Room') + (P.stage === 'new' || P.stage === 'confirm' ? pinPad(P.stage === 'new' ? 'Choose a 4-digit PIN' : 'Enter it again', P.stage === 'new' ? 'You will use it to open your Prayer Room.' : 'To make sure it is right.') : welcome()) + '</div>';
       if (!P.key) { if (!P.stage) P.stage = 'unlock'; return '<div class="prpage" ' + st + '>' + head('Prayer Room') + pinPad('Prayer Room', P.busy ? 'Opening…' : 'Enter your PIN') + '</div>'; }
       if (P.stage === 'cold' || P.stage === 'cnew' || P.stage === 'cconf') return '<div class="prpage" ' + st + '>' + head('Change PIN', 1) + pinPad(P.stage === 'cold' ? 'Enter your current PIN' : P.stage === 'cnew' ? 'Choose a new PIN' : 'Enter the new PIN again') + '</div>';
-      if (P.pend) { var pg = P.pend; P.pend = null; P.tab = 'together'; C.gid = pg; C.dash = null; C.sig = ''; C.ctab = 'prayers'; P.sub = { k: 'circle', id: pg }; loadCircle(); }
+      if (P.pend) { var pg = P.pend; P.pend = null; P.tab = 'together'; seenCircle(pg); C.gid = pg; C.dash = null; C.sig = ''; C.ctab = 'chat'; P.sub = { k: 'circle', id: pg }; loadCircle(); }
       var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', together: 'Pray together', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
       if (s) {
         body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
@@ -8963,6 +8984,7 @@
       var y = m.scrollTop; m.innerHTML = html(); m.scrollTop = y;
       var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none';
       var f = document.querySelector('.prform [name="kind"]:checked'); if (f) document.querySelector('.prform').classList.toggle('isfast', f.value === 'fast');
+      if (P.sub && P.sub.k === 'circle' && C.ctab === 'chat') chatMount(); else chatStop();
     };
     var go2 = function (sub) { P.sub = sub; draw(); var m = document.getElementById('main'); if (m) m.scrollTop = 0; };
     var findP = function (id) { return P.D.prayers.filter(function (x) { return x.id === id; })[0]; };
@@ -9073,7 +9095,7 @@
       if (k === 'goals') { ['fw', 'hw', 'fm', 'pw'].forEach(function (x) { var n = +v(x); if (n >= 0) D.goals[x] = n; }); save(); return go2(null); }
     };
     document.addEventListener('click', function (e) {
-      if (view !== 'prayer') return; var b = e.target.closest && e.target.closest('[data-pr]'); if (!b || !b.closest('.prpage')) return;
+      if (view !== 'prayer') return; var b = e.target.closest && e.target.closest('[data-pr]'); if (!b || !(b.closest('.prpage') || b.closest('#chmenu'))) return;
       e.preventDefault(); e.stopPropagation(); act2(b.dataset.pr, b);
     }, true);
     document.addEventListener('submit', function (e) { var f = e.target; if (!f.dataset || !f.dataset.prform) return; e.preventDefault(); e.stopPropagation(); if (P.D) submit(f); }, true);
@@ -9110,16 +9132,174 @@
     var errText = function (e) { var t = e && (e.message || e.msg || e.error_description || e.hint || e.error) || (typeof e === 'string' ? e : ''); return /network|fetch|offline|Failed/i.test(t) || !t ? 'No connection. Try again.' : String(t).replace(/^.*?exception:\s*/i, ''); };
     var loadCircles = function () {
       if (!signedIn()) { C.groups = []; return Promise.resolve(); }
-      return rpc('together_my_groups').then(function (g) { C.groups = (g || []).filter(function (x) { return x.kind === 'prayer'; }); setJ('pr_circles', C.groups); }, function () { if (!C.groups) C.groups = getJ('pr_circles', []); });
+      chatUnread(); return rpc('together_my_groups').then(function (g) { C.groups = (g || []).filter(function (x) { return x.kind === 'prayer'; }); setJ('pr_circles', C.groups); }, function () { if (!C.groups) C.groups = getJ('pr_circles', []); });
     };
     var loadCircle = function (quiet) {
       var id = C.gid; if (!id) return Promise.resolve();
       return rpc('prayer_circle', { p_group: id }).then(function (d) {
         var sig = JSON.stringify(d); if (C.gid !== id) return; var ch = sig !== C.sig; C.sig = sig; C.dash = d;
-        if (!quiet || (ch && !document.querySelector('.prpage .prform'))) draw();
+        if (!quiet || (ch && !document.querySelector('.prpage .prform') && C.ctab !== 'chat')) draw();
       }, function (e) { if (!quiet) { C.msg = errText(e); draw(); } });
     };
-    var openCircle = function (id) { C.gid = id; C.dash = null; C.sig = ''; C.ctab = 'prayers'; C.msg = ''; go2({ k: 'circle', id: id }); loadCircle(); };
+    /* ---------- CHAT: talk and reply to each other, like WhatsApp ---------- */
+    var CH = { gid: null, msgs: [], last: 0, more: false, busy: false, draft: {}, reply: null, timer: null, unread: {}, n: 0, menu: null, loaded: false, err: '' };
+    var chatUnread = function () { if (!signedIn()) return; rpc('chat_unread').then(function (u) { var o = JSON.stringify(CH.unread); CH.unread = u || {}; if (CH.gid && C.ctab === 'chat') delete CH.unread[CH.gid]; if (o !== JSON.stringify(CH.unread) && view === 'prayer' && !(P.sub && P.sub.k === 'circle' && C.ctab === 'chat') && !document.querySelector('.prpage .prform')) draw(); }, function () {}); };
+    setInterval(function () { if (view === 'prayer' && P.key && document.visibilityState === 'visible') chatUnread(); }, 30000);
+    var COL = ['#C2185B', '#6A1B9A', '#1565C0', '#00838F', '#2E7D32', '#EF6C00', '#AD1457', '#4527A0', '#00695C', '#8D6E63'];
+    var colOf = function (id) { var h = 0; String(id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return COL[h % COL.length]; };
+    var hm = function (t) { return new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+    var dayOf = function (t) { var d = new Date(t), n = new Date(), y = new Date(Date.now() - 864e5); return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: Date.now() - d < 6 * 864e5 ? 'long' : undefined, day: 'numeric', month: 'long', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
+    var linkify = function (t) { return es(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'); };
+    var SEND = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
+    var chatShell = function () {
+      var r = CH.reply;
+      return '<div class="prchatw"><div class="prchat" id="prchat" role="log" aria-live="polite" aria-label="Messages"></div><button class="chjump" id="chjump" hidden aria-label="Newest messages">' + ico('down', 18) + '<span></span></button>' +
+        '<form class="chcomp" id="chcomp" data-prform="chat">' + (r ? '<div class="chrep"><span style="border-color:' + colOf(r.author) + '"><b style="color:' + colOf(r.author) + '">' + (r.mine ? 'You' : es(r.name)) + '</b>' + es(r.body || 'This message was deleted').slice(0, 140) + '</span><button type="button" class="ib" data-pr="chnorep" aria-label="Cancel reply">' + ico('x', 16) + '</button></div>' : '') +
+        '<div class="chrow"><textarea id="chtxt" rows="1" maxlength="4000" placeholder="Message" aria-label="Message"></textarea><button type="submit" class="chsend" aria-label="Send">' + SEND + '</button></div></form></div>';
+    };
+    var bubble = function (m, prev, me) {
+      var mine = m.mine, first = !prev || prev.author !== m.author || dayOf(prev.at) !== dayOf(m.at) || new Date(m.at) - new Date(prev.at) > 6e5;
+      var h = '<div class="chm' + (mine ? ' me' : '') + (first ? ' first' : '') + '" data-id="' + m.id + '"><div class="chb' + (m.deleted ? ' del' : '') + (m.pending ? ' pend' : '') + (m.failed ? ' fail' : '') + '">';
+      if (!mine && first) h += '<b class="chn" style="color:' + colOf(m.author) + '">' + es(m.name) + '</b>';
+      if (m.reply && !m.deleted) h += '<button class="chq" data-pr="chq" data-id="' + m.reply.id + '" style="border-color:' + colOf(m.reply.author || m.reply.name) + '"><b style="color:' + colOf(m.reply.author || m.reply.name) + '">' + es(m.reply.name) + '</b><span>' + (m.reply.deleted ? '<i>This message was deleted</i>' : es(m.reply.body)) + '</span></button>';
+      h += m.deleted ? '<span class="cht"><i>' + (mine ? 'You deleted this message' : 'This message was deleted') + '</i></span>' : '<span class="cht">' + linkify(m.body) + '</span>';
+      h += '<span class="chtime">' + hm(m.at) + (mine && !m.deleted ? (m.failed ? ' <em class="chfail">Not sent · tap to retry</em>' : m.pending ? ' <span class="chtick" aria-label="Sending">' + ico('clock', 12) + '</span>' : ' <span class="chtick" aria-label="Sent">✓</span>') : '') + '</span></div></div>';
+      return h;
+    };
+    var paint = function (keep) {
+      var box = document.getElementById('prchat'); if (!box) return;
+      var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, h = '', prev = null;
+      if (CH.err && !CH.msgs.length) h = '<p class="chempty">' + es(CH.err) + '</p>';
+      else if (!CH.loaded) h = '<p class="chempty">Loading messages…</p>';
+      else if (!CH.msgs.length) h = '<div class="chempty"><b>Say hello to the circle</b><p>Messages here are seen only by the members of this circle.</p></div>';
+      else {
+        if (CH.more) h += '<button class="chold" data-pr="chold">' + (CH.busy ? 'Loading…' : 'Show earlier messages') + '</button>';
+        CH.msgs.forEach(function (m) { if (!prev || dayOf(prev.at) !== dayOf(m.at)) h += '<div class="chday"><span>' + es(dayOf(m.at)) + '</span></div>'; if (CH.firstUnread && m.id === CH.firstUnread) h += '<div class="chday chnew"><span>Unread messages</span></div>'; h += bubble(m, prev); prev = m; });
+      }
+      var oldH = box.scrollHeight, oldT = box.scrollTop;
+      box.innerHTML = h;
+      if (keep === 'top') box.scrollTop = box.scrollHeight - oldH + oldT;
+      else if (keep === 'end' || atEnd) box.scrollTop = box.scrollHeight;
+      else box.scrollTop = oldT;
+    };
+    var markRead = function () { var real = CH.msgs.filter(function (m) { return typeof m.id === 'number'; }); if (!real.length || !CH.gid) return; var last = real[real.length - 1].id; if (CH.readTo >= last) return; CH.readTo = last; rpc('chat_read', { p_group: CH.gid, p_last: last }).then(function () {}, function () {}); delete CH.unread[CH.gid]; };
+    var chatLoad = function () {
+      var gid = CH.gid;
+      return rpc('chat_list', { p_group: gid, p_after: 0 }).then(function (r) {
+        if (CH.gid !== gid) return; CH.loaded = true; CH.err = ''; CH.msgs = r.messages || []; CH.more = !!r.more; CH.readTo = r.read || 0;
+        var fu = CH.msgs.filter(function (m) { return m.id > (r.read || 0) && !m.mine; })[0]; CH.firstUnread = fu ? fu.id : null;
+        CH.last = CH.msgs.length ? CH.msgs[CH.msgs.length - 1].id : 0; paint('end');
+        if (fu) { var el = document.querySelector('.chm[data-id="' + fu.id + '"]'), box = document.getElementById('prchat'); if (el && box) box.scrollTop = Math.max(0, el.offsetTop - 80); }
+        markRead();
+      }, function (e) { if (CH.gid !== gid) return; CH.err = errText(e); paint(); });
+    };
+    var chatPoll = function () {
+      if (!CH.gid || CH.pollBusy || !document.getElementById('prchat') || document.visibilityState !== 'visible') return;
+      CH.pollBusy = true; var gid = CH.gid;
+      rpc('chat_list', { p_group: gid, p_after: CH.last }).then(function (r) {
+        CH.pollBusy = false; if (CH.gid !== gid) return;
+        var add = (r.messages || []).filter(function (m) { return !CH.msgs.some(function (x) { return x.id === m.id; }); });
+        if (add.length) {
+          var box = document.getElementById('prchat'), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+          CH.msgs = CH.msgs.concat(add); CH.last = add[add.length - 1].id; paint();
+          if (!atEnd) { var j = document.getElementById('chjump'); if (j) { j.hidden = false; CH.newBelow = (CH.newBelow || 0) + add.filter(function (m) { return !m.mine; }).length; j.querySelector('span').textContent = CH.newBelow || ''; } }
+          else markRead();
+          try { if (add.some(function (m) { return !m.mine; }) && navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+        }
+        // deletions by others show up on the next full refresh
+        if (++CH.n % 10 === 0) rpc('chat_list', { p_group: gid, p_after: 0 }).then(function (r2) { if (CH.gid !== gid) return; var map = {}; (r2.messages || []).forEach(function (m) { map[m.id] = m; }); var ch = false; CH.msgs.forEach(function (m, i) { var n = map[m.id]; if (n && n.deleted !== m.deleted) { CH.msgs[i] = n; ch = true; } }); if (ch) paint(); }, function () {});
+      }, function () { CH.pollBusy = false; });
+    };
+    var chatStop = function () { clearInterval(CH.timer); CH.timer = null; closeMenu(); };
+    var chatMount = function () {
+      if (CH.gid !== C.gid) { CH.gid = C.gid; CH.msgs = []; CH.loaded = false; CH.last = 0; CH.more = false; CH.reply = null; CH.err = ''; CH.newBelow = 0; CH.readTo = 0; }
+      if (!CH.timer) chatLoad(); // coming (back) to the chat: fetch it fresh, with the unread marker in the right place
+      paint(CH.loaded ? 'end' : null);
+      var ta = document.getElementById('chtxt'); if (ta) { ta.value = CH.draft[CH.gid] || ''; grow(ta); if (CH.focus) { ta.focus(); CH.focus = false; } }
+      var box = document.getElementById('prchat'); if (box) box.addEventListener('scroll', function () { if (box.scrollHeight - box.scrollTop - box.clientHeight < 60) { var j = document.getElementById('chjump'); if (j && !j.hidden) { j.hidden = true; CH.newBelow = 0; } markRead(); } if (box.scrollTop < 40 && CH.more && !CH.busy) older(); }, { passive: true });
+      if (!CH.timer) CH.timer = setInterval(chatPoll, 3000);
+    };
+    var older = function () {
+      var first = CH.msgs.filter(function (m) { return typeof m.id === 'number'; })[0]; if (!first) return; CH.busy = true; paint('top'); var gid = CH.gid;
+      rpc('chat_list', { p_group: gid, p_before: first.id }).then(function (r) { CH.busy = false; if (CH.gid !== gid) return; CH.msgs = (r.messages || []).concat(CH.msgs); CH.more = !!r.more; paint('top'); }, function () { CH.busy = false; paint('top'); });
+    };
+    var grow = function (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
+    var sendMsg = function (text, retry) {
+      var body = String(text || '').trim(); if (!body || !CH.gid) return;
+      var r = retry ? retry.reply : CH.reply, tmp = retry || { id: 'p' + Date.now(), pending: true, mine: true, author: 'me', name: 'You', body: body, at: new Date().toISOString(), reply: r ? { id: r.id, name: r.mine ? 'You' : r.name, author: r.author, body: (r.body || '').slice(0, 160), deleted: r.deleted } : null };
+      tmp.failed = false; tmp.pending = true;
+      if (!retry) { CH.msgs.push(tmp); CH.reply = null; CH.draft[CH.gid] = ''; var rp = document.querySelector('#chcomp .chrep'); if (rp) rp.remove(); }
+      paint('end'); var gid = CH.gid;
+      rpc('chat_send', { p_group: gid, p_body: body, p_reply: r ? r.id : null }).then(function (res) {
+        var m = res && res.message; if (!m || CH.gid !== gid) return; var i = CH.msgs.indexOf(tmp);
+        if (CH.msgs.some(function (x) { return x.id === m.id; })) { if (i >= 0) CH.msgs.splice(i, 1); } else if (i >= 0) CH.msgs[i] = m;
+        CH.last = Math.max(CH.last, m.id); CH.readTo = Math.max(CH.readTo || 0, m.id); paint('end');
+      }, function (e) { tmp.pending = false; tmp.failed = true; tmp.err = errText(e); paint(); toast(tmp.err); });
+    };
+    var setReply = function (m) { if (!m || m.pending || m.deleted) return; CH.reply = m; var f = document.getElementById('chcomp'), ta = document.getElementById('chtxt'); if (!f) return; var old = f.querySelector('.chrep'); if (old) old.remove();
+      f.insertAdjacentHTML('afterbegin', '<div class="chrep"><span style="border-color:' + colOf(m.author) + '"><b style="color:' + colOf(m.author) + '">' + (m.mine ? 'You' : es(m.name)) + '</b>' + es(m.body).slice(0, 140) + '</span><button type="button" class="ib" data-pr="chnorep" aria-label="Cancel reply">' + ico('x', 16) + '</button></div>');
+      if (ta) ta.focus(); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} };
+    var findM = function (id) { return CH.msgs.filter(function (m) { return String(m.id) === String(id); })[0]; };
+    var closeMenu = function () { var x = document.getElementById('chmenu'); if (x) x.remove(); document.querySelectorAll('.chm.sel').forEach(function (n) { n.classList.remove('sel'); }); CH.menu = null; };
+    var openMenu = function (m, el) {
+      closeMenu(); if (!m || m.pending) return; CH.menu = m; el.classList.add('sel');
+      var admin = C.dash && C.dash.admin, items = (m.deleted ? [] : [['chreply', 'Reply'], ['chcopy', 'Copy']]).concat((m.mine || admin) && !m.deleted ? [['chdel', m.mine ? 'Delete' : 'Delete for everyone']] : []);
+      if (!items.length) { el.classList.remove('sel'); return; }
+      var r = el.querySelector('.chb').getBoundingClientRect(), d = document.createElement('div'); d.id = 'chmenu'; d.className = 'chmenu'; d.setAttribute('role', 'menu');
+      d.innerHTML = items.map(function (it) { return '<button role="menuitem" data-pr="' + it[0] + '" class="' + (it[0] === 'chdel' ? 'danger' : '') + '">' + it[1] + '</button>'; }).join('');
+      document.body.appendChild(d); var top = r.bottom + 6; if (top + d.offsetHeight > innerHeight - 90) top = Math.max(70, r.top - d.offsetHeight - 6);
+      d.style.top = top + 'px'; d.style.left = Math.max(10, Math.min(innerWidth - d.offsetWidth - 10, m.mine ? r.right - d.offsetWidth : r.left)) + 'px';
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    };
+    var chatAct = function (a, b) {
+      switch (a) {
+        case 'chnorep': CH.reply = null; var rp = document.querySelector('#chcomp .chrep'); if (rp) rp.remove(); return true;
+        case 'chold': if (!CH.busy) older(); return true;
+        case 'chq': var t = document.querySelector('.chm[data-id="' + b.dataset.id + '"]'), box = document.getElementById('prchat');
+          if (t && box) { box.scrollTop = t.offsetTop - box.clientHeight / 3; t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } else toast('That message is further back. Tap “Show earlier messages”'); return true;
+        case 'chreply': var m = CH.menu; closeMenu(); setReply(m); return true;
+        case 'chcopy': var m2 = CH.menu; closeMenu(); if (m2) { if (window.__copyText) window.__copyText(m2.body); else try { navigator.clipboard.writeText(m2.body).then(function () { toast('Copied'); }); } catch (e) {} } return true;
+        case 'chdel': var m3 = CH.menu; if (!m3) return true; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return true; } closeMenu();
+          m3.deleted = true; m3.body = ''; paint(); rpc('chat_delete', { p_id: m3.id }).then(function () {}, function (e) { toast(errText(e)); chatLoad(); }); return true;
+      }
+      return false;
+    };
+    // tap, hold and swipe on messages
+    (function () {
+      var t = null;
+      document.addEventListener('pointerdown', function (e) {
+        if (e.target.closest && !e.target.closest('#chmenu') && document.getElementById('chmenu')) { closeMenu(); }
+        var el = e.target.closest && e.target.closest('#prchat .chm'); if (!el) return;
+        t = { el: el, x: e.clientX, y: e.clientY, dx: 0, long: setTimeout(function () { if (t && Math.abs(t.dx) < 8) { t.fired = true; openMenu(findM(el.dataset.id), el); } }, 480) };
+      }, true);
+      document.addEventListener('pointermove', function (e) {
+        if (!t) return; var dx = e.clientX - t.x, dy = e.clientY - t.y;
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { clearTimeout(t.long); t.el.style.transform = ''; t = null; return; }
+        if (dx > 6) { clearTimeout(t.long); t.dx = dx; t.el.style.transform = 'translateX(' + Math.min(dx, 80) + 'px)'; t.el.classList.toggle('chsw', dx > 55); }
+      }, true);
+      var up = function () { if (!t) return; clearTimeout(t.long); if (t.fired) { CH.eat = Date.now(); } var el = t.el, dx = t.dx; el.style.transform = ''; el.classList.remove('chsw'); if (dx > 55) setReply(findM(el.dataset.id)); t = null; };
+      document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+      document.addEventListener('contextmenu', function (e) { var el = e.target.closest && e.target.closest('#prchat .chm'); if (el) { e.preventDefault(); openMenu(findM(el.dataset.id), el); } }, true);
+      document.addEventListener('click', function (e) { if (CH.eat && Date.now() - CH.eat < 600 && e.target.closest && e.target.closest('#prchat')) { CH.eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+      document.addEventListener('click', function (e) {
+        var j = e.target.closest && e.target.closest('#chjump'); if (j) { var box = document.getElementById('prchat'); if (box) box.scrollTop = box.scrollHeight; j.hidden = true; CH.newBelow = 0; markRead(); return; }
+        var f = e.target.closest && e.target.closest('#prchat .chb.fail'); if (f) { var m = findM(f.parentNode.dataset.id); if (m) sendMsg(m.body, m); }
+      });
+      document.addEventListener('input', function (e) { if (e.target.id === 'chtxt') { CH.draft[CH.gid] = e.target.value; grow(e.target); } });
+      document.addEventListener('keydown', function (e) { if (e.target.id === 'chtxt' && e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); var ta = e.target; sendMsg(ta.value); ta.value = ''; grow(ta); ta.focus(); } });
+    })();
+    window.__prChat = CH; window.__prChatUnread = function () { chatUnread(); };
+    var seenCircle = function (g) { try { if (window.AndroidApp && AndroidApp.clearNotify) AndroidApp.clearNotify(g); } catch (e) {} var w = document.querySelector('.ntfwrap'); if (w) w.querySelectorAll('[data-g^="' + g + '"]').forEach(function (n) { n.remove(); }); };
+    var ntfCard = function () {
+      var p = window.__ntfGet ? window.__ntfGet() : { chat: true, joins: true, prayers: true }, a = window.AndroidApp, off = a && a.notifyAllowed && !a.notifyAllowed();
+      var web = !a && window.Notification && Notification.permission === 'default';
+      return '<section class="prcard prntf"><h2>Notifications</h2>' + (off ? '<p class="prerr">Notifications are turned off for Upshifts Bible on this phone, so you will not hear about new messages.</p><button class="prbtn pri" data-pr="ntfon">Turn on notifications</button>' : '') +
+        [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
+        (web ? '<button class="prbtn" data-pr="ntfweb">Show notifications on this computer too</button>' : '') +
+        '<p class="prm">' + (a ? 'While the app is closed, your phone checks about every 15 minutes.' : 'You hear about new things while Upshifts Bible is open.') + '</p></section>';
+    };
+    document.addEventListener('change', function (e) { var t = e.target; if (t && t.dataset && t.dataset.ntf && window.__ntfPrefs) { window.__ntfPrefs(t.dataset.ntf, t.checked); toast(t.checked ? 'Notifications on' : 'Notifications off'); } });
+    var openCircle = function (id) { seenCircle(id); C.gid = id; C.dash = null; C.sig = ''; C.ctab = 'chat'; C.msg = ''; go2({ k: 'circle', id: id }); loadCircle(); };
     clearInterval(C.poll); C.poll = setInterval(function () { if (view === 'prayer' && P.key && P.sub && P.sub.k === 'circle' && document.visibilityState === 'visible') loadCircle(true); }, 20000);
     var initials = function (n) { return es(String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()); };
     var avatar = function (m) { return '<span class="prav">' + (m.photo ? '<img src="' + es(m.photo) + '" alt="" loading="lazy">' : initials(m.name)) + '</span>'; };
@@ -9130,10 +9310,12 @@
       if (C.groups === null) { loadCircles().then(draw); return '<p class="prm">Loading your circles…</p>'; }
       var h = '<p class="prm prlead">Pray and fast with family, friends or your church. Start a circle and send the link; everyone who joins sees the prayers, says when they have prayed, and fasts together.</p>';
       h += C.groups.length ? '<div class="prcard prlistc">' + C.groups.map(function (g) {
-        return '<button class="prli prgo" data-pr="circle" data-id="' + g.id + '">' + avatar({ name: g.name, photo: g.cover_url }) + '<span class="prlt"><b>' + es(g.name) + '</b><small>' + g.members + ' member' + (g.members === 1 ? '' : 's') + ' · ' + (g.open_prayers || 0) + ' prayer' + (g.open_prayers === 1 ? '' : 's') + (g.fasting_now ? ' · ' + g.fasting_now + ' fasting now' : '') + '</small></span>' + ico('chev', 18) + '</button>';
+        var nu = CH.unread[g.id] || 0;
+        return '<button class="prli prgo" data-pr="circle" data-id="' + g.id + '">' + avatar({ name: g.name, photo: g.cover_url }) + (nu ? '<span class="prbadge prbadge-li" aria-label="' + nu + ' unread messages">' + (nu > 99 ? '99+' : nu) + '</span>' : '') + '<span class="prlt"><b>' + es(g.name) + '</b><small>' + g.members + ' member' + (g.members === 1 ? '' : 's') + ' · ' + (g.open_prayers || 0) + ' prayer' + (g.open_prayers === 1 ? '' : 's') + (g.fasting_now ? ' · ' + g.fasting_now + ' fasting now' : '') + '</small></span>' + ico('chev', 18) + '</button>';
       }).join('') + '</div>' : '<div class="prcard prempty">' + ART + '<p>You are not in a prayer circle yet.</p></div>';
       h += '<div class="practs"><button class="prbtn pri" data-pr="newcircle">Start a prayer circle</button></div>' +
         '<form class="prform prjoin" data-prform="joincircle"><label>Have an invitation code?<input name="code" maxlength="60" autocapitalize="characters" autocomplete="off" placeholder="ABCD234XYZ or the link"></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn" type="submit">' + (C.busy ? 'Checking…' : 'Join') + '</button></div></form>';
+      if (C.groups.length) h += ntfCard();
       return h;
     };
     var newCircle = function () {
@@ -9142,10 +9324,12 @@
     };
     var circlePage = function () {
       var d = C.dash; if (!d) return C.msg ? '<p class="prerr">' + es(C.msg) + '</p><button class="prbtn" data-pr="circle" data-id="' + C.gid + '">Try again</button>' : '<p class="prm">Opening the circle…</p>';
-      var g = d.group, me = d.me, h = '<section class="prcard prcirc"><div class="prcirch"><div><h2>' + es(g.name) + '</h2>' + (g.description ? '<p class="prm">' + es(g.description) + '</p>' : '') + '</div></div>' +
+      var g = d.group, me = d.me, nU = CH.unread[C.gid] || 0, tabs = '<div class="prsub" role="tablist">' + [['chat', 'Chat' + (nU && C.ctab !== 'chat' ? ' <span class="prbadge">' + (nU > 99 ? '99+' : nU) + '</span>' : '')], ['prayers', 'Prayers'], ['fasts', 'Fasts'], ['members', 'Members']].map(function (t) { return '<button role="tab" aria-selected="' + (C.ctab === t[0]) + '" class="' + (C.ctab === t[0] ? 'on' : '') + '" data-pr="ctab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+      if (C.ctab === 'chat') return '<div class="chhead">' + avatar({ name: g.name, photo: g.cover_url }) + '<span><b>' + es(g.name) + '</b><small>' + d.members.map(function (m) { return m.user_id === me ? 'You' : es(String(m.name).split(' ')[0]); }).slice(0, 6).join(', ') + (d.members.length > 6 ? ' and ' + (d.members.length - 6) + ' more' : '') + '</small></span></div>' + tabs + chatShell();
+      var h = '<section class="prcard prcirc"><div class="prcirch"><div><h2>' + es(g.name) + '</h2>' + (g.description ? '<p class="prm">' + es(g.description) + '</p>' : '') + '</div></div>' +
         '<div class="pravs">' + d.members.slice(0, 7).map(avatar).join('') + '<span class="prm">' + d.members.length + ' member' + (d.members.length === 1 ? '' : 's') + '</span></div>' +
         '<div class="practs"><button class="prbtn pri" data-pr="invite">Invite people</button></div></section>';
-      h += '<div class="prsub" role="tablist">' + [['prayers', 'Prayers'], ['fasts', 'Fasts'], ['members', 'Members']].map(function (t) { return '<button role="tab" aria-selected="' + (C.ctab === t[0]) + '" class="' + (C.ctab === t[0] ? 'on' : '') + '" data-pr="ctab" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+      h += tabs;
       if (C.ctab === 'prayers') {
         var open = d.prayers.filter(function (x) { return x.status === 'open'; }), ans = d.prayers.filter(function (x) { return x.status === 'answered'; });
         h += '<button class="prbtn pri prwide" data-pr="newcp">Share a prayer request</button>';
@@ -9200,6 +9384,9 @@
     };
     var cAct = function (a, b) {
       var id = b.dataset.id;
+      if (/^ch/.test(a) && chatAct(a, b)) return true;
+      if (a === 'ntfon') { try { AndroidApp.notifySettings(); } catch (e) {} setTimeout(draw, 4000); return true; }
+      if (a === 'ntfweb') { try { Notification.requestPermission().then(function () { draw(); }); } catch (e) {} return true; }
       switch (a) {
         case 'signin': try { act('upacct'); } catch (e) {} return true;
         case 'newcircle': C.msg = ''; go2({ k: 'newcircle' }); return true;
@@ -9245,6 +9432,7 @@
     var cSubmit = function (f) {
       var k = f.dataset.prform, v = function (n) { var e = f.elements[n]; return e ? String(e.value || '').trim() : ''; };
       var fail = function (e) { C.busy = false; C.msg = errText(e); draw(); };
+      if (k === 'chat') { var ta = document.getElementById('chtxt'); if (ta) { sendMsg(ta.value); ta.value = ''; grow(ta); ta.focus(); } return true; }
       if (k === 'joincircle') {
         var code = (v('code').match(/[?&]c=([A-Za-z0-9]+)/) || [0, v('code')])[1].replace(/[^A-Za-z0-9]/g, '').toUpperCase(); if (!code) return true;
         C.busy = true; C.msg = ''; draw();
@@ -9276,6 +9464,8 @@
       return false;
     };
     window.__prOpenCircle = function (id) { P.pend = id; P.tab = 'together'; if (view !== 'prayer') act('prayer'); else draw(); };
+    // tapped a circle notification while the app was starting
+    setTimeout(function () { var g = null; try { g = JSON.parse(JSON.stringify(localStorage.getItem('pr_open_circle'))); localStorage.removeItem('pr_open_circle'); } catch (e) {} if (g && /^[0-9a-f-]{36}$/i.test(g)) window.__prOpenCircle(g); }, 1500);
     // ---------- page, menu, groups ----------
     var aP = act;
     act = function (a, d) {
@@ -9583,6 +9773,76 @@
     };
     window.__downloads = { state: function () { return S; }, refresh: refresh };
   })();
+  /* 80. Circle notifications: chat messages, people joining, prayer requests, answered prayers and group fasts.
+     Each signed-in device gets a private notification key. While the app is open, it checks every 20 seconds and shows
+     a banner; on Android the phone also checks about every 15 minutes while the app is closed and shows notifications. */
+  (function () {
+    var M = function () { return window.__manna || null; };
+    var ls = { g: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, s: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+    var A = function () { return window.AndroidApp || null; };
+    var platform = window.AndroidApp ? 'android' : (window.DesktopApp ? 'windows' : 'web');
+    var anonCall = function (fn, args) { var m = M(); if (!m) return Promise.reject('offline'); return fetch(m.cfg.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key }, body: JSON.stringify(args) }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); };
+    var prefs = function () { return Object.assign({ chat: true, joins: true, prayers: true }, ls.g('ntf.prefs', {})); };
+    var native = function (sec) { try { var a = A(), m = M(); if (a && a.setNotify) a.setNotify(sec ? m.cfg.url : '', sec ? m.cfg.key : '', sec || ''); } catch (e) {} };
+    var busy = false;
+    // make sure this device has a key for the person signed in now; drop it when they sign out or switch accounts
+    var ensure = function () {
+      var m = M(), ses = m && m.session && m.session(), uid = ses && ses.user && ses.user.id, dev = ls.g('ntf.dev', null);
+      if (dev && (!uid || dev.user !== uid)) { anonCall('notify_unregister', { p_secret: dev.secret }).catch(function () {}); ls.s('ntf.dev', null); native(''); dev = null; }
+      if (!uid || dev || busy) return Promise.resolve(dev);
+      busy = true;
+      return m.rpc('notify_register', { p_platform: platform }).then(function (r) {
+        busy = false; if (!r || !r.secret) return null; dev = { secret: r.secret, user: uid }; ls.s('ntf.dev', dev); native(r.secret);
+        var p = prefs(); if (!p.chat || !p.joins || !p.prayers) anonCall('notify_prefs', { p_secret: r.secret, p_prefs: p }).catch(function () {});
+        return dev;
+      }, function () { busy = false; return null; });
+    };
+    window.__ntfPrefs = function (k, on) { var p = prefs(); p[k] = !!on; ls.s('ntf.prefs', p); var d = ls.g('ntf.dev', null); if (d) anonCall('notify_prefs', { p_secret: d.secret, p_prefs: p }).catch(function () {}); };
+    window.__ntfGet = prefs;
+
+    // the banner
+    var wrap = null, queue = [];
+    var esc2 = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var viewing = function (g) { var C = window.__prayer && window.__prayer.circle && window.__prayer.circle(), st = window.__prayer && window.__prayer.state && window.__prayer.state(); return typeof view !== 'undefined' && view === 'prayer' && C && C.gid === g && C.ctab === 'chat' && st && st.sub && st.sub.k === 'circle' && document.visibilityState === 'visible'; };
+    var text = function (e) { var n = e.name || 'Someone';
+      return e.kind === 'msg' ? n + ': ' + e.body : e.kind === 'join' ? n + ' joined the circle' : e.kind === 'prayer' ? n + ' asked for prayer: ' + e.title : e.kind === 'answered' ? 'God answered! ' + n + ': ' + e.title : e.kind === 'fast' ? n + ' planned a group fast: ' + e.title : ''; };
+    var banner = function (g, gname, lines, msg) {
+      if (!wrap) { wrap = document.createElement('div'); wrap.className = 'ntfwrap'; wrap.setAttribute('aria-live', 'polite'); document.body.appendChild(wrap); }
+      var old = wrap.querySelector('[data-g="' + g + (msg ? 'm' : 'a') + '"]'); if (old) old.remove();
+      var b = document.createElement('button'); b.className = 'ntf' + (msg ? ' ntfm' : ''); b.dataset.g = g + (msg ? 'm' : 'a');
+      b.innerHTML = '<span class="ntfi" aria-hidden="true">' + (msg ? '💬' : '🙏') + '</span><span class="ntft"><b>' + esc2(gname) + (lines.length > 1 ? ' <small>' + lines.length + (msg ? ' new messages' : ' updates') + '</small>' : '') + '</b><span>' + esc2(lines[lines.length - 1]) + '</span></span>';
+      b.addEventListener('click', function () { b.remove(); if (window.__prOpenCircle) window.__prOpenCircle(g); });
+      wrap.appendChild(b); while (wrap.children.length > 3) wrap.firstChild.remove();
+      setTimeout(function () { b.classList.add('out'); setTimeout(function () { b.remove(); }, 400); }, 7000);
+      try { if (navigator.vibrate) navigator.vibrate(msg ? [12, 60, 12] : 15); } catch (e) {}
+      // a browser or computer app in the background: the system notification, if allowed
+      try { if (document.visibilityState === 'hidden' && !window.AndroidApp && window.Notification && Notification.permission === 'granted') { var n = new Notification(gname, { body: lines[lines.length - 1], tag: 'circle-' + g, icon: 'brand/dove-violet.png' }); n.onclick = function () { try { window.focus(); } catch (e) {} if (window.__prOpenCircle) window.__prOpenCircle(g); n.close(); }; } } catch (e) {}
+    };
+    var show = function (ev) {
+      var groups = {};
+      (ev || []).forEach(function (e) {
+        if (e.kind === 'msg' && viewing(e.group)) return; // already on screen in the chat
+        var k = e.group + (e.kind === 'msg' ? 'm' : 'a'); (groups[k] = groups[k] || { g: e.group, n: e.gname || 'Prayer circle', m: e.kind === 'msg', l: [] }).l.push(text(e));
+      });
+      Object.keys(groups).forEach(function (k) { var x = groups[k]; banner(x.g, x.n, x.l, x.m); });
+      if (Object.keys(groups).length && window.__prChatUnread) window.__prChatUnread();
+    };
+    var poll = function () {
+      if (document.visibilityState !== 'visible') return;
+      ensure().then(function (dev) {
+        if (!dev) return;
+        anonCall('notify_poll', { p_secret: dev.secret }).then(function (r) {
+          if (r && r.gone) { ls.s('ntf.dev', null); native(''); return; }
+          if (r && r.events && r.events.length) show(r.events);
+        }, function () {});
+      });
+    };
+    setTimeout(poll, 4000); setInterval(poll, 20000);
+    setInterval(function () { if (document.visibilityState === 'visible') ensure(); }, 5000); // signing in or out takes effect within seconds
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(poll, 800); });
+    window.__ntfPoll = poll; window.__ntfShow = show;
+  })();
+
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads') view = v0;
   render();
