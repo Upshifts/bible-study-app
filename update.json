@@ -7,6 +7,6 @@
  "apkName": "7.1",
  "apkMB": 33,
  "notes": "• Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline",
- "win": "7.0",
+ "win": "7.1",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
