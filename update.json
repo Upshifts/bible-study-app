@@ -1,12 +1,12 @@
 {
- "web": 90,
- "bundle": "web-90.zip",
+ "web": 91,
+ "bundle": "web-91.zip",
  "bundleMB": 30,
- "apk": 90,
+ "apk": 91,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.2",
+ "apkName": "7.3",
  "apkMB": 33,
- "notes": "• If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly",
+ "notes": "• Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library",
  "win": "7.2",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
