@@ -146,13 +146,15 @@
     var first = t.querySelector('.tbs.first'); if (first) first.classList.remove('first');
     var A = function (x, icn, l, on) { return '<button data-x="' + x + '" class="' + (on ? 'on' : '') + '">' + ic(icn, 17) + '<span>' + l + '</span></button>'; };
     var acts = '<div class="tbs first"><div class="acts">' + A('copy', 'copy', 'Copy') + A('bm', allBm ? 'bmkf' : 'bmk', allBm ? 'Saved' : 'Bookmark', allBm) + A('note', 'pen', 'Note') + A('cmp', 'cols2', 'Compare') +
-      A('rel', 'link', 'Related') + A('mem', 'brain', memd ? 'Memorising' : 'Memorise', memd) + '<button data-t="study">' + ic('bulb', 17) + '<span>Study</span></button><button data-t="jr">' + ic('note', 17) + '<span>Journal</span></button></div></div>' +
+      A('card', 'imp', 'Card') + A('rel', 'link', 'Related') + A('mem', 'brain', memd ? 'Memorising' : 'Memorise', memd) + '<button data-t="study">' + ic('bulb', 17) + '<span>Study</span></button><button data-t="jr">' + ic('note', 17) + '<span>Journal</span></button></div></div>' +
       '<div class="tbs first"><div class="hlrow">' + PAL.slice(0, 8).map(function (c) { return '<i class="sw" data-t="g" data-c="' + c + '" style="background:' + c + '" title="Highlight"></i>'; }).join('') + '<button data-t="g0">No highlight</button></div></div>';
     if (h) h.insertAdjacentHTML('afterend', acts);
   };
   $('#tb').addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return; e.stopPropagation();
     var rs = selRefs(), x = b.dataset.x; if (!rs.length) return;
+    if (x === 'card') { act('vcsel'); return; }
+    if (x === 'copy' && window.__selQuote && window.__copyText) { var qq = window.__selQuote(); if (qq) { window.__copyText(qq.quote); return; } }
     if (x === 'copy') { var ver = rs[0].ver; copyTxt(rs.map(function (r) { return vtext(r.ref, ver); }).join(' ') + ' — ' + rangeLabel(rs) + ' (' + (ver === 'HEB' ? 'KJV' : ver) + ')'); return; }
     if (x === 'bm') { var all = rs.every(function (r) { return FAV.includes(r.ref); }); rs.forEach(function (r) { FAV = FAV.filter(function (f) { return f !== r.ref; }); if (!all) FAV.unshift(r.ref); }); store.s('fav', FAV); toast(all ? 'Bookmark removed' : 'Bookmarked ' + rangeLabel(rs)); render(); return; }
     var p = parse(rs[0].ref); if (p) { cur.b = p.b; cur.c = p.c; cur.v = p.v; }
@@ -3630,12 +3632,27 @@
       if (!els.length) return null;
       var num = function (e) { var m = /(\d+):(\d+)$/.exec(e.dataset.vk.split('|')[1]) || [0, 0, 0]; return [+m[1], +m[2], +e.dataset.i]; };
       els.sort(function (a, b) { var x = num(a), y = num(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
-      var text = els.map(function (e) { return ((e.querySelector('.e') || e).textContent || '').trim(); }).join(' ').replace(/\s+([,;:.!?])/g, '$1').replace(/\s+/g, ' ').trim();
-      var r1 = els[0].dataset.vk.split('|'), r2 = els[els.length - 1].dataset.vk.split('|'), v = r1[0];
-      var p1 = /^(.*) (\d+):(\d+)$/.exec(r1[1]), p2 = /^(.*) (\d+):(\d+)$/.exec(r2[1]), ref = r1[1];
-      if (p1 && p2 && r1[1] !== r2[1]) ref = p1[1] === p2[1] && p1[2] === p2[2] ? r1[1] + '–' + p2[3] : p1[1] === p2[1] ? r1[1] + '–' + p2[2] + ':' + p2[3] : r1[1] + ' – ' + r2[1];
+      // verses that are not next to each other are marked with … between them
+      var text = els.map(function (e, k) { var t = ((e.querySelector('.e') || e).textContent || '').trim(), pv = k && els[k - 1].dataset.vk.split('|')[1], cv = e.dataset.vk.split('|')[1];
+        return (k && pv !== cv && window.__refList && window.__refList([pv, cv]).indexOf('–') < 0 ? '… ' : '') + t; }).join(' ').replace(/\s+([,;:.!?])/g, '$1').replace(/\s+/g, ' ').trim();
+      var v = els[0].dataset.vk.split('|')[0], vs = [];
+      els.forEach(function (e) { var r = e.dataset.vk.split('|')[1]; if (vs[vs.length - 1] !== r) vs.push(r); });
+      var ref = window.__refList(vs);
       var ver = v && v.length <= 8 ? v : (typeof VINFO !== 'undefined' && VINFO[v] ? VINFO[v][0] : '');
       return { text: text, ref: ref, ver: ver, n: els.length };
+    };
+    // "John 5:41", "John 5:41–44", "John 5:41, 44", "John 5:41–42, 44", "John 5:41 – 6:2"
+    window.__refList = function (vs) {
+      var P = vs.map(function (r) { var m = /^(.*) (\d+):(\d+)$/.exec(r); return m ? { b: m[1], c: +m[2], v: +m[3] } : null; });
+      if (P.some(function (x) { return !x; })) return vs.join(', ');
+      var runs = []; P.forEach(function (x) { var l = runs[runs.length - 1]; if (l && l.b === x.b && ((l.c2 === x.c && l.v2 + 1 === x.v) || (x.c === l.c2 + 1 && x.v === 1 && (function () { try { return KJV[x.b][l.c2 - 1].length === l.v2; } catch (e) { return false; } })()))) { l.c2 = x.c; l.v2 = x.v; } else runs.push({ b: x.b, c: x.c, v: x.v, c2: x.c, v2: x.v }); });
+      var out = '', lb = null, lc = null;
+      runs.forEach(function (r, i) {
+        var s = r.b !== lb ? (i ? '; ' : '') + r.b + ' ' + r.c + ':' + r.v : r.c !== lc ? '; ' + r.c + ':' + r.v : ', ' + r.v;
+        if (r.c2 !== r.c || r.v2 !== r.v) s += r.c2 !== r.c ? ' – ' + r.c2 + ':' + r.v2 : '–' + r.v2;
+        out += s; lb = r.b; lc = r.c2;
+      });
+      return out;
     };
     var vcFonts = function () { if (!document.querySelector('link[href*="dvfonts.css"]')) { var m = document.querySelector('script[src*="upgrade.js"]'), q = m && m.getAttribute('src').split('?')[1], l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'dvfonts.css' + (q ? '?' + q : ''); document.head.appendChild(l); } };
     var vcRender = function () { var cvs = document.querySelectorAll('canvas.vccv'); cvs.forEach(function (cv) { vcDraw(cv); }); };
@@ -4528,6 +4545,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 88, n: '7.0', items: [["Card and Copy work for verses that are not next to each other: choose John 5:41 and 5:44 and the reference reads John 5:41, 44. On a computer, Card is now in the box that opens when you choose verses", 'home']] },
       { v: 87, n: '6.9', items: [["Instant notifications on Android: new messages, people joining, prayer requests, answered prayers and group fasts in your prayer circles now arrive within seconds, even when the app is closed", 'prayer']] },
       { v: 86, n: '6.8', items: [["Chat in your prayer circles: talk and reply to each other like WhatsApp. Swipe a message right to reply, or press and hold it to reply, copy or delete. Unread badges show what you have missed", 'prayer'], ["Notifications: new messages, people joining your circle, prayer requests, answered prayers and group fasts. You see a banner while the app is open, and on Android a notification even when it is closed. Choose what you hear about in Prayer Room, Together", 'prayer'], ["Press and hold the Who I am in Christ verse to keep it on screen. Let go and it carries on", 'home']] },
       { v: 85, n: '6.7', items: [["Choose a passage easily: press and hold a word, then slide your finger to take in more words or more verses. Drag the handles at either end to adjust, or tap verse numbers to add whole verses", 'home'], ["Copy now gives a properly quoted passage with the reference, for example \u201c\u2026who quickeneth the dead\u2026\u201d \u2014 Romans 4:17 (KJV), with small verse numbers when it spans verses. Card uses just the part you chose", 'home']] },

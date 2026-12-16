@@ -134,7 +134,7 @@ body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
   .psg{font-size:16px;padding:6px 6px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .rd2 .sp{flex:1}
   #aa{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:18px 18px 0 0;max-height:75vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-  #tb .acts{grid-template-columns:repeat(4,1fr)}
+  #tb .acts{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   .chead{margin-bottom:18px}
 }
 @media(prefers-reduced-motion:reduce){.load::before{animation:none}}
