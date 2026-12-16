@@ -4545,6 +4545,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 90, n: '7.2', items: [["If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly", 'home']] },
       { v: 89, n: '7.1', items: [["Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline", 'home']] },
       { v: 88, n: '7.0', items: [["Card and Copy work for verses that are not next to each other: choose John 5:41 and 5:44 and the reference reads John 5:41, 44. On a computer, Card is now in the box that opens when you choose verses", 'home']] },
       { v: 87, n: '6.9', items: [["Instant notifications on Android: new messages, people joining, prayer requests, answered prayers and group fasts in your prayer circles now arrive within seconds, even when the app is closed", 'prayer']] },
@@ -9870,6 +9871,37 @@
         return fetch(m.cfg.url + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key, Authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ group: group, kind: kind }), keepalive: true });
       }).catch(function () {});
     };
+  })();
+
+  /* 81. If the Bible has not opened after a while, try again once, then say so plainly with what went wrong,
+     instead of an endless "Loading the Bible…" (the details are also sent automatically so they can be fixed). */
+  (function () {
+    var stuck = function () { var m = document.getElementById('main'); return m && /Loading the Bible…|Loading and checking the plans…/.test(m.textContent || '') ; };
+    var kjvOk = function () { try { return Object.keys(KJV).length > 10; } catch (e) { return false; } };
+    var e3b = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var panel = function () {
+      var m = document.getElementById('main'); if (!m || !stuck()) return;
+      var errs = (window.__errlog ? window.__errlog() : []).slice(-5).map(function (x) { return x.m; });
+      if (window.__errAdd) window.__errAdd('stuck loading: view=' + (typeof view !== 'undefined' ? view : '?') + ' kjv=' + kjvOk() + ' last=' + (errs[errs.length - 1] || 'none').slice(0, 300));
+      m.innerHTML = '<div class="stuckp"><h2>The Bible did not open</h2><p>Something went wrong while opening it on this device. Tap Try again. If it keeps happening, the details below have already been sent so it can be fixed.</p>' +
+        '<div class="stuckb"><button class="pri" data-stuck="again">Try again</button><button data-stuck="copy">Copy the details</button></div>' +
+        '<details><summary>What went wrong</summary><pre>' + e3b((errs.length ? errs.join('\n\n') : 'No error was recorded.') + '\n\nBible loaded: ' + (kjvOk() ? 'yes' : 'no') + '\nPage: ' + (typeof view !== 'undefined' ? view : '?') + '\n' + navigator.userAgent) + '</pre></details></div>';
+    };
+    var tries = 0;
+    var check = function () {
+      if (!stuck()) return;
+      if (tries++ === 0) { // first: load the Bible again and redraw
+        try { Promise.race([kjvOk() ? Promise.resolve() : loadVer('KJV'), new Promise(function (r, j) { setTimeout(function () { j('the Bible data did not finish unpacking within 10 seconds'); }, 10000); })]).then(function () { try { rebuild(); } catch (e) {} try { render(); } catch (e) { window.__errAdd && __errAdd('retry render: ' + (e && e.stack || e)); } setTimeout(function () { if (stuck()) panel(); }, 3000); }, function (e) { window.__errAdd && __errAdd('retry load: ' + (e && e.stack || e)); panel(); }); } catch (e) { panel(); }
+        return;
+      }
+      panel();
+    };
+    setTimeout(check, 12000);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-stuck]'); if (!b) return;
+      if (b.dataset.stuck === 'again') location.reload();
+      else { var t = (document.querySelector('.stuckp pre') || {}).textContent || ''; try { if (window.AndroidApp && AndroidApp.copyText) { AndroidApp.copyText(t); toast('Copied'); } else navigator.clipboard.writeText(t).then(function () { toast('Copied'); }); } catch (x) {} }
+    });
   })();
 
   // reopen a page the app's start-up list doesn't know about

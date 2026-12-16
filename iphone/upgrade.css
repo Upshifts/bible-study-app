@@ -2141,3 +2141,9 @@ html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!im
 .prntf h2{margin:0 0 8px}
 .prswl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--pt) 8%,transparent)}
 .prntf .prbtn{margin-top:10px}
+.stuckp{max-width:560px;margin:40px auto;padding:22px;border-radius:16px;background:var(--pane,#fff);border:1px solid var(--line)}
+.stuckp h2{margin:0 0 8px;font-size:21px}.stuckp p{margin:0 0 14px;line-height:1.5}
+.stuckb{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stuckb button{padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:600 15px Inter,system-ui,sans-serif}
+.stuckb .pri{background:var(--acc,#26346e);color:#fff;border-color:transparent}
+.stuckp pre{white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto;background:rgba(0,0,0,.04);padding:10px;border-radius:8px}
