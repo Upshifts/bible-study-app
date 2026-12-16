@@ -7,6 +7,6 @@
  "apkName": "7.2",
  "apkMB": 33,
  "notes": "• If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly",
- "win": "7.1",
+ "win": "7.2",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
