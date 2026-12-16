@@ -429,9 +429,9 @@
   // Inspired by the user's reference boards (Dissected Bible, Olive Tree, Berean, Biblia do Pregador, Accordance):
   // navy and gold chrome, Caslon type, a verse-of-the-day dashboard, original-language cards, boxed reader controls.
   (function fonts() {
-    if (document.getElementById('kgfonts')) return;
+    if (document.getElementById('kgfonts') || document.querySelector('link[href^="appfonts.css"]')) return;
     var l = document.createElement('link'); l.id = 'kgfonts'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Instrument+Sans:wght@400;500;600&family=Gentium+Book+Plus:ital@0;1&family=Noto+Serif+Hebrew:wght@400;600&display=swap';
+    l.href = 'appfonts.css'; // bundled with the app, so it opens fast and looks right without internet
     document.head.appendChild(l);
   })();
   THEMES.kingdom = 'Kingdom'; THEMES.vellum = 'Vellum';
@@ -4545,6 +4545,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 89, n: '7.1', items: [["Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline", 'home']] },
       { v: 88, n: '7.0', items: [["Card and Copy work for verses that are not next to each other: choose John 5:41 and 5:44 and the reference reads John 5:41, 44. On a computer, Card is now in the box that opens when you choose verses", 'home']] },
       { v: 87, n: '6.9', items: [["Instant notifications on Android: new messages, people joining, prayer requests, answered prayers and group fasts in your prayer circles now arrive within seconds, even when the app is closed", 'prayer']] },
       { v: 86, n: '6.8', items: [["Chat in your prayer circles: talk and reply to each other like WhatsApp. Swipe a message right to reply, or press and hold it to reply, copy or delete. Unread badges show what you have missed", 'prayer'], ["Notifications: new messages, people joining your circle, prayer requests, answered prayers and group fasts. You see a banner while the app is open, and on Android a notification even when it is closed. Choose what you hear about in Prayer Room, Together", 'prayer'], ["Press and hold the Who I am in Christ verse to keep it on screen. Let go and it carries on", 'home']] },
