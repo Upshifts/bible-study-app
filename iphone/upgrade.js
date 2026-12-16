@@ -4545,6 +4545,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 92, n: '7.4', items: [["Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later", 'feedback']] },
       { v: 91, n: '7.3', items: [["Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library", 'read']] },
       { v: 90, n: '7.2', items: [["If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly", 'home']] },
       { v: 89, n: '7.1', items: [["Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline", 'home']] },
@@ -9885,7 +9886,7 @@
       var errs = (window.__errlog ? window.__errlog() : []).slice(-5).map(function (x) { return x.m; });
       if (window.__errAdd) window.__errAdd('stuck loading: view=' + (typeof view !== 'undefined' ? view : '?') + ' kjv=' + kjvOk() + ' last=' + (errs[errs.length - 1] || 'none').slice(0, 300));
       m.innerHTML = '<div class="stuckp"><h2>The Bible did not open</h2><p>Something went wrong while opening it on this device. Tap Try again. If it keeps happening, the details below have already been sent so it can be fixed.</p>' +
-        '<div class="stuckb"><button class="pri" data-stuck="again">Try again</button><button data-stuck="copy">Copy the details</button></div>' +
+        '<div class="stuckb"><button class="pri" data-stuck="again">Try again</button><button data-stuck="copy">Copy the details</button><button data-act="feedback">Send feedback</button></div>' +
         '<details><summary>What went wrong</summary><pre>' + e3b((errs.length ? errs.join('\n\n') : 'No error was recorded.') + '\n\nBible loaded: ' + (kjvOk() ? 'yes' : 'no') + '\nPage: ' + (typeof view !== 'undefined' ? view : '?') + '\n' + navigator.userAgent) + '</pre></details></div>';
     };
     var tries = 0;
@@ -9903,6 +9904,83 @@
       if (b.dataset.stuck === 'again') location.reload();
       else { var t = (document.querySelector('.stuckp pre') || {}).textContent || ''; try { if (window.AndroidApp && AndroidApp.copyText) { AndroidApp.copyText(t); toast('Copied'); } else navigator.clipboard.writeText(t).then(function () { toast('Copied'); }); } catch (x) {} }
     });
+  })();
+
+  /* 82. Send feedback: a problem, an idea or a thank-you, from the menu. The app version, device and page come along,
+     and (if allowed) recent error reports and a way to reply. Without internet it is kept and sent later. */
+  (function () {
+    var KINDS = [['problem', 'Something is wrong', 'What happened? What were you doing just before?'], ['idea', 'An idea', 'What would make the app better for you?'], ['thanks', 'Thank you', 'What do you enjoy?']];
+    var F = { kind: 'problem', tech: true, reply: true, sent: false, busy: false, err: '' };
+    var esc4 = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var M = function () { return window.__manna || null; };
+    var who = function () { var m = M(), s = m && m.session && m.session(); return s && s.user ? s.user : null; };
+    var plat = function () { return window.AndroidApp ? 'android' : (window.DesktopApp || window.__desktop) ? 'windows' : 'web'; };
+    var ver = function () { return (window.WHATSNEW && WHATSNEW[0] && WHATSNEW[0].n) || ''; };
+    var page = function () { var p = typeof view !== 'undefined' ? view : ''; if (p === 'read' && typeof cur !== 'undefined') p += ' ' + cur.b + ' ' + cur.c; return p; };
+    var Q = function () { try { return JSON.parse(localStorage.getItem('fb.queue') || '[]'); } catch (e) { return []; } };
+    var setQ = function (q) { try { localStorage.setItem('fb.queue', JSON.stringify(q)); } catch (e) {} };
+    var post = function (it) {
+      var m = M(), ses = m && m.session && m.session();
+      if (ses && m.rpc) return m.rpc('send_feedback', it);
+      var c = {}; try { c = JSON.parse(localStorage.getItem('manna_cfg') || '{}') || {}; } catch (e) {}
+      var u = (m && m.cfg && m.cfg.url) || c.url || 'https://tolqqpdhtrmthkprtazh.supabase.co', k = (m && m.cfg && m.cfg.key) || c.key || 'sb_publishable_IZWjpBML_G9SrwmGS0TkVQ_1Ka0NbAb';
+      return fetch(u + '/rest/v1/rpc/send_feedback', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: k }, body: JSON.stringify(it) })
+        .then(function (r) { return r.ok ? r.json() : r.json().then(function (j) { throw { message: j.message || 'Could not send' }; }, function () { throw { message: 'Could not send', status: r.status }; }); });
+    };
+    var flush = function () { var q = Q(); if (!q.length || !navigator.onLine) return; var it = q[0]; post(it).then(function () { setQ(Q().slice(1)); flush(); }, function (e) { if (e && e.message && !/fetch|network|Failed/i.test(e.message)) setQ(Q().slice(1)); }); };
+    window.addEventListener('online', function () { setTimeout(flush, 2000); }); setTimeout(flush, 8000);
+    var html = function () {
+      var u = who(), k = KINDS.filter(function (x) { return x[0] === F.kind; })[0];
+      if (F.sent) return '<div class="fbsheet" role="dialog" aria-modal="true" aria-label="Send feedback"><div class="fbdone"><div class="fbok" aria-hidden="true">✓</div><h3>Thank you!</h3><p>' + (F.sent === 'later' ? 'You are offline, so it is saved on this phone and will be sent when you are back online.' : 'Your message has been sent. Every message is read.') + '</p><button class="fbbtn pri" data-fb="close">Done</button></div></div>';
+      return '<div class="fbsheet" role="dialog" aria-modal="true" aria-labelledby="fbh"><div class="fbhead"><h3 id="fbh">Send feedback</h3><button class="fbx" data-fb="close" aria-label="Close">✕</button></div>' +
+        '<p class="fbsub">Tell us what works and what doesn’t. Every message is read.</p>' +
+        '<div class="fbkinds" role="radiogroup" aria-label="Kind of feedback">' + KINDS.map(function (x) { return '<button role="radio" aria-checked="' + (F.kind === x[0]) + '" class="' + (F.kind === x[0] ? 'on' : '') + '" data-fb="kind" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<textarea id="fbtxt" rows="5" maxlength="4000" placeholder="' + esc4(k[2]) + '" aria-label="Your message">' + esc4(F.text || '') + '</textarea>' +
+        '<label class="fbck"><input type="checkbox" data-fbck="tech"' + (F.tech ? ' checked' : '') + '><span>Include technical details <small>App ' + esc4(ver()) + ', ' + esc4(plat()) + ', this page and any recent error reports. Nothing personal.</small></span></label>' +
+        (u && u.email ? '<label class="fbck"><input type="checkbox" data-fbck="reply"' + (F.reply ? ' checked' : '') + '><span>You may reply to me <small>' + esc4(u.email) + '</small></span></label>' : '<input id="fbcontact" class="fbin" placeholder="Email or WhatsApp number, if you want a reply (optional)" value="' + esc4(F.contact || '') + '" aria-label="How to reply to you (optional)">') +
+        (F.err ? '<p class="fberr" role="alert">' + esc4(F.err) + '</p>' : '') +
+        '<div class="fbacts"><button class="fbbtn" data-fb="close">Cancel</button><button class="fbbtn pri" data-fb="send"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send') + '</button></div></div>';
+    };
+    var draw = function () { var w = document.getElementById('fbwrap'); if (!w) return; var ta = document.getElementById('fbtxt'); if (ta) F.text = ta.value; var c = document.getElementById('fbcontact'); if (c) F.contact = c.value; w.innerHTML = html(); var t2 = document.getElementById('fbtxt'); if (t2 && !F.sent) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); } };
+    var open = function () {
+      F = { kind: 'problem', tech: true, reply: true, sent: false, busy: false, err: '', text: '', contact: '' };
+      var w = document.getElementById('fbwrap'); if (!w) { w = document.createElement('div'); w.id = 'fbwrap'; w.className = 'fbwrap'; document.body.appendChild(w); }
+      w.hidden = false; draw();
+    };
+    var close = function () { var w = document.getElementById('fbwrap'); if (w) { w.hidden = true; w.innerHTML = ''; } };
+    window.__feedback = open;
+    var send = function () {
+      var ta = document.getElementById('fbtxt'), body = (ta ? ta.value : '').trim(); F.text = ta ? ta.value : '';
+      var c = document.getElementById('fbcontact'); if (c) F.contact = c.value;
+      if (body.length < 2) { F.err = 'Write a few words first.'; draw(); return; }
+      var u = who(), errs = (window.__errlog ? window.__errlog() : []).filter(function (x) { return Date.now() - x.t < 3 * 864e5; }).slice(-6).map(function (x) { return new Date(x.t).toISOString().slice(0, 16) + ' ' + x.m; }).join('\n\n');
+      var it = { p_kind: F.kind, p_body: body, p_contact: u && u.email ? (F.reply ? u.email : '') : (F.contact || '').trim(), p_ver: ver(), p_platform: plat(), p_device: F.tech ? navigator.userAgent.slice(0, 200) : '', p_page: F.tech ? page() : '', p_errors: F.tech ? errs : '' };
+      if (!navigator.onLine) { setQ(Q().concat([it])); F.sent = 'later'; draw(); return; }
+      F.busy = true; F.err = ''; draw();
+      post(it).then(function () { F.busy = false; F.sent = true; draw(); }, function (e) {
+        F.busy = false;
+        if (!e || !e.message || /fetch|network|Failed|abort/i.test(e.message)) { setQ(Q().concat([it])); F.sent = 'later'; } else F.err = e.message;
+        draw();
+      });
+    };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-fb]');
+      if (!b) { var w = document.getElementById('fbwrap'); if (w && !w.hidden && e.target === w) close(); return; }
+      var a = b.dataset.fb;
+      if (a === 'close') close(); else if (a === 'kind') { F.kind = b.dataset.v; draw(); } else if (a === 'send') send();
+    });
+    document.addEventListener('change', function (e) { var t = e.target; if (t && t.dataset && t.dataset.fbck) F[t.dataset.fbck] = t.checked; });
+    document.addEventListener('keydown', function (e) { var w = document.getElementById('fbwrap'); if (e.key === 'Escape' && w && !w.hidden) close(); });
+    var aF = act; act = function (a, d) { if (a === 'feedback') { if (innerWidth <= 800) { try { side = false; render(); } catch (e) {} } open(); return; } return aF.apply(this, arguments); };
+    var FBI = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+    var rF = render; render = function () {
+      var r = rF.apply(this, arguments);
+      try { if (!document.querySelector('#side [data-act="feedback"]')) {
+        var nv = document.querySelector('#side .sgrp[data-g="library"] .sgb') || document.querySelector('#side .obnavs');
+        if (nv) { var bt = document.createElement('button'); bt.dataset.act = 'feedback'; bt.title = 'Send feedback'; if (nv.classList.contains('sgb')) bt.dataset.pm = '1'; bt.innerHTML = FBI + (nv.classList.contains('sgb') ? '<span>Send feedback</span>' : '<span class="lb">Send feedback</span>'); nv.appendChild(bt); }
+      } } catch (e) {}
+      return r;
+    };
   })();
 
   // reopen a page the app's start-up list doesn't know about
