@@ -7,6 +7,6 @@
  "apkName": "7.3",
  "apkMB": 33,
  "notes": "• Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library",
- "win": "7.2",
+ "win": "7.3",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
