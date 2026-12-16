@@ -4545,6 +4545,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 91, n: '7.3', items: [["Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library", 'read']] },
       { v: 90, n: '7.2', items: [["If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly", 'home']] },
       { v: 89, n: '7.1', items: [["Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline", 'home']] },
       { v: 88, n: '7.0', items: [["Card and Copy work for verses that are not next to each other: choose John 5:41 and 5:44 and the reference reads John 5:41, 44. On a computer, Card is now in the box that opens when you choose verses", 'home']] },
