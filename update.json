@@ -1,12 +1,12 @@
 {
- "web": 89,
- "bundle": "web-89.zip",
+ "web": 90,
+ "bundle": "web-90.zip",
  "bundleMB": 30,
- "apk": 89,
+ "apk": 90,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.1",
+ "apkName": "7.2",
  "apkMB": 33,
- "notes": "• Opens fast without internet: the app no longer waits for fonts from the internet (which could take over 30 seconds on a weak or empty data connection). The fonts now come with the app, so it also looks right offline",
+ "notes": "• If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly",
  "win": "7.1",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }

@@ -2525,3 +2525,88 @@ grant execute on function public.notify_poll(text), public.notify_prefs(text, js
 
 revoke execute on function public.notify_register(text) from anon;
 revoke execute on function public._notify_hash(text) from anon, authenticated;
+-- ============================================================================
+-- APP ERROR REPORTS: when something breaks on a phone or computer, the app sends the error message (no personal
+-- data: the message, where in the code, the app version and the kind of device) so it can be found and fixed.
+-- Repeats of the same error just raise its count. Additive only.
+-- ============================================================================
+create table if not exists public.client_errors (
+  id bigint generated always as identity primary key,
+  msg text not null,
+  ver text not null default '',
+  platform text not null default '',
+  device text not null default '',
+  n int not null default 1,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  unique (msg, ver, platform)
+);
+alter table public.client_errors enable row level security;
+revoke all on public.client_errors from anon, authenticated;
+
+create or replace function public.log_client_error(p_msg text, p_ver text default '', p_platform text default '', p_device text default '') returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(btrim(p_msg), '') = '' then return; end if;
+  if (select count(*) from public.client_errors where last_at > now() - interval '1 hour') > 3000 then return; end if;
+  insert into public.client_errors (msg, ver, platform, device) values (left(p_msg, 1500), left(coalesce(p_ver, ''), 20), left(coalesce(p_platform, ''), 20), left(coalesce(p_device, ''), 200))
+    on conflict (msg, ver, platform) do update set n = public.client_errors.n + 1, last_at = now(), device = excluded.device;
+end $$;
+revoke all on function public.log_client_error(text, text, text, text) from public;
+grant execute on function public.log_client_error(text, text, text, text) to anon, authenticated;
+-- ============================================================================
+-- INSTANT CIRCLE NOTIFICATIONS (Firebase Cloud Messaging). A device stores its push address next to its notification
+-- key. When a member does something in a circle, the app asks the "push" edge function to wake the other members'
+-- phones; each phone then fetches what is new itself (notify_poll). Pushes carry no message text.
+-- Additive only.
+-- ============================================================================
+alter table public.notify_devices add column if not exists fcm_token text;
+create unique index if not exists notify_devices_fcm on public.notify_devices (fcm_token) where fcm_token is not null;
+create table if not exists public.push_log (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  group_id uuid not null references public.together_groups (id) on delete cascade,
+  at timestamptz not null default now()
+);
+create index if not exists push_log_user on public.push_log (user_id, at desc);
+alter table public.push_log enable row level security;
+revoke all on public.push_log from anon, authenticated;
+
+-- a device gives its push address (proved by its own notification key)
+create or replace function public.notify_fcm(p_secret text, p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if p_token is null or char_length(p_token) not between 20 and 4096 then return jsonb_build_object('ok', false); end if;
+  update public.notify_devices set fcm_token = null where fcm_token = p_token and secret_hash <> public._notify_hash(p_secret);
+  update public.notify_devices set fcm_token = p_token where secret_hash = public._notify_hash(p_secret); get diagnostics n = row_count;
+  return jsonb_build_object('ok', n > 0);
+end $$;
+
+-- who to wake when the signed-in member did something in a group: the other members' devices that want to hear
+-- about it. At most 40 wake-ups a minute per person.
+create or replace function public.push_targets(p_group uuid, p_kind text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); pref text := case when p_kind = 'msg' then 'chat' when p_kind = 'join' then 'joins' else 'prayers' end;
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if (select count(*) from public.push_log where user_id = uid and at > now() - interval '1 minute') >= 40 then return '[]'::jsonb; end if;
+  insert into public.push_log (user_id, group_id) values (uid, p_group);
+  delete from public.push_log where at < now() - interval '1 day';
+  return coalesce((select jsonb_agg(d.fcm_token) from public.notify_devices d join public.together_members m on m.user_id = d.user_id and m.group_id = p_group
+    where d.user_id <> uid and d.fcm_token is not null and coalesce((d.prefs->>pref)::boolean, true)), '[]'::jsonb);
+end $$;
+
+-- push addresses Google says no longer exist (the app was removed): forget them. Only addresses in the caller's groups.
+create or replace function public.push_gone(p_tokens text[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null then return jsonb_build_object('ok', false); end if;
+  update public.notify_devices d set fcm_token = null where d.fcm_token = any(p_tokens)
+    and exists (select 1 from public.together_members a join public.together_members b on a.group_id = b.group_id where a.user_id = uid and b.user_id = d.user_id);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.notify_fcm(text, text), public.push_targets(uuid, text), public.push_gone(text[]) from public, anon;
+grant execute on function public.notify_fcm(text, text) to anon, authenticated;
+grant execute on function public.push_targets(uuid, text), public.push_gone(text[]) to authenticated;
