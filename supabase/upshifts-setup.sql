@@ -2610,3 +2610,38 @@ end $$;
 revoke all on function public.notify_fcm(text, text), public.push_targets(uuid, text), public.push_gone(text[]) from public, anon;
 grant execute on function public.notify_fcm(text, text) to anon, authenticated;
 grant execute on function public.push_targets(uuid, text), public.push_gone(text[]) to authenticated;
+-- ============================================================================
+-- FEEDBACK from the app: a problem, an idea or a thank-you, with the app version, device and page attached, and
+-- (if the person allows) their recent error reports and a way to reply. Read it in the table "feedback".
+-- Additive only.
+-- ============================================================================
+create table if not exists public.feedback (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  kind text not null default 'problem' check (kind in ('problem', 'idea', 'thanks')),
+  body text not null,
+  contact text not null default '',
+  user_id uuid references auth.users (id) on delete set null,
+  ver text not null default '', platform text not null default '', device text not null default '', page text not null default '',
+  errors text not null default '',
+  done boolean not null default false
+);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+
+create or replace function public.send_feedback(p_kind text, p_body text, p_contact text default '', p_ver text default '', p_platform text default '',
+  p_device text default '', p_page text default '', p_errors text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); uid uuid;
+begin
+  uid := auth.uid();
+  if char_length(b) < 2 then raise exception 'Write a few words first.'; end if;
+  if (select count(*) from public.feedback where at > now() - interval '1 hour') > 300 then raise exception 'Too much feedback right now. Try again later.'; end if;
+  if uid is not null and (select count(*) from public.feedback where user_id = uid and at > now() - interval '10 minutes') >= 10 then raise exception 'Thank you! Please wait a few minutes before sending more.'; end if;
+  insert into public.feedback (kind, body, contact, user_id, ver, platform, device, page, errors)
+  values (case when p_kind in ('problem', 'idea', 'thanks') then p_kind else 'problem' end, left(b, 4000), left(coalesce(p_contact, ''), 200), uid,
+          left(coalesce(p_ver, ''), 20), left(coalesce(p_platform, ''), 20), left(coalesce(p_device, ''), 200), left(coalesce(p_page, ''), 60), left(coalesce(p_errors, ''), 4000));
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.send_feedback(text, text, text, text, text, text, text, text) from public;
+grant execute on function public.send_feedback(text, text, text, text, text, text, text, text) to anon, authenticated;

@@ -1,12 +1,12 @@
 {
- "web": 91,
- "bundle": "web-91.zip",
+ "web": 92,
+ "bundle": "web-92.zip",
  "bundleMB": 30,
- "apk": 91,
+ "apk": 92,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.3",
+ "apkName": "7.4",
  "apkMB": 33,
- "notes": "• Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library",
+ "notes": "• Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later",
  "win": "7.3",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
