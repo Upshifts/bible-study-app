@@ -1,12 +1,12 @@
 {
- "web": 93,
- "bundle": "web-93.zip",
+ "web": 94,
+ "bundle": "web-94.zip",
  "bundleMB": 30,
- "apk": 93,
+ "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.5",
+ "apkName": "7.6",
  "apkMB": 33,
- "notes": "• Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading",
+ "notes": "• On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan\n• The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same",
  "win": "7.5",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
