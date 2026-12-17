@@ -2172,3 +2172,19 @@ html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!im
 /* the reading-plan bar no longer stays pinned over the verses: it scrolls with the chapter, and appears again at the end */
 .rpbar{position:static;border-radius:12px}
 .rpbar.rpfoot{margin:26px auto 22px;border-width:1.5px}
+/* phones, reading a plan: the plan is the bottom bar; the main tabs fold behind its Menu button */
+.mtab.rpdock{display:block;height:auto;padding:0 0 env(safe-area-inset-bottom,0px)}
+.mtab.rpdock .rpbar{margin:0;max-width:none;border:0;border-radius:0;background:none;backdrop-filter:none;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.mtab.rpdock .rpbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.mtab.rpdock .rpbt small,.mtab.rpdock .rpbt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mtab.rpdock .rpbt b{font-size:15px}
+.mtab.rpdock .row{flex:none;display:flex;gap:6px;margin:0;flex-wrap:nowrap}
+.mtab.rpdock .row button{min-height:40px;padding:0 12px;border-radius:10px;flex-direction:row;font-size:14px;gap:4px}
+.mtab.rpdock .row button.rpdb,.mtab.rpdock .row button[aria-label="Previous reading"]{padding:0;width:40px;justify-content:center}
+.mtab.rpdock .rptabs2{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);height:56px}
+.hasmtab.rpdockon #main{padding-bottom:calc(var(--dockh,64px) + 10px)}
+/* the chapter arrows live in the top bar; the repeat at the end of the chapter is gone */
+#rd>.nav{display:none!important}
+.mtab.rpdock .row button{background:var(--pane)!important;border:1px solid var(--line);color:var(--ink);font:600 14px/1 system-ui,sans-serif}
+.mtab.rpdock .row button.pri{background:var(--acc)!important;border-color:var(--acc);color:#fff}
+.mtab.rpdock .row button.rpdb{border-color:transparent;background:none!important;color:var(--mute)}

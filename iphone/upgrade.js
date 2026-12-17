@@ -942,30 +942,24 @@
   /* ---- reader integration ---- */
   function dayUnits(p, d) { var o = []; p.days[d].forEach(function (r, k) { (runits(r) || []).forEach(function (u) { o.push({ b: u.b, c: u.c, v1: u.v1, v2: u.v2, k: k, r: r }); }); }); return o; }
   function openUnit(u) { go({ b: u.b, c: u.c, v: u.v1 }, true); }
-  function rpBar() {
+  function rpBar(dk) {
     if (!RPR || !RPD) return '';
     var p = getPlan(RPR.p); if (!p || !p.days[RPR.d]) return '';
     var us = dayUnits(p, RPR.d), i = -1; us.forEach(function (u, j) { if (i < 0 && u.b === cur.b && u.c === cur.c) i = j; }); if (i < 0) return '';
     var u = us[i], last = i === us.length - 1, started = !!RP.plans[p.id], dn = started && dayDone(RP.plans[p.id], RPR.d, p);
     var part = u.v1 > 1 || u.v2 < vcnt(u.b, u.c) ? ' · read verses ' + u.v1 + '–' + u.v2 : '';
-    return '<div class="planbar rpbar" role="region" aria-label="Reading plan"><div class="rpbt"><small>' + esc(p.title) + ' · Day ' + (RPR.d + 1) + ' of ' + p.days.length + (us.length > 1 ? ' · ' + (i + 1) + ' of ' + us.length : '') + '</small><b>' + p.days[RPR.d].map(function (r, k) { return '<span class="' + (k === u.k ? 'cur' : '') + (started && itemDone(p.id, RPR.d, k) ? ' dn' : '') + '">' + rlabel(r) + '</span>'; }).join(', ') + '</b>' + (part ? '<small>' + part.slice(3) + '</small>' : '') + '</div>' +
-      '<div class="row"><button data-act="rpback">' + ic('back', 14) + ' Plan</button>' + (i > 0 ? '<button data-act="rpstep" data-i="' + (i - 1) + '" aria-label="Previous reading">' + ic('cl', 14) + '</button>' : '') +
+    return '<div class="planbar rpbar" role="region" aria-label="Reading plan"><div class="rpbt"><small>' + (dk ? '' : esc(p.title) + ' · ') + 'Day ' + (RPR.d + 1) + ' of ' + p.days.length + (us.length > 1 ? ' · ' + (i + 1) + ' of ' + us.length : '') + '</small><b>' + p.days[RPR.d].map(function (r, k) { return '<span class="' + (k === u.k ? 'cur' : '') + (started && itemDone(p.id, RPR.d, k) ? ' dn' : '') + '">' + rlabel(r) + '</span>'; }).join(', ') + '</b>' + (part ? '<small>' + part.slice(3) + '</small>' : '') + '</div>' +
+      '<div class="row">' + (dk ? '<button class="rpdb" data-act="rpback" aria-label="Back to the plan" title="Back to the plan">' + ic('back', 17) + '</button>' : '<button data-act="rpback">' + ic('back', 14) + ' Plan</button>') + (i > 0 ? '<button data-act="rpstep" data-i="' + (i - 1) + '" aria-label="Previous reading">' + ic('cl', 14) + '</button>' : '') +
       (!last ? '<button class="pri" data-act="rpstep" data-i="' + (i + 1) + '">Next ' + ic('cr', 14) + '</button>' : started ? (dn ? '<button data-act="rpnextday">Next day ' + ic('cr', 14) + '</button>' : '<button class="pri" data-act="rpfinish">' + ic('check', 14) + ' Complete day ' + (RPR.d + 1) + '</button>') : '<button class="pri" data-act="rpstart" data-p="' + p.id + '">Start this plan</button>') + '</div></div>';
   }
   planBar = function () { return ''; };
   var readRP = readHtml;
-  // the plan sits at the top like a heading (it scrolls away with the chapter, never over the words) and again at the
-  // end of the reading, where the next step is wanted
-  function rpFoot() {
-    var b = rpBar(); if (!b) return '';
-    return b.replace('<div class="planbar rpbar" role="region" aria-label="Reading plan">', '<div class="planbar rpbar rpfoot" role="region" aria-label="Reading plan: next step">');
-  }
+  // phones: the plan lives in the bottom bar, in place of the main tabs (see section 37). Wider screens: it sits at the
+  // top of the chapter like a heading and scrolls away with it, never over the words.
+  window.__rpBar = function () { return rpBar(true); };
   readHtml = function () {
-    var h = readRP(), b = rpBar(); if (!b) return h;
-    h = h.replace('<header class="chead">', b + '<header class="chead">');
-    var f = rpFoot(), at = h.indexOf('<section class="rfbox"');
-    if (at < 0) at = h.lastIndexOf('<div class="nav">');
-    return at > 0 ? h.slice(0, at) + f + h.slice(at) : h + f;
+    var h = readRP(); if (innerWidth <= 700) return h;
+    var b = rpBar(); return b ? h.replace('<header class="chead">', b + '<header class="chead">') : h;
   };
   homePlan = function () {
     if (!RPD || !rpCheck()) return '<div class="homeplan"><div><b>Reading plans</b><br><small>Loading…</small></div><button data-act="plans">Plans</button></div>';
@@ -4175,6 +4169,7 @@
   (function () {
     var PH = function () { return innerWidth <= 700; };
     var SUMX = false; // the folded summary opens for this visit only
+    var TABSX = false; // while reading a plan, the main tabs stay folded unless opened
     var readP = readHtml;
     readHtml = function () {
       var h = readP.apply(this, arguments);
@@ -4197,12 +4192,24 @@
       document.body.classList.toggle('hasmtab', show);
       if (!show) return;
       var on = tabOn(), n = document.createElement('nav'); n.id = 'mtab'; n.className = 'mtab'; n.setAttribute('aria-label', 'Main');
+      var pb2 = view === 'read' && window.__rpBar ? window.__rpBar() : '';
+      document.body.classList.toggle('rpdockon', !!pb2);
+      if (pb2) { // reading a plan: the plan takes the bottom bar; the main tabs fold away behind a Menu button
+        n.className = 'mtab rpdock' + (TABSX ? ' tabsx' : ''); n.setAttribute('aria-label', 'Reading plan');
+        n.innerHTML = pb2.replace('</div></div>', '<button class="rpdb" data-act="mtabx" aria-expanded="' + TABSX + '" aria-label="' + (TABSX ? 'Hide the menu' : 'Show the menu') + '" title="Menu">' + ic(TABSX ? 'cd' : 'menu', 18) + '</button></div></div>') +
+          (TABSX ? '<div class="rptabs2">' + TABS.map(function (t) { return '<button data-act="' + t[0] + '" class="' + (t[0] === 'side' && side ? 'on' : '') + '">' + ic(t[1], 19) + '<span>' + t[2] + '</span></button>'; }).join('') + '</div>' : '');
+        document.body.appendChild(n);
+        document.documentElement.style.setProperty('--dockh', n.offsetHeight + 'px');
+        return;
+      }
       n.innerHTML = TABS.map(function (t) { return '<button data-act="' + t[0] + '" class="' + (on === t[0] || (t[0] === 'side' && side) ? 'on' : '') + '"' + (on === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[1], 21) + '<span>' + t[2] + '</span></button>'; }).join('');
       document.body.appendChild(n);
     };
     var actPH = act;
     act = function (a, d) {
       if (a === 'sumx') { SUMX = !SUMX; render(); return; }
+      if (a === 'mtabx') { TABSX = !TABSX; render(); return; }
+      if (TABSX && (a === 'home' || a === 'plans' || a === 'study' || a === 'rpback')) TABSX = false;
       return actPH(a, d);
     };
   })();
@@ -4557,6 +4564,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 94, n: '7.6', items: [["On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan", 'plans'], ["The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same", 'read']] },
       { v: 93, n: '7.5', items: [["Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading", 'plans']] },
       { v: 92, n: '7.4', items: [["Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later", 'feedback']] },
       { v: 91, n: '7.3', items: [["Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library", 'read']] },
