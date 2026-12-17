@@ -954,7 +954,19 @@
   }
   planBar = function () { return ''; };
   var readRP = readHtml;
-  readHtml = function () { var h = readRP(), b = rpBar(); return b ? h.replace('<header class="chead">', b + '<header class="chead">') : h; };
+  // the plan sits at the top like a heading (it scrolls away with the chapter, never over the words) and again at the
+  // end of the reading, where the next step is wanted
+  function rpFoot() {
+    var b = rpBar(); if (!b) return '';
+    return b.replace('<div class="planbar rpbar" role="region" aria-label="Reading plan">', '<div class="planbar rpbar rpfoot" role="region" aria-label="Reading plan: next step">');
+  }
+  readHtml = function () {
+    var h = readRP(), b = rpBar(); if (!b) return h;
+    h = h.replace('<header class="chead">', b + '<header class="chead">');
+    var f = rpFoot(), at = h.indexOf('<section class="rfbox"');
+    if (at < 0) at = h.lastIndexOf('<div class="nav">');
+    return at > 0 ? h.slice(0, at) + f + h.slice(at) : h + f;
+  };
   homePlan = function () {
     if (!RPD || !rpCheck()) return '<div class="homeplan"><div><b>Reading plans</b><br><small>Loading…</small></div><button data-act="plans">Plans</button></div>';
     var act0 = allPlans().filter(function (p) { var pr = prog(p); return pr && !pr.paused && !pr.finished; }).slice(0, 2);
@@ -4545,6 +4557,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 93, n: '7.5', items: [["Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading", 'plans']] },
       { v: 92, n: '7.4', items: [["Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later", 'feedback']] },
       { v: 91, n: '7.3', items: [["Fixed: the app could stay on Loading the Bible when your chosen Bible was one you added from the library", 'read']] },
       { v: 90, n: '7.2', items: [["If the Bible ever does not open, the app now tries again by itself and then shows a clear message with a Try again button, instead of loading for ever. Problems are reported automatically (just the error, nothing personal) so they can be fixed quickly", 'home']] },
@@ -9927,7 +9940,8 @@
       return fetch(u + '/rest/v1/rpc/send_feedback', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: k }, body: JSON.stringify(it) })
         .then(function (r) { return r.ok ? r.json() : r.json().then(function (j) { throw { message: j.message || 'Could not send' }; }, function () { throw { message: 'Could not send', status: r.status }; }); });
     };
-    var flush = function () { var q = Q(); if (!q.length || !navigator.onLine) return; var it = q[0]; post(it).then(function () { setQ(Q().slice(1)); flush(); }, function (e) { if (e && e.message && !/fetch|network|Failed/i.test(e.message)) setQ(Q().slice(1)); }); };
+    var flushing = false; // one sender at a time, so a waiting message is never sent twice
+    var flush = function () { var q = Q(); if (flushing || !q.length || !navigator.onLine) return; flushing = true; var it = q[0]; post(it).then(function () { setQ(Q().slice(1)); flushing = false; flush(); }, function (e) { flushing = false; if (e && e.message && !/fetch|network|Failed/i.test(e.message)) setQ(Q().slice(1)); }); };
     window.addEventListener('online', function () { setTimeout(flush, 2000); }); setTimeout(flush, 8000);
     var html = function () {
       var u = who(), k = KINDS.filter(function (x) { return x[0] === F.kind; })[0];

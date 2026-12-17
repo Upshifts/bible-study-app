@@ -2169,3 +2169,6 @@ html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!im
 .fbbtn.pri{background:var(--acc,#26346e);color:#fff;border-color:transparent}.fbbtn:disabled{opacity:.6}
 .fbdone{text-align:center;padding:16px 6px 6px}.fbdone h3{margin:10px 0 6px;font-size:21px}.fbdone p{color:var(--dim,#6b6475);margin:0 0 18px}
 .fbok{width:56px;height:56px;margin:0 auto;border-radius:50%;background:#25A35A;color:#fff;font-size:28px;line-height:56px}
+/* the reading-plan bar no longer stays pinned over the verses: it scrolls with the chapter, and appears again at the end */
+.rpbar{position:static;border-radius:12px}
+.rpbar.rpfoot{margin:26px auto 22px;border-width:1.5px}
