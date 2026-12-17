@@ -1,12 +1,12 @@
 {
- "web": 92,
- "bundle": "web-92.zip",
+ "web": 93,
+ "bundle": "web-93.zip",
  "bundleMB": 30,
- "apk": 92,
+ "apk": 93,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.4",
+ "apkName": "7.5",
  "apkMB": 33,
- "notes": "• Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later",
+ "notes": "• Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading",
  "win": "7.4",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
 }
