@@ -1,12 +1,13 @@
 {
- "web": 94,
- "bundle": "web-94.zip",
- "bundleMB": 30,
+ "web": 95,
+ "bundle": "web-95.zip",
+ "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.6",
+ "apkName": "7.7",
  "apkMB": 33,
- "notes": "• On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan\n• The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same",
+ "notes": "• My Year in the Word: look back on 2026. Your time in the Word, your days with the Bible open, chapters read, your book of the year, your longest run of days, what you kept and prayed, as cards to tap through and one page to keep. Share a picture of your year on WhatsApp\n• Choose a verse for 2027. It greets you on Home all year, and you can make it a card or memorise it\n• Read the Bible in 2027: choose a plan that starts on 1 January, on your own or with your family, friends or church in Upshifts Together\n• Sleep with the Psalms: in the evening, Psalms read aloud one after another, then quiet. A sleep timer in the player (15 minutes to 1½ hours, or the end of the chapter) fades the reading out gently, and a night screen keeps the room dark\n• Church notes: take notes during the sermon. Write verses the way you say them, like jn 3 16, Rom 8:28 or Psalm 23, and the verse appears under your note. Share your notes or send them to your prayer circle\n• Daily Bible Word in Kingdom Games: one Bible word a day, the same for everyone. Guess it in six tries using words from the King James Bible, then see the verse it comes from. Keep your streak and share your result",
  "win": "7.6",
- "winUrl": "https://upshifts.github.io/bible-study-app/windows.html"
+ "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
+ "webName": "7.7"
 }

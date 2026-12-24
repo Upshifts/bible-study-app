@@ -735,8 +735,9 @@
     Object.keys(S2.items).forEach(function (k) { dates[S2.items[k]] = 1; }); Object.keys(S2.done).forEach(function (k) { dates[S2.done[k]] = 1; });
     var t = day(), streak = 0, cur2 = dates[t] ? t : dAdd(t, -1); while (dates[cur2]) { streak++; cur2 = dAdd(cur2, -1); }
     var paused = !!S2.paused, elapsed = Math.max(0, dDiff(S2.start, S2.paused ? S2.pausedAt : t) - (S2.pausedDays || 0)) + 1;
-    var expected = Math.min(n, elapsed), remain = n - done;
-    return { S: S2, n: n, done: done, next: next, pct: Math.round(done / n * 100), streak: streak, paused: paused, finished: done === n, expected: expected, diff: done - expected, est: remain ? dAdd(t, remain - 1) : (S2.finishedAt || t) };
+    var upcoming = S2.start > t; // set to begin on a later date: nothing is due before then
+    var expected = upcoming ? 0 : Math.min(n, elapsed), remain = n - done;
+    return { S: S2, n: n, done: done, next: next, pct: Math.round(done / n * 100), streak: streak, paused: paused, finished: done === n, expected: expected, diff: done - expected, upcoming: upcoming, est: remain ? dAdd(upcoming ? S2.start : t, remain - 1) : (S2.finishedAt || t) };
   }
   function itemDone(id, d, k) { var S2 = RP.plans[id]; return !!(S2 && (S2.items[d + '.' + k] || S2.done[d])); }
   function setDay(id, d, on) {
@@ -780,7 +781,7 @@
   function card(p) {
     var pr = prog(p);
     return '<button class="rpcard" data-act="rpopen" data-p="' + esc(p.id) + '">' + cover(p) + '<span class="rpb"><small>' + esc(RPCAT[p.cat] || '') + '</small><b>' + esc(p.title) + '</b><span class="rpd">' + esc(p.desc) + '</span><span class="rpm">' + commit(p) + '</span>' +
-      (pr ? '<span class="rpg"><i style="width:' + pr.pct + '%"></i></span><span class="rpm">' + (pr.finished ? 'Completed' : pr.paused ? 'Paused · ' + pr.done + ' of ' + pr.n : 'Day ' + (pr.next + 1) + ' · ' + pr.pct + '%') + '</span>' : '') + '</span></button>';
+      (pr ? '<span class="rpg"><i style="width:' + pr.pct + '%"></i></span><span class="rpm">' + (pr.finished ? 'Completed' : pr.paused ? 'Paused · ' + pr.done + ' of ' + pr.n : pr.upcoming && !pr.done ? 'Starts ' + fmtD(pr.S.start) : 'Day ' + (pr.next + 1) + ' · ' + pr.pct + '%') + '</span>' : '') + '</span></button>';
   }
   function filtered() {
     var q = PV.q.trim().toLowerCase();
@@ -811,13 +812,14 @@
     var nd = pr.next, d = nd == null ? null : p.days[nd];
     var note = pr.finished ? '<p class="rpnote ok">You finished this plan on ' + fmtD(pr.S.finishedAt || day()) + '. “Thy word is a lamp unto my feet, and a light unto my path.” <span class="dim">Psalm 119:105</span></p>'
       : pr.paused ? '<p class="rpnote">Paused on ' + fmtD(pr.S.pausedAt) + '. Your progress is kept; resume whenever you are ready.</p>'
+      : pr.upcoming ? '<p class="rpnote ok">This plan starts on ' + fmtD(pr.S.start) + '. Day 1 is ready now if you would like to begin early.</p>'
       : pr.diff < -1 ? '<p class="rpnote">You are ' + (-pr.diff) + ' readings behind the calendar. No pressure — carry on at your own pace, or <a data-act="rpread" data-p="' + p.id + '" data-d="' + nd + '">catch up now</a>.</p>'
       : pr.diff > 0 ? '<p class="rpnote ok">' + pr.diff + ' day' + (pr.diff === 1 ? '' : 's') + ' ahead of the calendar.</p>' : '';
     var ring = '<svg class="rpring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--bar)" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (2 * Math.PI * 34).toFixed(1) + '" stroke-dashoffset="' + (2 * Math.PI * 34 * (1 - pr.done / pr.n)).toFixed(1) + '" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-family="Libre Caslon Display,Georgia,serif" font-size="20" fill="var(--ink)">' + pr.pct + '%</text></svg>';
     var today = d ? '<div class="rptoday"><small>' + (nd + 1 > pr.expected ? 'Next reading' : 'Today\'s reading') + ' · Day ' + (nd + 1) + (p.labels && p.labels[nd] ? ' · ' + esc(p.labels[nd]) : '') + '</small><b>' + d.map(rlabel).join(', ') + '</b><div class="row"><button class="pri" data-act="rpread" data-p="' + p.id + '" data-d="' + nd + '">' + ic('book', 15) + ' Read</button><button data-act="rpday" data-p="' + p.id + '" data-d="' + nd + '" data-on="1">' + ic('check', 15) + ' Mark complete</button></div></div>' : '';
     var cal = '<div class="rpcal" role="list" aria-label="Reading calendar">' + p.days.map(function (x, i) { var dn = dayDone(pr.S, i, p); return '<button role="listitem" class="' + (dn ? 'dn' : '') + (i === nd ? ' nx' : '') + (i < pr.expected && !dn ? ' due' : '') + '" data-act="rpjump" data-d="' + i + '" title="Day ' + (i + 1) + ': ' + esc(x.map(rlabel).join(', ')) + (dn ? ' (complete)' : '') + '" aria-label="Day ' + (i + 1) + (dn ? ', complete' : '') + '"></button>'; }).join('') + '</div>';
     var cf = PV.cf || '';
-    return '<section class="rpprog"><div class="rpst">' + ring + '<div class="rpkv"><div><b>' + pr.done + '</b><span>of ' + pr.n + ' days</span></div><div><b>' + (pr.streak || 0) + '</b><span>day streak</span></div><div><b>' + fmtD(pr.S.start) + '</b><span>started</span></div><div><b>' + (pr.finished ? fmtD(pr.S.finishedAt || day()) : pr.paused ? '—' : fmtD(pr.est)) + '</b><span>' + (pr.finished ? 'finished' : 'estimated finish') + '</span></div></div></div>' + note + today +
+    return '<section class="rpprog"><div class="rpst">' + ring + '<div class="rpkv"><div><b>' + pr.done + '</b><span>of ' + pr.n + ' days</span></div><div><b>' + (pr.streak || 0) + '</b><span>day streak</span></div><div><b>' + fmtD(pr.S.start) + '</b><span>' + (pr.upcoming ? 'starts' : 'started') + '</span></div><div><b>' + (pr.finished ? fmtD(pr.S.finishedAt || day()) : pr.paused ? '—' : fmtD(pr.est)) + '</b><span>' + (pr.finished ? 'finished' : 'estimated finish') + '</span></div></div></div>' + note + today +
       '<h4>Reading calendar</h4>' + cal + '<p class="dim small">Gold squares are complete. Tap a day to jump to it in the schedule.</p>' +
       '<div class="row rpacts">' + (pr.finished ? '' : pr.paused ? '<button data-act="rpresume" data-p="' + p.id + '">' + ic('cr', 15) + ' Resume</button>' : '<button data-act="rppause" data-p="' + p.id + '">Pause</button>') +
       '<button data-act="rprestart" data-p="' + p.id + '" class="' + (cf === 'restart' ? 'warn' : '') + '">' + (cf === 'restart' ? 'Tap again to restart from day 1' : 'Restart') + '</button>' +
@@ -965,7 +967,7 @@
     if (!RPD || !rpCheck()) return '<div class="homeplan"><div><b>Reading plans</b><br><small>Loading…</small></div><button data-act="plans">Plans</button></div>';
     var act0 = allPlans().filter(function (p) { var pr = prog(p); return pr && !pr.paused && !pr.finished; }).slice(0, 2);
     if (!act0.length) return '<div class="homeplan"><div><b>Read a little every day</b><br><small>' + allPlans().length + ' reading plans: the whole Bible, Psalms, the life of Jesus, topics like hope and peace, and people like David and Ruth.</small></div><button class="pri" data-act="plans">Find a plan</button></div>';
-    return act0.map(function (p) { var pr = prog(p), d = p.days[pr.next]; return '<div class="homeplan rph"><div><small>' + esc(p.title) + ' · Day ' + (pr.next + 1) + ' of ' + pr.n + '</small><br><b>' + d.map(rlabel).join(', ') + '</b><span class="rpg"><i style="width:' + pr.pct + '%"></i></span></div><button class="pri" data-act="rpread" data-p="' + p.id + '" data-d="' + pr.next + '">Read</button></div>'; }).join('');
+    return act0.map(function (p) { var pr = prog(p), d = p.days[pr.next]; return '<div class="homeplan rph"><div><small>' + esc(p.title) + ' · ' + (pr.upcoming && !pr.done ? 'starts ' + fmtD(pr.S.start) : 'Day ' + (pr.next + 1) + ' of ' + pr.n) + '</small><br><b>' + d.map(rlabel).join(', ') + '</b><span class="rpg"><i style="width:' + pr.pct + '%"></i></span></div><button class="pri" data-act="rpread" data-p="' + p.id + '" data-d="' + pr.next + '">Read</button></div>'; }).join('');
   };
 
   // MANNA devotional plans join the reader's own plans once unlocked
@@ -3097,7 +3099,7 @@
     };
     var aPlay = function () { var p = AU.el.play(); if (p && p.catch) p.catch(function () { abUpdate(); }); if (AUS.music) muOn(); };
     var aPause = function () { AU.el.pause(); muOff(); abUpdate(); };
-    AU.el.addEventListener('ended', function () { var B = aBook(); if (!B) return; var nx = repNext(); if (nx) { if (nx.book !== AU.book) { AU.book = nx.book; AU.el.removeAttribute('src'); } aLoad(nx.c, 0, true); return; } if (AU.c < B.ch.length) aLoad(AU.c + 1, 0, true); else { muOff(); clearHL(); abUpdate(); } });
+    AU.el.addEventListener('ended', function () { var B = aBook(); if (!B) return; try { if (window.__sleep && window.__sleep.ended()) return; } catch (e) {} var nx = repNext(); if (nx) { if (nx.book !== AU.book) { AU.book = nx.book; AU.el.removeAttribute('src'); } aLoad(nx.c, 0, true); return; } if (AU.c < B.ch.length) aLoad(AU.c + 1, 0, true); else { muOff(); clearHL(); abUpdate(); } });
     // what to play when a chapter ends, given the repeat setting (null = carry on normally)
     var repCount = function () { REP.done++; if (REP.times && REP.done >= REP.times) { REP.mode = 'off'; REP.done = 0; abUpdate(true); toast('Repeat finished'); return false; } return true; };
     var repNext = function () {
@@ -3201,10 +3203,11 @@
         '<button class="abtg" data-ab="music" aria-pressed="false" title="Background music">' + SVGI.music + '<span>Music</span></button><input type="range" class="abvol" data-ab="mv" min="0" max="100" value="30" aria-label="Music volume">' +
         '<button class="abtg" data-ab="rich" aria-pressed="true" title="Rich voice: more body and bass, a clear front and a warm room" aria-label="Rich voice"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span>Rich voice</span></button>' +
         '<button class="abtg" data-ab="scene" aria-pressed="true" title="Scene sounds: the sea, wind, storm, birds, crowds and more, following the verse being read">' + SVGI.wave + '<span>Scenes</span></button><input type="range" class="abvol" data-ab="sv" min="0" max="100" value="50" aria-label="Scene sounds volume">' +
+        '<button class="abtg" data-ab="slp" title="Sleep timer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span data-abf="slpl">Sleep</span></button>' +
         '<button class="abtg" data-ab="repm" title="Repeat">' + SVGI.rep + '<span data-abf="repl">Repeat</span></button>' +
         '<button class="abtg" data-ab="dlm" title="Download">' + SVGI.dl + '<span>Download</span></button>' +
         '<button class="ib abx" data-ab="close" aria-label="Close player">' + ic('x', 16) + '</button></div>' +
-        '<div class="abdl" data-abf="dl" hidden></div><div class="abrep" data-abf="rep" hidden></div>';
+        '<div class="abdl" data-abf="dl" hidden></div><div class="abrep" data-abf="rep" hidden></div><div class="abslp" data-abf="slp" hidden></div>';
       b.addEventListener('click', function (e) {
         var t = e.target.closest('[data-ab]');
         if (b.classList.contains('abmin') && (!t || t.dataset.ab === 'seek') && e.target.closest('.abinfo')) { abMin(false); return; }
@@ -3218,7 +3221,8 @@
         else if (k === 'rich') { AUS.rich = AUS.rich === false; ausSave(); try { if (window.__richNow) window.__richNow(); } catch (x) {} abUpdate(true); toast(AUS.rich === false ? 'Rich voice off: the recording as it is' : 'Rich voice on: more body, bass and warmth'); }
         else if (k === 'music') { AUS.music = !AUS.music; ausSave(); if (AUS.music && !AU.el.paused) muOn(); else muOff(); abUpdate(true); }
         else if (k === 'dlm') { var dl = b.querySelector('[data-abf="dl"]'); dl.hidden = !dl.hidden; }
-        else if (k === 'repm') { var rp = b.querySelector('[data-abf="rep"]'); rp.hidden = !rp.hidden; b.querySelector('[data-abf="dl"]').hidden = true; if (!rp.hidden) repPanel(); }
+        else if (k === 'repm') { var rp = b.querySelector('[data-abf="rep"]'); rp.hidden = !rp.hidden; b.querySelector('[data-abf="dl"]').hidden = true; b.querySelector('[data-abf="slp"]').hidden = true; if (!rp.hidden) repPanel(); }
+        else if (k === 'slp') { var sp = b.querySelector('[data-abf="slp"]'); sp.hidden = !sp.hidden; b.querySelector('[data-abf="dl"]').hidden = true; b.querySelector('[data-abf="rep"]').hidden = true; if (!sp.hidden && window.__sleep) window.__sleep.panel(sp); }
         else if (k === 'rmode') { repSet(t.dataset.v); }
         else if (k === 'rtimes') { REP.times = +t.dataset.v; REP.done = 0; repPanel(); abUpdate(true); }
         else if (k === 'rsel') { var r = repFromSel(); if (r) { REP.rc = r.c; REP.a = r.a; REP.b = r.b; repSet('vs'); if (AU.c !== r.c) aLoad(r.c, aBook().ch[r.c - 1].v[r.a - 1], true); else { AU.el.currentTime = aCh().v[r.a - 1]; aSync(true); } } }
@@ -3240,7 +3244,7 @@
       AUS.min = !!on; ausSave(); var b = AU.bar; if (!b) return;
       b.classList.toggle('abmin', AUS.min); document.body.classList.toggle('abminb', AUS.min && document.body.contains(b));
       var m = b.querySelector('[data-ab="min"]'); m.setAttribute('aria-label', AUS.min ? 'Show the full player' : 'Make the player small'); m.title = AUS.min ? 'Show the full player' : 'Make the player small (it keeps playing)';
-      if (AUS.min) { b.querySelector('[data-abf="dl"]').hidden = true; b.querySelector('[data-abf="rep"]').hidden = true; }
+      if (AUS.min) { b.querySelector('[data-abf="dl"]').hidden = true; b.querySelector('[data-abf="rep"]').hidden = true; var sp0 = b.querySelector('[data-abf="slp"]'); if (sp0) sp0.hidden = true; }
     };
     var abUpdate = function (full) {
       var b = AU.bar, B = aBook(), C = aCh(); if (!b || !B || !C || !document.body.contains(b)) return; var t = AU.el.currentTime || 0, T = AU.el.duration || C.d;
@@ -3345,7 +3349,7 @@
     };
     var renderAU = render;
     render = function () { renderAU(); if (AU.open && AU.bar && !document.body.contains(AU.bar)) document.body.appendChild(AU.bar); AU.vi = -1; if (AU.open) aSync(true); };
-    window.__audio = { AU: AU, AUDM: AUDM, open: aOpen, verseAt: aVerseAt, MU: MU };
+    window.__audio = { AU: AU, AUDM: AUDM, open: aOpen, verseAt: aVerseAt, MU: MU, load: aLoad, play: aPlay, pause: aPause, update: abUpdate, min: abMin };
   } catch (e) { console.warn('audio', e); }
 
   // ===== 26. Display mode: show the tablet or desktop layout on a phone, scaled to fit =====
@@ -3683,6 +3687,7 @@
         '<div class="vcsave"><button class="pri" data-act="vcshare">' + ic('imp', 16) + ' Save or share image</button><button data-act="vcdl">Download</button></div></div></div></div></div>';
     };
     var vcOpenStudio = function (fromSel) { vcFonts(); if (fromSel) { var f = window.__vcFromSel(); if (!f || !f.text) { toast('Select a word, a line or a verse first'); return; } if (f.n > 180) { toast('That is a lot for one card. Pick a few verses'); return; } vcSetSel(f.text, f.ref, f.ver); } else { var dv = dailyVerse(); if (!vcSet(dv)) { toast('The verse of the day is still loading'); return; } VC.src = 'votd'; VC.ver = 'KJV'; } var o = document.getElementById('vcstudio'); if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', vcStudio()); VC.open = true; vcRender(); };
+    window.__vcOpenRef = function (text, ref, ver) { if (!text) return; vcFonts(); vcSetSel(text, ref, ver || 'KJV'); var o = document.getElementById('vcstudio'); if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', vcStudio()); VC.open = true; vcRender(); };
     var vcRefresh = function () { if (!VC.open) return; var o = document.getElementById('vcstudio'); if (!o) return; var y = o.querySelector('.vcopts').scrollTop; o.outerHTML = vcStudio(); var n = document.getElementById('vcstudio'); n.querySelector('.vcopts').scrollTop = y; vcRender(); };
     var vcShow = function (blob) { // fallback: show the image so it can be long-pressed and saved
       var u = URL.createObjectURL(blob); var o = document.createElement('div'); o.className = 'vcwrap2 vcimgv'; o.innerHTML = '<div class="vcpanel" style="max-width:520px"><div class="vchead"><h3>Your image</h3><button class="ib" aria-label="Close">' + ic('x', 18) + '</button></div><img src="' + u + '" alt="Verse card for ' + esc(VC.ref) + '"><p class="vctip">On a phone, press and hold the image, then choose Save image or Add to Photos.</p><a class="pri vcdla" href="' + u + '" download="' + vcName() + '">Download</a></div>';
@@ -4384,7 +4389,8 @@
           var pl = getPlan(ids[k]), st = RP.plans[ids[k]]; if (!pl || !st) continue;
           var di = 0; while (di < pl.days.length && st.done && st.done[di]) di++;
           if (di >= pl.days.length) continue;
-          plan = '<button class="hv-plan" data-act="plans"><span class="hv-pi">' + ic('cal', 20) + '</span><span class="hv-pt"><small>Today’s reading · Day ' + (di + 1) + ' of ' + pl.days.length + '</small><b>' + esc(pl.title) + '</b><span>' + pl.days[di].map(rlabel).join(', ') + '</span></span>' + ic('cr', 18) + '</button>';
+          var soon = st.start && st.start > day() && !Object.keys(st.done || {}).length, sd = soon ? new Date(st.start + 'T12:00:00') : null;
+          plan = '<button class="hv-plan" data-act="plans"><span class="hv-pi">' + ic('cal', 20) + '</span><span class="hv-pt"><small>' + (soon ? 'Starts ' + sd.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · Day 1 of ' + pl.days.length : 'Today’s reading · Day ' + (di + 1) + ' of ' + pl.days.length) + '</small><b>' + esc(pl.title) + '</b><span>' + pl.days[di].map(rlabel).join(', ') + '</span></span>' + ic('cr', 18) + '</button>';
         }
       } catch (e) {}
       var tiles = [['read', ic('book', 22), 'Read'], ['plans', ic('cal', 22), 'Plans'], ['aplay', HP, 'Listen'], ['study', ic('chart', 22), 'Study Lab'], ['wstudy', ic('spark', 22), 'Word Study'], ['sermons', ic('pen', 22), 'Sermons'], ['kids', ic('smile', 22), 'Kids'], ['kingdom', ic('trophy', 22), 'Games']];
@@ -4564,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 95, n: '7.7', items: [["My Year in the Word: look back on 2026. Your time in the Word, your days with the Bible open, chapters read, your book of the year, your longest run of days, what you kept and prayed, as cards to tap through and one page to keep. Share a picture of your year on WhatsApp", "year"], ["Choose a verse for 2027. It greets you on Home all year, and you can make it a card or memorise it", "year"], ["Read the Bible in 2027: choose a plan that starts on 1 January, on your own or with your family, friends or church in Upshifts Together", "plans"], ["Sleep with the Psalms: in the evening, Psalms read aloud one after another, then quiet. A sleep timer in the player (15 minutes to 1½ hours, or the end of the chapter) fades the reading out gently, and a night screen keeps the room dark", "audio"], ["Church notes: take notes during the sermon. Write verses the way you say them, like jn 3 16, Rom 8:28 or Psalm 23, and the verse appears under your note. Share your notes or send them to your prayer circle", "church"], ["Daily Bible Word in Kingdom Games: one Bible word a day, the same for everyone. Guess it in six tries using words from the King James Bible, then see the verse it comes from. Keep your streak and share your result", "games"]] },
       { v: 94, n: '7.6', items: [["On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan", 'plans'], ["The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same", 'read']] },
       { v: 93, n: '7.5', items: [["Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading", 'plans']] },
       { v: 92, n: '7.4', items: [["Send feedback from the menu: tell us about a problem, share an idea or say thank you. Without internet it is kept and sent later", 'feedback']] },
@@ -7557,6 +7564,7 @@
       rer();
     };
     window.__tgOpenJoin = openJoin;
+    window.__tgStart = function (o) { o = o || {}; TG.gid = null; TG.dash = null; TG.invite = null; TG.msg = ''; TG.tab = 'create'; TG.c = { name: o.name || '', desc: o.desc || '', plan: o.plan || null, start: o.start || today(), q: '', prev: null, cover: null, coverUrl: '' }; act('together'); };
     try { var q0 = new URLSearchParams(location.search).get('join'); if (q0) { openJoin(q0); try { history.replaceState(null, '', location.pathname); } catch (e) {} } } catch (e) {}
     // signed in after opening a link: carry on with that invitation
     var pend = ls.g('tg_join', null);
@@ -7915,7 +7923,7 @@
             (window.WHATSNEW && WHATSNEW[0] ? '<h4>New in this version</h4>' + notes(WHATSNEW[0].items.map(function (x) { return x[0]; }).join('\n')) : '') + '<button class="updb" data-upd="x">Done</button>');
           return;
         }
-        var h = '<h3>' + (webNew ? 'Upshifts Bible ' + e3(u.apkName || '') + ' is ready' : 'A new app version is ready') + '</h3><p class="updm2">You have ' + e3(m.n) + '.</p><h4>What’s new</h4>' + notes(u.notes);
+        var h = '<h3>' + (webNew ? 'Upshifts Bible ' + e3(u.webName || u.apkName || '') + ' is ready' : 'A new app version is ready') + '</h3><p class="updm2">You have ' + e3(m.n) + '.</p><h4>What’s new</h4>' + notes(u.notes);
         if (webNew) h += '<button class="updb pri" data-upd="web">Update now' + (u.bundleMB && n ? ' (' + u.bundleMB + ' MB)' : '') + '</button>';
         if (appNew) h += '<button class="updb' + (webNew ? '' : ' pri') + '" data-upd="app">Download the new ' + (window.DesktopApp ? 'Windows app' : 'app') + ' ' + e3(appNew.name || '') + (appNew.mb ? ' (' + appNew.mb + ' MB)' : '') + '</button>';
         h += '<button class="updb" data-upd="x">Not now</button>';
@@ -9518,7 +9526,19 @@
       if (a === 'prayer') { if (view !== 'prayer') { P.sub = null; P.tab = 'today'; } view = 'prayer'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); try { document.getElementById('main').scrollTop = 0; } catch (e) {} return; }
       return aP.apply(this, arguments);
     };
-    window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList, circle: function () { return C; } };
+    window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList, circle: function () { return C; },
+      // open the Prayer Room with a PIN from another page (My year); same limit on wrong tries as the PIN pad
+      unlock: function (pin) {
+        if (!META || !subtle) return Promise.resolve({ ok: false, err: 'The Prayer Room is not set up on this device.' });
+        if (P.key && P.D) return Promise.resolve({ ok: true });
+        var wait = (META.until || 0) - Date.now(); if (wait > 0) return Promise.resolve({ ok: false, err: 'Too many tries. Wait ' + Math.ceil(wait / 1000) + ' seconds.' });
+        return derive(pin, unb64(META.salt), META.iter || ITER).then(function (k) { return unseal(k).then(function (d) { return [k, d]; }); }).then(function (r) {
+          META.bad = 0; META.until = 0; setJ('pr_meta', META); P.key = r[0]; P.D = r[1]; P.stage = null; P.err = ''; syncAlarms(); return { ok: true };
+        }, function () {
+          META.bad = (META.bad || 0) + 1; if (META.bad >= 5) META.until = Date.now() + Math.min(300, 30 * Math.pow(2, META.bad - 5)) * 1000; setJ('pr_meta', META);
+          return { ok: false, err: META.bad >= 5 ? 'Wrong PIN. Wait ' + Math.ceil((META.until - Date.now()) / 1000) + ' seconds before trying again.' : 'That PIN is not right. Try again.' };
+        });
+      } };
     var HANDS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.hands + '</svg>';
     var GROUPS = [['walk', 'My walk', ['prayer', 'plans', 'journey', 'diary', 'votd', 'rfall']], ['study', 'Study', ['study', 'wstudy', 'dict', 'topics', 'analyze', 'sermons', 'library']], ['together', 'Together', ['together', 'kingdom', 'kids']]];
     var openG = getJ('side_groups', { walk: 1 });
@@ -10005,8 +10025,741 @@
     };
   })();
 
+  /* 83. My Year in the Word: a look back over the year: time in the Word, days, chapters, the book read most, the
+     longest run of days, what was marked, kept, prayed and learned, as cards to tap through and one page to keep;
+     a picture of the year to share; a verse to carry into the new year (on Home all year); and the Bible in a year
+     from 1 January, alone or with a circle (Upshifts Together). Reading time comes from the reader's MANNA records
+     when signed in (year_in_word, supabase/year.sql) and, from now on, from a small reading log on this device
+     ('ylog', kept for this year and last). Every verse shown is read from the Bible text in the app. */
+  (function () {
+    var LS = window.localStorage;
+    var gj = function (k, d) { try { var v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    var sj = function (k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var ymd = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+    var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var nf = function (n) { return Math.round(+n || 0).toLocaleString('en-GB'); };
+    var hrs = function (s) { var m = Math.round((+s || 0) / 60), h = Math.floor(m / 60); return { h: h, m: m % 60, all: m }; };
+    var hmText = function (s) { var t = hrs(s); return t.h ? t.h + ' h ' + t.m + ' min' : t.all + ' min'; };
+    var dLong = function (iso) { try { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); } catch (e) { return iso; } };
+    var plural = function (n, w, pl) { return nf(n) + ' ' + (n === 1 ? w : (pl || w + 's')); };
+    var TOTAL_CH = 1189;
+    if (!ICP.users) ICP.users = '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>';
+    var top0 = function () { var m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+
+    /* ---------- the reading log on this device: seconds per day and per chapter while reading or listening ---------- */
+    var YL = gj('ylog', null); if (!YL || !YL.d) YL = { v: 1, d: {} };
+    var yIn = Date.now(), yDirty = 0;
+    ['scroll', 'touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(function (ev) { document.addEventListener(ev, function () { yIn = Date.now(); }, { capture: true, passive: true }); });
+    var listening = function () { try { var A = window.__audio; return !!(A && A.AU && A.AU.el && !A.AU.el.paused); } catch (e) { return false; } };
+    var ySave = function () { yDirty = 0; var keep = new Date().getFullYear() - 1; Object.keys(YL.d).forEach(function (k) { if (+k.slice(0, 4) < keep) delete YL.d[k]; }); sj('ylog', YL); };
+    setInterval(function () {
+      if (typeof view === 'undefined' || view !== 'read' || document.visibilityState !== 'visible' || !cur || !cur.b) return;
+      if (Date.now() - yIn > 90000 && !listening()) return;
+      var k = ymd(new Date()), d = YL.d[k] || (YL.d[k] = { s: 0, c: {} }), ck = cur.b + ' ' + cur.c;
+      d.s++; d.c[ck] = (d.c[ck] || 0) + 1;
+      if (++yDirty >= 15) ySave();
+    }, 1000);
+    addEventListener('pagehide', function () { if (yDirty) ySave(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && yDirty) ySave(); });
+    var chOf = function (b) { return KJV[b] ? Object.keys(KJV[b]).length : 0; };
+    var runOf = function (days) { // longest run of consecutive days in a sorted list of 'YYYY-MM-DD'
+      var best = null, s = null, prev = null, n = 0;
+      days.forEach(function (k) {
+        var t = Date.parse(k + 'T12:00:00Z');
+        if (prev !== null && Math.round((t - prev) / 864e5) === 1) n++; else { n = 1; s = k; }
+        if (!best || n >= best.n) best = { n: n, from: s, to: k };
+        prev = t;
+      });
+      return best;
+    };
+    var devYear = function (y) {
+      var o = { seconds: 0, days: 0, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], daymap: {}, chapters: 0, books: 0, top: [], booksDone: [], first: null, run: null, topChapter: null, verses: 0 };
+      var keys = Object.keys(YL.d).filter(function (k) { return k.slice(0, 4) === String(y) && YL.d[k].s > 0; }).sort(), bk = {}, chs = {}, best = null;
+      keys.forEach(function (k) {
+        var d = YL.d[k]; o.seconds += d.s; o.days++; o.months[+k.slice(5, 7) - 1] += d.s; o.daymap[k.slice(5)] = d.s; if (!o.first) o.first = k;
+        Object.keys(d.c || {}).forEach(function (ck) {
+          var m = /^(.+) (\d+)$/.exec(ck); if (!m) return; var b = m[1], s = d.c[ck];
+          var B = bk[b] || (bk[b] = { book: b, seconds: 0, ch: {} }); B.seconds += s;
+          chs[ck] = (chs[ck] || 0) + s; if (s >= 45) { B.ch[m[2]] = 1; }
+        });
+      });
+      Object.keys(chs).forEach(function (ck) { if (!best || chs[ck] > best.s) { var m = /^(.+) (\d+)$/.exec(ck); best = { book: m[1], chapter: +m[2], s: chs[ck] }; } });
+      var L = Object.keys(bk).map(function (b) { return { book: b, seconds: bk[b].seconds, chapters: Object.keys(bk[b].ch).length }; });
+      o.chapters = L.reduce(function (a, x) { return a + x.chapters; }, 0); o.books = L.length;
+      o.top = L.sort(function (a, b) { return b.seconds - a.seconds || b.chapters - a.chapters; }).slice(0, 5);
+      o.booksDone = L.filter(function (x) { return x.chapters && x.chapters === chOf(x.book); }).map(function (x) { return x.book; });
+      o.run = runOf(keys); o.topChapter = best ? { book: best.book, chapter: best.chapter, seconds: best.s } : null;
+      return o;
+    };
+
+    /* ---------- the reader's records on the MANNA server (signed in) ---------- */
+    var SRV = {}, YRC = gj('yrc', {});
+    var signedIn = function () { var m = window.__manna; return !!(m && m.session && m.session()); };
+    var fetchSrv = function (y) {
+      if (!signedIn() || !window.__manna.rpc) return Promise.resolve(null);
+      if (SRV[y] && SRV[y].busy) return SRV[y].busy;
+      var pr = window.__manna.rpc('year_in_word', { p_year: y }).then(function (j) { SRV[y] = { data: j, at: Date.now() }; YRC[y] = j; sj('yrc', YRC); return j; }, function (e) { SRV[y] = { err: String((e && e.message) || e) }; return null; });
+      SRV[y] = { busy: pr }; return pr;
+    };
+
+    /* ---------- everything for one year ---------- */
+    var stats = function (y) {
+      var dv = devYear(y), sv = (SRV[y] && SRV[y].data) || YRC[y] || null;
+      var useS = !!(sv && sv.seconds >= dv.seconds && (sv.seconds > 0 || sv.days > 0));
+      var t = useS ? { seconds: sv.seconds, days: sv.days, months: sv.months || dv.months, daymap: sv.daymap || {}, first: sv.first_day, run: sv.best_run, chapters: sv.chapters, books: sv.books, top: sv.top_books || [], booksDone: sv.books_done || [], verses: sv.verses || 0, topChapter: sv.top_chapter, src: 'account' }
+        : { seconds: dv.seconds, days: dv.days, months: dv.months, daymap: dv.daymap, first: dv.first, run: dv.run, chapters: dv.chapters, books: dv.books, top: dv.top, booksDone: dv.booksDone, verses: 0, topChapter: dv.topChapter, src: 'device' };
+      var a = new Date(y, 0, 1).getTime(), b = new Date(y + 1, 0, 1).getTime(), inY = function (ms) { return ms >= a && ms < b; }, inYd = function (iso) { return typeof iso === 'string' && iso.slice(0, 4) === String(y); };
+      // what was marked and kept in the Bible
+      var marks = gj('marks', {}), vs = {}; Object.keys(marks).forEach(function (k) { vs[k.replace(/\|\d+$/, '')] = 1; });
+      var notes = gj('notes', {}), mem = gj('mem', []) || [];
+      var kept = { marked: Object.keys(vs).length, notes: Object.keys(notes).filter(function (k) { return String(notes[k] || '').trim(); }).length, mem: mem.length, memY: mem.filter(function (m) { return inY(m.added || 0); }).length, memRef: mem[0] ? mem[0].ref : null };
+      // prayer: the private Prayer Room (only when it is open) and the prayer circles
+      var pr = window.__prayer, PS = pr && pr.state ? pr.state() : null, meta = pr && pr.meta ? pr.meta() : null;
+      var prayer = { has: !!meta, open: !!(PS && PS.D), written: 0, amens: 0, answered: 0, fasts: 0, answeredList: [] };
+      if (PS && PS.D) {
+        (PS.D.prayers || []).forEach(function (p) {
+          if (inY(p.at || 0)) prayer.written++;
+          (p.am || []).forEach(function (x) { if (inY(+x || 0)) prayer.amens++; });
+          if (p.ans && inY(p.ans.at || 0)) { prayer.answered++; prayer.answeredList.push(p.t); }
+        });
+        (PS.D.fasts || []).forEach(function (f) { if (inY(f.end || 0)) prayer.fasts++; });
+      }
+      var circle = (useS || sv) && sv && sv.circle ? sv.circle : null;
+      // plans finished and days read in plans
+      var plansDone = [], planDays = 0;
+      try { Object.keys((RP && RP.plans) || {}).forEach(function (id) { var S2 = RP.plans[id], pl = getPlan(id); if (!S2) return; if (inYd(S2.finishedAt) && pl) plansDone.push(pl.title); Object.keys(S2.done || {}).forEach(function (k) { if (inYd(S2.done[k])) planDays++; }); }); } catch (e) {}
+      // study and writing
+      var jr = gj('jr', { list: [] }) || { list: [] }, pages = 0;
+      (jr.list || []).forEach(function (j) { (j.pages || []).forEach(function (pg) { if (inYd(pg.date) && (String(pg.body || '').trim() || String(pg.title || '').trim())) pages++; }); });
+      var refl = gj('refl', {}) || {}, learned = 0; Object.keys(refl).forEach(function (k) { (refl[k] || []).forEach(function (e) { if (inY(e.at || 0)) learned++; }); });
+      var sm = gj('sermons', null) || { list: [] }, sermons = (sm.list || []).filter(function (x) { return inY(x.updated || x.created || 0); }).length;
+      var wz = gj('wstudy', null) || { words: {} }, words = Object.keys(wz.words || {}).length;
+      var kg = gj('kingdomgames.v1', null) || {}, kids = gj('kids', { stars: 0, read: [] }) || {};
+      var games = { xp: kg.xp || 0, played: kg.games || 0, wins: kg.wins || 0, correct: kg.correct || 0 };
+      return { y: y, t: t, kept: kept, prayer: prayer, circle: circle, plansDone: plansDone, planDays: planDays, pages: pages, learned: learned, sermons: sermons, words: words, games: games, kidsStars: kids.stars || 0, manna: sv ? sv.manna || 0 : 0, srvErr: SRV[y] && SRV[y].err };
+    };
+
+    /* ---------- verses, always from the Bible text in the app (the main Bible, else the KJV) ---------- */
+    var vtext = function (ref) {
+      var us = runits(ref); if (!us) return null;
+      var mv = window.mainBible ? window.mainBible() : 'KJV';
+      var get = function (ver) {
+        var out = [];
+        for (var i = 0; i < us.length; i++) for (var v = us[i].v1; v <= us[i].v2; v++) { var t = null; try { t = gv(ver, us[i].b, us[i].c, v); } catch (e) {} if (!t) return null; out.push(plain(t)); }
+        return out.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim() || null;
+      };
+      var t = mv !== 'KJV' ? get(mv) : null; if (t) return { t: t, ver: mv };
+      t = get('KJV'); return t ? { t: t, ver: 'KJV' } : null;
+    };
+    var refName = function (ref, ver) { var l = rlabel(ref).replace(/&amp;/g, '&').replace(/&#39;/g, "'"); if (ver && ver !== 'KJV' && window.bookName) { var m = /^(Psalm|.+?) (\d.*)$/.exec(l); if (m) { var bn = window.bookName(m[1] === 'Psalm' ? 'Psalms' : m[1], ver); if (bn) l = bn + ' ' + m[2]; } } return l; };
+    var SUGG = ['Jeremiah 29:11', 'Isaiah 43:19', 'Proverbs 3:5-6', 'Joshua 1:9', 'Isaiah 40:31', 'Philippians 4:13', 'Psalms 37:5', 'Lamentations 3:22-23', 'Romans 8:28', 'Numbers 6:24-26', 'Matthew 6:33', 'Psalms 90:12', 'Isaiah 41:10', '2 Corinthians 5:17', 'Philippians 3:13-14', 'Galatians 6:9', 'Psalms 16:11', 'Habakkuk 3:19', 'Psalms 118:24', 'Hebrews 12:1-2'];
+    var CLOSE_REF = 'Lamentations 3:22-23';
+    var PLANS27 = ['bible-year', 'ot-nt-daily', 'one-old-one-new', 'gen-rev', 'bible-2y', 'nt-180'];
+
+    /* ---------- state ---------- */
+    var now = function () { return new Date(); };
+    var defYear = function () { var d = now(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }; // in January, look back on last year
+    var YR = { y: defYear(), mode: 'sum', i: 0, pick: false, q: '', qErr: '', pin: '', pinErr: '', pinBusy: false, plan: 'bible-year', msg: '', share: false };
+    var seen = gj('yr_seen', {});
+    var verseOf = function (y) { var v = gj('yverse', null); return v && v.y === y ? v : null; };
+    var nextY = function () { return YR.y + 1; };
+
+    /* ---------- the cards ---------- */
+    var bars = function (months, cls) {
+      var mx = Math.max.apply(null, months.concat([1]));
+      return '<div class="' + (cls || 'yrbars2') + '" role="img" aria-label="Time in the Word by month">' + months.map(function (s, i) { var h = s ? Math.max(6, Math.round(s / mx * 100)) : 2; return '<span title="' + MONL[i] + ': ' + hmText(s) + '"><i style="height:' + h + '%"></i><b>' + MON[i].charAt(0) + '</b></span>'; }).join('') + '</div>';
+    };
+    var heat = function (y, map) {
+      var mx = 1; Object.keys(map || {}).forEach(function (k) { mx = Math.max(mx, map[k]); });
+      var rows = '';
+      for (var m = 0; m < 12; m++) {
+        var n = new Date(y, m + 1, 0).getDate(), cells = '';
+        for (var d = 1; d <= 31; d++) {
+          if (d > n) { cells += '<i class="no"></i>'; continue; }
+          var s = (map || {})[p2(m + 1) + '-' + p2(d)] || 0, lv = s ? (s >= mx * .66 ? 4 : s >= mx * .33 ? 3 : s >= 300 ? 2 : 1) : 0;
+          cells += '<i class="l' + lv + '"' + (s ? ' title="' + d + ' ' + MON[m] + ': ' + hmText(s) + '"' : '') + '></i>';
+        }
+        rows += '<div class="yrhr"><b>' + MON[m].charAt(0) + '</b>' + cells + '</div>';
+      }
+      return '<div class="yrheat" role="img" aria-label="Days in the Word through the year">' + rows + '</div>';
+    };
+    var quote = function (ref, cls) { var x = vtext(ref); if (!x) return ''; return '<blockquote class="' + (cls || 'yrq') + '"><p>“' + e3(x.t) + '”</p><cite>' + e3(refName(ref, x.ver)) + (x.ver ? ' · ' + e3(x.ver) : '') + '</cite></blockquote>'; };
+    var big = function (n, unit) { return '<div class="yrnum">' + n + (unit ? '<small>' + unit + '</small>' : '') + '</div>'; };
+    var cards = function (S) {
+      var t = S.t, y = S.y, C = [], name = (typeof P !== 'undefined' && P && P.name) ? P.name : '';
+      C.push({ k: 'cover', h: '<p class="yrk">Upshifts Bible</p><h1 class="yrbig" aria-label="' + y + '">' + y + '</h1><p class="yrsub">Your year in the Word</p>' + (name ? '<p class="yrname">' + e3(name) + '</p>' : '') + '<p class="yrhint">Tap to go on</p>' });
+      if (t.seconds > 0) {
+        var tm = hrs(t.seconds);
+        C.push({ k: 'time', h: '<p class="yrlab">Time in the Word</p>' + (tm.h ? big(nf(tm.h), 'h') + (tm.m ? '<div class="yrnum2">' + tm.m + ' min</div>' : '') : big(nf(tm.all), 'min')) +
+          '<p class="yrline">reading and listening, over <b>' + plural(t.days, 'day') + '</b></p>' + bars(t.months) });
+        var bm = 0; t.months.forEach(function (s, i) { if (s > t.months[bm]) bm = i; });
+        C.push({ k: 'days', h: '<p class="yrlab">Your days with God</p>' + heat(y, t.daymap) +
+          (t.run && t.run.n > 1 ? '<p class="yrline">Your longest run: <b>' + t.run.n + ' days in a row</b>, ' + dLong(t.run.from) + ' to ' + dLong(t.run.to) + '.</p>' : '<p class="yrline"><b>' + plural(t.days, 'day') + '</b> with the Bible open.</p>') +
+          (t.months[bm] ? '<p class="yrline dim">You read most in <b>' + MONL[bm] + '</b>.</p>' : '') });
+      } else {
+        C.push({ k: 'time', h: '<p class="yrlab">Time in the Word</p><p class="yrsay">' + (signedIn() ? 'Your reading time will appear here as you read.' : 'From today this phone keeps count of your time in the Word.') + '</p><p class="yrline dim">' + (signedIn() ? 'MANNA counts every minute you read while signed in.' : 'Sign in to your Upshifts account and your reading on every device is counted.') + '</p>' });
+      }
+      if (t.chapters > 0) {
+        var pct = Math.round(t.chapters / TOTAL_CH * 1000) / 10;
+        C.push({ k: 'ch', h: '<p class="yrlab">Chapters read</p>' + big(nf(t.chapters)) + '<div class="yrring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rt"/><circle cx="60" cy="60" r="52" class="rv" stroke-dasharray="' + (2 * Math.PI * 52).toFixed(1) + '" stroke-dashoffset="' + (2 * Math.PI * 52 * (1 - Math.min(1, t.chapters / TOTAL_CH))).toFixed(1) + '"/></svg><span>' + (pct < 1 ? '<1' : pct) + '%<small>of the Bible</small></span></div>' +
+          '<p class="yrline">in <b>' + plural(t.books, 'book') + '</b>' + (t.verses ? ', with ' + nf(t.verses) + ' verses read on screen' : '') + '.</p>' });
+      }
+      if (t.top && t.top.length) {
+        var tb = t.top[0], rest = t.top.slice(1, 4);
+        C.push({ k: 'book', h: '<p class="yrlab">Your book of the year</p><h2 class="yrbook">' + e3(tb.book === 'Psalms' ? 'Psalms' : tb.book) + '</h2><p class="yrline">' + hmText(tb.seconds) + (tb.chapters ? ' · ' + plural(tb.chapters, 'chapter') : '') + '</p>' +
+          (rest.length ? '<ol class="yrrank" start="2">' + rest.map(function (x) { return '<li><b>' + e3(x.book) + '</b><span>' + hmText(x.seconds) + '</span></li>'; }).join('') + '</ol>' : '') +
+          (t.topChapter && t.topChapter.seconds >= 120 ? '<p class="yrline dim">The chapter you stayed with longest: <b>' + e3(t.topChapter.book + ' ' + t.topChapter.chapter) + '</b></p>' : '') });
+      }
+      if (t.booksDone.length || S.plansDone.length || S.planDays) {
+        C.push({ k: 'done', h: '<p class="yrlab">Finished</p>' +
+          (t.booksDone.length ? '<p class="yrsay">You read ' + (t.booksDone.length === 1 ? 'the whole book of <b>' + e3(t.booksDone[0]) + '</b>' : '<b>' + t.booksDone.length + ' whole books</b>') + '.</p>' + (t.booksDone.length > 1 ? '<p class="yrtags">' + t.booksDone.slice(0, 24).map(function (b) { return '<span>' + e3(b) + '</span>'; }).join('') + '</p>' : '') : '') +
+          (S.plansDone.length ? '<p class="yrline">Plans completed: <b>' + S.plansDone.map(e3).join(', ') + '</b></p>' : '') +
+          (S.planDays ? '<p class="yrline">' + plural(S.planDays, 'day') + ' of reading plans ticked off.</p>' : '') });
+      }
+      var K = S.kept;
+      if (K.marked || K.notes || K.mem) {
+        C.push({ k: 'kept', h: '<p class="yrlab">What you kept</p><div class="yrgrid">' +
+          (K.marked ? '<div><b>' + nf(K.marked) + '</b><span>verses marked</span></div>' : '') + (K.notes ? '<div><b>' + nf(K.notes) + '</b><span>notes written</span></div>' : '') + (K.mem ? '<div><b>' + nf(K.mem) + '</b><span>memory verses</span></div>' : '') + '</div>' +
+          (K.memRef ? '<p class="yrline dim">A verse you are hiding in your heart:</p>' + quote(K.memRef) : '') });
+      }
+      var pr = S.prayer, ci = S.circle;
+      if (pr.has || (ci && (ci.amens || ci.requests || ci.answered || ci.fasts))) {
+        var inner = '';
+        if (pr.open) {
+          inner = '<div class="yrgrid">' + '<div><b>' + nf(pr.written) + '</b><span>prayers written</span></div><div><b>' + nf(pr.amens) + '</b><span>times you said Amen</span></div><div><b>' + nf(pr.answered) + '</b><span>answered prayers</span></div>' + (pr.fasts ? '<div><b>' + nf(pr.fasts) + '</b><span>fasts</span></div>' : '') + '</div>' +
+            (pr.answeredList.length ? '<p class="yrline">God answered: <b>' + pr.answeredList.slice(0, 3).map(e3).join('</b>, <b>') + '</b>' + (pr.answeredList.length > 3 ? ' and more' : '') + '.</p>' : '');
+        } else if (pr.has) {
+          inner = '<p class="yrline">Your prayers are locked with your PIN. Enter it to count them here. They stay on this phone.</p><div class="yrpin"><input type="password" inputmode="numeric" autocomplete="off" maxlength="4" id="yrpin" placeholder="PIN" aria-label="Prayer Room PIN" value="' + e3(YR.pin) + '"><button class="yrb" data-act="yrpinok"' + (YR.pinBusy ? ' disabled' : '') + '>' + (YR.pinBusy ? 'Opening…' : 'Count my prayers') + '</button></div>' + (YR.pinErr ? '<p class="yrerr">' + e3(YR.pinErr) + '</p>' : '');
+        }
+        if (ci && (ci.amens || ci.requests || ci.answered)) inner += '<p class="yrline">With your circles: ' + [ci.requests ? plural(ci.requests, 'prayer request') + ' shared' : '', ci.amens ? 'you prayed ' + plural(ci.amens, 'time') + ' for others' : '', ci.answered ? plural(ci.answered, 'prayer') + ' marked answered' : ''].filter(Boolean).join(', ') + '.</p>';
+        if (ci && ci.fasts) inner += '<p class="yrline">' + plural(ci.fasts, 'group fast') + ' completed together.</p>';
+        C.push({ k: 'prayer', h: '<p class="yrlab">Prayer</p>' + inner });
+      }
+      if (ci && (ci.groups || ci.messages)) {
+        C.push({ k: 'together', h: '<p class="yrlab">Together</p>' + big(nf(ci.groups)) + '<p class="yrline">' + (ci.groups === 1 ? 'circle' : 'circles') + ' you read and pray with' + (ci.messages ? ', and <b>' + plural(ci.messages, 'message') + '</b> of encouragement sent' : '') + '.</p>' });
+      }
+      var learn = [];
+      if (S.learned) learn.push(['What I learned notes', S.learned]); if (S.pages) learn.push(['journal pages', S.pages]); if (S.words) learn.push(['words studied', S.words]); if (S.sermons) learn.push(['sermons prepared', S.sermons]);
+      if (learn.length) C.push({ k: 'learn', h: '<p class="yrlab">Learning</p><div class="yrgrid">' + learn.map(function (x) { return '<div><b>' + nf(x[1]) + '</b><span>' + x[0] + '</span></div>'; }).join('') + '</div>' });
+      var g = S.games;
+      if (g.played || g.xp || S.kidsStars) C.push({ k: 'games', h: '<p class="yrlab">Kingdom Games</p><div class="yrgrid">' + (g.played ? '<div><b>' + nf(g.played) + '</b><span>games played</span></div>' : '') + (g.wins ? '<div><b>' + nf(g.wins) + '</b><span>wins</span></div>' : '') + (g.correct ? '<div><b>' + nf(g.correct) + '</b><span>questions answered right</span></div>' : '') + (g.xp ? '<div><b>' + nf(g.xp) + '</b><span>XP earned</span></div>' : '') + (S.kidsStars ? '<div><b>' + nf(S.kidsStars) + '</b><span>stars in Kids Bible</span></div>' : '') + '</div>' });
+      C.push({ k: 'end', h: '<p class="yrlab">Thank you for walking with God this year</p>' + quote(CLOSE_REF, 'yrq yrqbig') +
+        '<div class="yrend"><button class="yrb pri" data-act="yrshare">' + ic('imp', 16) + ' Share my year</button><button class="yrb" data-act="yrpick">' + ic('star', 16) + ' My verse for ' + nextY() + '</button><button class="yrb" data-act="yrsum">See it all on one page</button></div>' });
+      return C;
+    };
+
+    /* ---------- the page: the cards one by one, or everything on one page ---------- */
+    var storyHtml = function (S) {
+      var C = cards(S); if (YR.i >= C.length) YR.i = C.length - 1; if (YR.i < 0) YR.i = 0;
+      var c = C[YR.i];
+      return '<div class="yr yrstory yk-' + c.k + '" data-n="' + C.length + '">' +
+        '<div class="yrprog" aria-hidden="true">' + C.map(function (x, i) { return '<i class="' + (i < YR.i ? 'dn' : i === YR.i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+        '<button class="yrx" data-act="yrclose" aria-label="Close">' + ic('x', 20) + '</button>' +
+        '<span class="yrrib" aria-hidden="true"></span>' +
+        '<section class="yrcard" aria-live="polite" aria-label="' + (YR.i + 1) + ' of ' + C.length + '">' + c.h + '</section>' +
+        '<nav class="yrnavb" aria-label="Cards"><button data-act="yrnav" data-d="-1"' + (YR.i ? '' : ' disabled') + ' aria-label="Back">' + ic('cl', 18) + '</button><span>' + (YR.i + 1) + ' / ' + C.length + '</span><button data-act="yrnav" data-d="1" aria-label="' + (YR.i === C.length - 1 ? 'Finish' : 'Next') + '">' + ic('cr', 18) + '</button></nav></div>';
+    };
+    var verseBlock = function () {
+      var ny = nextY(), v = verseOf(ny);
+      if (v) { var x = vtext(v.ref); return '<section class="yrsec yrv"><h2>My verse for ' + ny + '</h2>' + (x ? '<blockquote class="yrq"><p>“' + e3(x.t) + '”</p><cite>' + e3(refName(v.ref, x.ver)) + ' · ' + e3(x.ver) + '</cite></blockquote>' : '') + '<div class="yrrow"><button class="yrb" data-act="yrvcard">' + ic('imp', 15) + ' Make a card</button><button class="yrb" data-act="yrvmem">' + ic('star', 15) + ' Memorise</button><button class="yrb" data-act="yrpick">Change</button></div></section>'; }
+      return '<section class="yrsec yrv"><h2>A verse for ' + ny + '</h2><p class="yrdim">Choose one verse to carry into the new year. It will greet you on Home all through ' + ny + '.</p><button class="yrb pri" data-act="yrpick">' + ic('star', 15) + ' Choose my verse</button></section>';
+    };
+    var planBlock = function () {
+      var ny = nextY(), start = ny + '-01-01';
+      var have = PLANS27.filter(function (id) { return RP && RP.plans && RP.plans[id] && RP.plans[id].start === start; })[0];
+      if (have) { var hp = getPlan(have); return '<section class="yrsec"><h2>The Bible in ' + ny + '</h2><p class="yrsay2">' + e3(hp ? hp.title : have) + ' starts on <b>' + dLong(start) + ' ' + ny + '</b>. Day 1 will be on Home that morning.</p><div class="yrrow"><button class="yrb" data-act="rpopen" data-p="' + e3(have) + '">Open the plan</button><button class="yrb" data-act="yrcircle" data-p="' + e3(have) + '">' + ic('users', 15) + ' Invite family or friends</button></div></section>'; }
+      var L = PLANS27.map(function (id) { return getPlan(id); }).filter(Boolean);
+      if (!L.length) return '';
+      return '<section class="yrsec"><h2>Read the Bible in ' + ny + '</h2><p class="yrdim">Start on 1 January. Choose a plan, then begin on your own or with your family, friends or church.</p>' +
+        '<div class="yrplans" role="radiogroup" aria-label="Plans for ' + ny + '">' + L.map(function (p) { var on = YR.plan === p.id; return '<button role="radio" aria-checked="' + on + '" class="yrplan' + (on ? ' on' : '') + '" data-act="yrplan" data-p="' + e3(p.id) + '"><b>' + e3(p.title) + '</b><span>' + e3(p.desc || '') + '</span><small>' + p.days.length + ' days' + (p.stats && p.stats.minutes ? ' · about ' + p.stats.minutes + ' min a day' : '') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="yrrow"><button class="yrb pri" data-act="yrstart">' + ic('cal', 15) + ' Start on 1 January</button><button class="yrb" data-act="yrcircle">' + ic('users', 15) + ' Start it with my circle</button></div>' + (YR.msg ? '<p class="yrerr">' + e3(YR.msg) + '</p>' : '') + '</section>';
+    };
+    var sumHtml = function (S) {
+      var t = S.t, y = S.y, tm = hrs(t.seconds), K = S.kept, pr = S.prayer, ci = S.circle;
+      var stat = function (n, l) { return '<div class="yrst"><b>' + n + '</b><span>' + l + '</span></div>'; };
+      var years = []; var ny0 = new Date().getFullYear(); [ny0, ny0 - 1].forEach(function (x) { if (x === y || Object.keys(YL.d).some(function (k) { return k.slice(0, 4) === String(x); }) || YRC[x]) years.push(x); });
+      var h = '<div class="yr yrsum"><header class="yrhead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>My year in the Word</small><h1>' + y + '</h1></div>' +
+        (years.length > 1 ? '<div class="yryears">' + years.map(function (x) { return '<button class="' + (x === y ? 'on' : '') + '" data-act="yryear" data-y="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') + '</header>' +
+        '<div class="yrhero"><button class="yrb pri" data-act="yrstory">' + ic('play', 15) + ' Play my year</button><button class="yrb" data-act="yrshare">' + ic('imp', 15) + ' Share a picture</button></div>' +
+        (S.srvErr && signedIn() ? '<p class="yrdim">Your reading records could not be fetched just now, so this shows what this phone has. It will fill in when you are online.</p>' : '') +
+        (!t.seconds && !t.chapters ? '<section class="yrsec"><h2>Reading</h2><p class="yrsay2">No reading has been counted yet this year. Open the Bible and your time in the Word, your days and your chapters will gather here.</p>' + (!signedIn() ? '<p class="yrdim">Sign in to your Upshifts account to count your reading on every device.</p>' : '') + '</section>' :
+        '<section class="yrsec"><h2>Reading</h2><div class="yrsts">' + stat(tm.h ? tm.h + '<small>h</small> ' + tm.m + '<small>m</small>' : tm.all + '<small>min</small>', 'time in the Word') + stat(nf(t.days), 'days with the Bible open') + stat(nf(t.chapters), 'chapters read') + stat(t.run ? t.run.n : 0, 'longest run of days') + '</div>' +
+        (t.seconds ? heat(y, t.daymap) + bars(t.months, 'yrbars2 yrbarsS') : '') +
+        (t.top && t.top.length ? '<p class="yrsay2">Book of the year: <b>' + e3(t.top[0].book) + '</b> (' + hmText(t.top[0].seconds) + ')' + (t.top.length > 1 ? ', then ' + t.top.slice(1, 3).map(function (x) { return e3(x.book); }).join(' and ') : '') + '.</p>' : '') +
+        (t.booksDone.length ? '<p class="yrsay2">Whole books read: ' + t.booksDone.map(e3).join(', ') + '.</p>' : '') +
+        (t.src === 'device' && !signedIn() && t.seconds ? '<p class="yrdim">Counted on this phone. Sign in to count your reading on every device.</p>' : '') + '</section>') +
+        (!(K.marked || K.notes || K.mem || pr.has || ci) ? '' : '<section class="yrsec"><h2>Kept and prayed</h2><div class="yrsts">' + stat(nf(K.marked), 'verses marked') + stat(nf(K.notes), 'notes') + stat(nf(K.mem), 'memory verses') +
+        (pr.open ? stat(nf(pr.written), 'prayers written') + stat(nf(pr.amens), 'Amens') + stat(nf(pr.answered), 'answered prayers') : '') + (ci ? stat(nf(ci.amens), 'prayers for others') : '') + '</div>' +
+        (pr.has && !pr.open ? '<p class="yrdim">Your Prayer Room is locked. <button class="yrlink" data-act="yrstory" data-k="prayer">Enter your PIN</button> to count your prayers.</p>' : '') + '</section>') +
+        ((S.plansDone.length || S.planDays || S.pages || S.learned || S.words || S.sermons || S.games.played) ? '<section class="yrsec"><h2>Plans, study and play</h2><div class="yrsts">' + (S.planDays ? stat(nf(S.planDays), 'plan days') : '') + (S.plansDone.length ? stat(S.plansDone.length, 'plans finished') : '') + (S.learned ? stat(nf(S.learned), 'What I learned') : '') + (S.pages ? stat(nf(S.pages), 'journal pages') : '') + (S.words ? stat(nf(S.words), 'words studied') : '') + (S.sermons ? stat(nf(S.sermons), 'sermons') : '') + (S.games.played ? stat(nf(S.games.played), 'games played') : '') + '</div></section>' : '') +
+        verseBlock() + planBlock() + '</div>';
+      return h;
+    };
+    var pickHtml = function () {
+      var ny = nextY(), mine = gj('mem', []).map(function (m) { return m.ref; }).filter(function (r) { return runits(r); }).slice(0, 8);
+      var row = function (r) { var x = vtext(r); if (!x) return ''; return '<button class="yrpk" data-act="yrverse" data-r="' + e3(r) + '"><b>' + e3(refName(r, x.ver)) + '</b><span>' + e3(x.t) + '</span></button>'; };
+      return '<div class="yrpickw" role="dialog" aria-modal="true" aria-label="Choose a verse for ' + ny + '"><div class="yrpickp"><header><h2>A verse for ' + ny + '</h2><button class="ib" data-act="yrpickx" aria-label="Close">' + ic('x', 18) + '</button></header>' +
+        '<form class="yrpkf" data-yrform="ref"><input id="yrref" placeholder="Type a reference, e.g. Psalm 27:1" value="' + e3(YR.q) + '" autocomplete="off" enterkeyhint="go"><button class="yrb pri" type="submit">Use it</button></form>' + (YR.qErr ? '<p class="yrerr">' + e3(YR.qErr) + '</p>' : '') +
+        (mine.length ? '<h3>From your memory verses</h3>' + mine.map(row).join('') : '') +
+        '<h3>Verses many choose for a new year</h3>' + SUGG.map(row).join('') + '</div></div>';
+    };
+    var pageHtml = function () {
+      var S = stats(YR.y);
+      return (YR.mode === 'story' ? storyHtml(S) : sumHtml(S)) + (YR.pick ? pickHtml() : '');
+    };
+
+    /* ---------- a picture of the year (1080 x 1920, for WhatsApp status and stories) ---------- */
+    var wrap = function (ctx, text, max) { var ws = String(text).split(/\s+/), L = [], line = ''; ws.forEach(function (w) { var t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { L.push(line); line = w; } else line = t; }); if (line) L.push(line); return L; };
+    var picture = function (S) {
+      var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); if (!x) return Promise.resolve(null);
+      var fonts = ['600 120px "Libre Caslon Display"', '400 60px "Libre Caslon Display"', '600 40px "Instrument Sans"', '400 34px "Instrument Sans"', 'italic 400 40px "EB Garamond"'];
+      var fl = document.fonts && document.fonts.load ? Promise.all(fonts.map(function (f) { return document.fonts.load(f).catch(function () {}); })) : Promise.resolve();
+      var logo = new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = 'brand/logo-mark-128.png'; });
+      return Promise.all([fl, logo]).then(function (r) {
+        var im = r[1], t = S.t, tm = hrs(t.seconds);
+        var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#221056'); g.addColorStop(.55, '#140A36'); g.addColorStop(1, '#0B1028'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+        // the ribbon marker
+        x.fillStyle = '#C9A227'; x.beginPath(); x.moveTo(890, 0); x.lineTo(950, 0); x.lineTo(950, 250); x.lineTo(920, 222); x.lineTo(890, 250); x.closePath(); x.fill();
+        x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+        if (im) { x.save(); x.beginPath(); x.arc(126, 150, 46, 0, Math.PI * 2); x.fillStyle = '#FFFFFF'; x.fill(); x.drawImage(im, 86, 110, 80, 80); x.restore(); }
+        x.fillStyle = '#E9DFC6'; x.font = '600 40px "Instrument Sans", sans-serif'; x.fillText('Upshifts Bible', 196, 164);
+        var gold = x.createLinearGradient(80, 300, 80, 520); gold.addColorStop(0, '#F6E3A8'); gold.addColorStop(1, '#C9A227');
+        x.fillStyle = gold; x.font = '600 230px "Libre Caslon Display", Georgia, serif'; x.fillText(String(S.y), 72, 500);
+        x.fillStyle = '#E9DFC6'; x.font = '400 64px "Libre Caslon Display", Georgia, serif'; x.fillText('My year in the Word', 80, 600);
+        var cells = [[tm.h ? tm.h + ' h ' + tm.m + ' m' : tm.all + ' min', 'time in the Word'], [nf(t.days), 'days with the Bible open'], [nf(t.chapters), 'chapters read'], [(t.run ? t.run.n : 0) + '', 'longest run of days']];
+        cells.forEach(function (cl, i) {
+          var cx = 80 + (i % 2) * 470, cy = 660 + Math.floor(i / 2) * 184;
+          x.fillStyle = 'rgba(255,255,255,.06)'; x.beginPath(); if (x.roundRect) x.roundRect(cx, cy, 440, 160, 26); else x.rect(cx, cy, 440, 160); x.fill();
+          x.fillStyle = '#F6E3A8'; x.font = '600 68px "Libre Caslon Display", Georgia, serif'; x.fillText(cl[0], cx + 34, cy + 86);
+          x.fillStyle = '#B9AED6'; x.font = '400 31px "Instrument Sans", sans-serif'; x.fillText(cl[1], cx + 34, cy + 132);
+        });
+        var yy = 1080;
+        if (t.top && t.top.length) { x.fillStyle = '#B9AED6'; x.font = '400 32px "Instrument Sans", sans-serif'; x.fillText('Book of the year', 80, yy); x.fillStyle = '#FFFFFF'; x.font = '400 62px "Libre Caslon Display", Georgia, serif'; x.fillText(t.top[0].book, 80, yy + 70); yy += 112; }
+        // the days of the year, one dot each
+        var mx = 1; Object.keys(t.daymap || {}).forEach(function (k) { mx = Math.max(mx, t.daymap[k]); });
+        for (var m = 0; m < 12; m++) { var n = new Date(S.y, m + 1, 0).getDate(); for (var d = 1; d <= n; d++) { var s = (t.daymap || {})[p2(m + 1) + '-' + p2(d)] || 0; x.fillStyle = s ? 'rgba(246,227,168,' + (0.35 + 0.65 * Math.min(1, s / mx)).toFixed(2) + ')' : 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(96 + (d - 1) * 29.5, yy + 20 + m * 22, 8, 0, Math.PI * 2); x.fill(); } }
+        yy += 20 + 11 * 22 + 90;
+        var vy = verseOf(S.y + 1), vref = vy ? vy.ref : CLOSE_REF, vx = vtext(vref), foot = H - 64;
+        if (vx) {
+          x.fillStyle = '#B9AED6'; x.font = '400 31px "Instrument Sans", sans-serif'; x.fillText(vy ? 'My verse for ' + (S.y + 1) : 'Great is thy faithfulness', 80, yy);
+          x.fillStyle = '#F3ECDD'; x.font = 'italic 400 42px "EB Garamond", Georgia, serif';
+          var lh = 54, room = Math.max(1, Math.floor((foot - 70 - (yy + 58)) / lh)), L = wrap(x, '“' + vx.t + '”', 920);
+          if (L.length > room) { L = L.slice(0, room); L[room - 1] = L[room - 1].replace(/\s+\S*$/, '') + '…”'; }
+          L.forEach(function (ln, i) { x.fillText(ln, 80, yy + 58 + i * lh); });
+          x.fillStyle = '#C9A227'; x.font = '600 31px "Instrument Sans", sans-serif'; x.fillText(refName(vref, vx.ver) + ' · ' + vx.ver, 80, yy + 58 + (L.length - 1) * lh + 52);
+        }
+        x.fillStyle = '#8E84B0'; x.font = '400 27px "Instrument Sans", sans-serif'; x.fillText('Made with Upshifts Bible', 80, foot);
+        return new Promise(function (res) { try { c.toBlob(function (b) { res(b); }, 'image/png'); } catch (e) { res(null); } });
+      });
+    };
+    var showImg = function (blob) {
+      var u = URL.createObjectURL(blob), o = document.createElement('div'); o.className = 'vcwrap2 vcimgv';
+      o.innerHTML = '<div class="vcpanel" style="max-width:420px"><div class="vchead"><h3>Your year</h3><button class="ib" aria-label="Close">' + ic('x', 18) + '</button></div><img src="' + u + '" alt="My year in the Word" style="width:100%;border-radius:12px"><p class="dim small">Press and hold the picture to save or share it.</p></div>';
+      o.addEventListener('click', function (e) { if (e.target === o || e.target.closest('.ib')) { o.remove(); URL.revokeObjectURL(u); } }); document.body.appendChild(o);
+    };
+    var share = function () {
+      var S = stats(YR.y); toast('Making your picture…');
+      picture(S).then(function (b) {
+        if (!b) { toast('The picture could not be made on this device'); return; }
+        var f = null; try { f = new File([b], 'my-' + S.y + '-in-the-word.png', { type: 'image/png' }); } catch (e) {}
+        var txt = 'My ' + S.y + ' in the Word, with Upshifts Bible';
+        if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: txt, text: txt }).catch(function (err) { if (err && err.name !== 'AbortError') showImg(b); });
+        else showImg(b);
+      });
+    };
+
+    /* ---------- Home: the year (December and January) and the verse for the new year ---------- */
+    var homeY = homeHtml;
+    homeHtml = function () {
+      var h = homeY.apply(this, arguments), at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
+      var d = now(), add = '', m = d.getMonth(), yy = m === 0 ? d.getFullYear() - 1 : d.getFullYear();
+      if (m === 11 || m === 0) add += '<button class="yrhome" data-act="year" data-story="1"><span class="yrhn">' + yy + '</span><span class="yrht"><b>' + (m === 0 ? 'Look back on ' + yy : 'Your ' + yy + ' in the Word') + '</b><small>Time in the Word, chapters, prayers and more</small></span>' + ic('cr', 18) + '</button>';
+      var v = verseOf(d.getFullYear()) || (m === 11 ? verseOf(d.getFullYear() + 1) : null);
+      if (v) { var x = vtext(v.ref); if (x) add += '<section class="yrhv"><small>My verse for ' + v.y + '</small><p>“' + e3(x.t) + '”</p><div class="yrhvf"><cite>' + e3(refName(v.ref, x.ver)) + '</cite><button data-act="yrvcard" data-y="' + v.y + '">' + ic('imp', 14) + ' Card</button><button data-act="wzgo" data-r="' + e3(v.ref) + '">' + ic('book', 14) + ' Read</button></div></section>'; }
+      return add ? h.slice(0, at) + add + h.slice(at) : h;
+    };
+
+    /* ---------- render, menu entry, actions ---------- */
+    var rY = render;
+    render = function () {
+      var r = rY.apply(this, arguments);
+      document.body.classList.toggle('yrstoryon', view === 'year' && YR.mode === 'story');
+      if (view === 'year') {
+        var m = document.getElementById('main'); if (m) { m.innerHTML = pageHtml(); }
+        var dr = document.getElementById('drawer'); if (dr) dr.classList.remove('open'); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none';
+      }
+      try { if (!document.querySelector('#side [data-act="year"]')) {
+        var nv = document.querySelector('#side .sgrp[data-g="walk"] .sgb'), after = nv && nv.querySelector('[data-act="votd"]');
+        if (nv) { var bt = document.createElement('button'); bt.dataset.act = 'year'; bt.title = 'My year in the Word'; if (nv.classList.contains('sgb')) bt.dataset.pm = '1'; bt.className = view === 'year' ? 'on' : ''; bt.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 15.3l2-.3z"/></svg>' + (nv.classList.contains('sgb') ? '<span>My year</span>' : '<span class="lb">My year</span>'); if (after && after.nextSibling) nv.insertBefore(bt, after.nextSibling); else nv.appendChild(bt); }
+      } } catch (e) {}
+      return r;
+    };
+    var go = function (i) { var n = cards(stats(YR.y)).length; if (i >= n) { YR.mode = 'sum'; seen[YR.y] = 1; sj('yr_seen', seen); render(); top0(); return; } YR.i = Math.max(0, i); render(); };
+    var load = function () { fetchSrv(YR.y).then(function () { if (view === 'year') render(); }); };
+    var pinOk = function () {
+      var el = document.getElementById('yrpin'), pin = el ? el.value : YR.pin; YR.pin = pin;
+      if (!/^\d{4}$/.test(pin)) { YR.pinErr = 'Your PIN has 4 numbers.'; render(); return; }
+      if (!window.__prayer || !window.__prayer.unlock) return;
+      YR.pinBusy = true; YR.pinErr = ''; render();
+      window.__prayer.unlock(pin).then(function (r) { YR.pinBusy = false; YR.pin = ''; YR.pinErr = r.ok ? '' : r.err; render(); });
+    };
+    var setVerse = function (ref) {
+      var n = normRef(ref) || ref, us = runits(n);
+      if (!us) { YR.qErr = 'That reference was not found. Try one like Psalm 27:1 or Isaiah 26:3-4.'; render(); return; }
+      var cnt = us.reduce(function (a, u) { return a + u.v2 - u.v1 + 1; }, 0);
+      if (us.length > 1 || cnt > 6) { YR.qErr = 'Choose one verse or a few verses together (up to 6).'; render(); return; }
+      sj('yverse', { y: nextY(), ref: n, at: Date.now() }); YR.pick = false; YR.q = ''; YR.qErr = ''; toast('Your verse for ' + nextY() + ' is ' + refName(n)); render();
+    };
+    document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-yrform="ref"]'); if (!f) return; e.preventDefault(); var i = document.getElementById('yrref'); YR.q = i ? i.value : ''; setVerse(YR.q.trim()); });
+    document.addEventListener('keydown', function (e) {
+      if (view !== 'year') return;
+      if (e.target && e.target.id === 'yrpin' && e.key === 'Enter') { e.preventDefault(); pinOk(); return; }
+      if (YR.mode === 'story' && !YR.pick && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(YR.i + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(YR.i - 1); } else if (e.key === 'Escape') { YR.mode = 'sum'; render(); }
+      } else if (YR.pick && e.key === 'Escape') { YR.pick = false; render(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (view !== 'year' || YR.mode !== 'story' || YR.pick) return;
+      var st = e.target.closest && e.target.closest('.yrstory'); if (!st || e.target.closest('button, a, input, form, select, textarea, label, .yrpin')) return;
+      go(YR.i + (e.clientX < innerWidth * 0.3 ? -1 : 1));
+    });
+    var sx = null, sy = null;
+    document.addEventListener('touchstart', function (e) { if (view !== 'year' || YR.mode !== 'story' || YR.pick) return; var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+    document.addEventListener('touchend', function (e) { if (sx == null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { go(YR.i + (dx < 0 ? 1 : -1)); e.preventDefault(); } }, { passive: false });
+    var aY = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'year': view = 'year'; if (innerWidth <= 800) side = false; YR.y = d.y ? +d.y : defYear(); YR.pick = false; YR.msg = ''; YR.i = 0; YR.mode = d.story || !seen[YR.y] ? 'story' : 'sum'; try { sv(); } catch (e) {} render(); top0(); load(); return;
+        case 'yrnav': go(YR.i + (+d.d || 1)); return;
+        case 'yrstory': { YR.mode = 'story'; YR.i = 0; if (d.k) { var C = cards(stats(YR.y)); for (var i = 0; i < C.length; i++) if (C[i].k === d.k) { YR.i = i; break; } } render(); return; }
+        case 'yrsum': YR.mode = 'sum'; seen[YR.y] = 1; sj('yr_seen', seen); render(); top0(); return;
+        case 'yrclose': if (YR.mode === 'story') { YR.mode = 'sum'; seen[YR.y] = 1; sj('yr_seen', seen); render(); top0(); } else act('home'); return;
+        case 'yryear': YR.y = +d.y; YR.i = 0; render(); load(); return;
+        case 'yrshare': share(); return;
+        case 'yrpick': YR.pick = true; YR.qErr = ''; if (view !== 'year') { view = 'year'; YR.mode = 'sum'; } render(); setTimeout(function () { var p = document.querySelector('.yrpickp'); if (p) p.scrollTop = 0; }, 0); return;
+        case 'yrpickx': YR.pick = false; YR.qErr = ''; render(); return;
+        case 'yrverse': setVerse(d.r); return;
+        case 'yrvcard': { var vy = d.y ? verseOf(+d.y) : verseOf(nextY()); if (!vy) return; var x = vtext(vy.ref); if (x && window.__vcOpenRef) window.__vcOpenRef(x.t, refName(vy.ref, x.ver), x.ver); return; }
+        case 'yrvmem': { var v2 = verseOf(nextY()); if (!v2) return; if (MEM.some(function (m) { return m.ref === v2.ref; })) { toast('It is already in your memory verses'); return; } MEM.unshift({ ref: v2.ref, ver: 'KJV', added: Date.now(), best: 0 }); msv(); if (!(store.g('mem', []) || []).some(function (m) { return m.ref === v2.ref; })) { MEM.shift(); return; } toast('Added to your memory verses'); return; }
+        case 'yrplan': YR.plan = d.p; YR.msg = ''; render(); return;
+        case 'yrstart': {
+          var p = getPlan(YR.plan), st = nextY() + '-01-01'; if (!p) return;
+          if (RP.plans[p.id] && !RP.plans[p.id].finishedAt) { var pr0 = prog(p); if (pr0 && pr0.done && RP.plans[p.id].start !== st) { YR.msg = 'You are already reading “' + p.title + '”. Choose another plan, or restart it from its own page.'; render(); return; } }
+          var was = RP.plans[p.id]; RP.plans[p.id] = { start: st, items: {}, done: {} }; rpsv();
+          var kept = (store.g('rp', null) || { plans: {} }).plans || {}; if (!kept[p.id] || kept[p.id].start !== st) { if (was) RP.plans[p.id] = was; else delete RP.plans[p.id]; YR.msg = 'Create a free Upshifts account to keep a reading plan.'; render(); return; }
+          YR.msg = ''; toast('“' + p.title + '” will start on 1 January'); render(); return;
+        }
+        case 'yrcircle': {
+          var pid = d.p || YR.plan, pl = getPlan(pid), ny = nextY(); if (!pl) return;
+          if (!signedIn()) { YR.msg = 'Sign in to your Upshifts account first, then you can invite people to read with you.'; render(); try { act('upacct'); } catch (e) {} return; }
+          if (window.__tgStart) window.__tgStart({ name: 'The Bible in ' + ny, desc: 'Reading ' + pl.title + ' together from 1 January ' + ny + '.', plan: pl.id, start: ny + '-01-01' });
+          return;
+        }
+        case 'yrpinok': pinOk(); return;
+      }
+      return aY(a, d);
+    };
+    document.addEventListener('input', function (e) { if (e.target && e.target.id === 'yrpin') YR.pin = e.target.value.replace(/\D/g, '').slice(0, 4); });
+    try { if (typeof SYNC_KEYS !== 'undefined' && SYNC_KEYS.indexOf('yverse') < 0) SYNC_KEYS.push('yverse'); } catch (e) {}
+    window.__year = { stats: stats, devYear: devYear, fetch: fetchSrv, picture: picture, state: YR, log: function () { return YL; }, save: ySave };
+  })();
+
+  /* 84. Sleep with the Psalms: a sleep timer for the audio Bible (15 to 90 minutes, or the end of the chapter), the last
+     minute fading out gently before it stops; a night screen that is almost black, with the verse being read; and an
+     evening list of Psalms read aloud one after another (Psalms 4, 3, 23, 121, 91, 131, 127, 134, 63, 139), offered on
+     Home in the evening and in the player. */
+  (function () {
+    var A = function () { return window.__audio; };
+    var LS = window.localStorage, PREF = (function () { try { return JSON.parse(LS.getItem('sl_pref')) || {}; } catch (e) { return {}; } })();
+    var savePref = function () { try { LS.setItem('sl_pref', JSON.stringify(PREF)); } catch (e) {} };
+    var LIST = [4, 3, 23, 121, 91, 131, 127, 134, 63, 139];
+    var SL = { end: 0, mode: 0, list: null, li: 0, vol: null, dim: false, stopped: false };
+    var MOON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+    var el = function () { var a = A(); return a && a.AU ? a.AU.el : null; };
+    var left = function () { return SL.end ? Math.max(0, SL.end - Date.now()) : 0; };
+    var mm = function (ms) { var m = Math.ceil(ms / 60000); return m + ' min'; };
+    var label = function () {
+      if (SL.mode === 'ch') return SL.list ? 'Sleep: end of the list' : 'Sleep: end of chapter';
+      if (SL.end) return 'Sleep: ' + mm(left());
+      return 'Sleep';
+    };
+    var restoreVol = function () { var e = el(); if (e && SL.vol != null) { try { e.volume = SL.vol; } catch (x) {} } SL.vol = null; };
+    var clear = function () { restoreVol(); SL.end = 0; SL.mode = 0; SL.list = null; SL.li = 0; paint(); };
+    var stop = function (why) {
+      var a = A(); restoreVol();
+      try { if (a && a.pause) a.pause(); } catch (e) {}
+      SL.end = 0; SL.mode = 0; SL.list = null; SL.stopped = true; paint();
+      if (SL.dim) { var w = document.getElementById('sldim'); if (w) { w.classList.add('slout'); var t = w.querySelector('.slleft'); if (t) t.textContent = why || 'Good night. The reading has stopped.'; } }
+      else try { toast(why || 'The sleep timer stopped the reading. Good night.'); } catch (e) {}
+    };
+    // the timer: a gentle fade over the last minute, then stop
+    var tick = function () {
+      if (!SL.end) return;
+      var e = el(), l = left();
+      if (l <= 0) { stop(); return; }
+      if (l < 60000 && e && !e.paused) { if (SL.vol == null) SL.vol = e.volume; try { e.volume = Math.max(0, SL.vol * (l / 60000)); } catch (x) {} }
+      if (SL.dim) dimPaint();
+    };
+    setInterval(function () { var a0 = A(); if ((SL.end || SL.mode || SL.list) && a0 && a0.AU && !a0.AU.open) clear(); tick(); var b = document.querySelector('#abar [data-abf="slpl"]'); if (b) { var t = label(); if (b.textContent !== t) b.textContent = t; var sb = b.closest('[data-ab="slp"]'); if (sb) sb.classList.toggle('on', !!(SL.end || SL.mode)); } }, 1000);
+    var hooked = false;
+    var hook = function () { var e = el(); if (!e || hooked) return; hooked = true; e.addEventListener('timeupdate', tick); };
+    var set = function (m) {
+      hook(); restoreVol(); SL.stopped = false;
+      if (!m) { SL.end = 0; SL.mode = 0; SL.list = null; paint(); try { toast('Sleep timer off'); } catch (e) {} return; }
+      if (m === 'ch') { SL.end = 0; SL.mode = 'ch'; } else { SL.mode = +m; SL.end = Date.now() + m * 60000; }
+      PREF.m = m; savePref(); paint();
+      try { toast(m === 'ch' ? (SL.list ? 'The reading will stop after the last Psalm' : 'The reading will stop at the end of this chapter') : 'The reading will stop in ' + m + ' minutes'); } catch (e) {}
+    };
+    // when a chapter ends: the evening list goes on to its next Psalm; "end of chapter" stops
+    var ended = function () {
+      var a = A(); if (!a) return false;
+      if (SL.list) {
+        if (a.AU.book !== 'Psalms') { SL.list = null; return false; }
+        var i = SL.list.indexOf(a.AU.c), nx = i >= 0 ? SL.list[i + 1] : null;
+        if (nx && !(SL.end && left() < 1500)) { SL.li = i + 1; a.load(nx, 0, true); if (SL.dim) dimPaint(); return true; }
+        stop('Good night. The evening Psalms have finished.'); return true;
+      }
+      if (SL.mode === 'ch') { stop(); return true; }
+      return false;
+    };
+    // the evening Psalms, read aloud one after another
+    var start = function (o) {
+      o = o || {}; var a = A(); if (!a || !a.AUDM || !a.AUDM.Psalms) { try { toast('The audio Bible is still loading. Try again in a moment.'); } catch (e) {} return; }
+      SL.list = LIST.slice(); SL.li = 0; SL.stopped = false;
+      a.open('Psalms', LIST[0]); hook();
+      var m = o.m != null ? o.m : (PREF.m != null ? PREF.m : 30); set(m);
+      if (o.dim != null ? o.dim : PREF.dim !== false) setTimeout(dimOn, 400);
+    };
+    // the night screen: almost black, the Psalm and verse being read in dim gold, tap to see the app again
+    var dimPaint = function () {
+      var w = document.getElementById('sldim'); if (!w) return; var a = A(); if (!a || !a.AU || !a.AU.book) return;
+      var c = a.AU.c, b = a.AU.book, e = el(), vi = a.verseAt ? a.verseAt(e ? e.currentTime : 0) : 0, t = '';
+      try { var raw = gv('KJV', b, c, vi + 1); t = raw ? plain(raw).replace(/\s+/g, ' ').trim() : ''; } catch (x) {}
+      var hd = w.querySelector('.slhd'), vv = w.querySelector('.slv'), lf = w.querySelector('.slleft');
+      var nm = (b === 'Psalms' ? 'Psalm ' : b + ' ') + c + (t ? ':' + (vi + 1) : '');
+      if (hd && hd.textContent !== nm) hd.textContent = nm;
+      if (vv && vv.dataset.k !== b + c + ':' + vi) { vv.dataset.k = b + c + ':' + vi; vv.textContent = t; }
+      if (lf && !SL.stopped) lf.textContent = SL.end ? mm(left()) + ' left' : SL.mode === 'ch' ? (SL.list ? 'Until the last Psalm' : 'Until the end of this chapter') : (e && !e.paused ? 'Reading' : 'Paused');
+    };
+    var dimOn = function () {
+      var w = document.getElementById('sldim'); if (w) return; SL.dim = true; PREF.dim = true; savePref();
+      w = document.createElement('div'); w.id = 'sldim'; w.className = 'sldim'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Night screen');
+      w.innerHTML = '<div class="slin"><span class="slmoon">' + MOON + '</span><p class="slhd"></p><p class="slv"></p><p class="slleft"></p></div><div class="slbtns"><button data-sl="wake">Show the app</button><button data-sl="stop">Stop now</button></div><p class="slhint">Tap anywhere to see the app. The reading carries on.</p>';
+      document.body.appendChild(w); dimPaint();
+      try { if (navigator.wakeLock && navigator.wakeLock.request) { /* do not hold the screen on: the phone may sleep as usual */ } } catch (e) {}
+    };
+    var dimOff = function () { var w = document.getElementById('sldim'); if (w) w.remove(); SL.dim = false; };
+    // the panel inside the player
+    var panelEl = null;
+    var paint = function () {
+      if (panelEl && !panelEl.hidden) panelHtml(panelEl);
+      var b = document.querySelector('#abar [data-abf="slpl"]'); if (b) b.textContent = label();
+    };
+    var panelHtml = function (box) {
+      panelEl = box; var on = SL.mode, opts = [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hour'], [90, '1½ hours'], ['ch', SL.list ? 'End of the list' : 'End of chapter']];
+      box.innerHTML = '<p class="slp">' + (SL.end ? 'The reading will stop in <b>' + mm(left()) + '</b>, fading out over the last minute.' : SL.mode === 'ch' ? 'The reading will stop at the end of ' + (SL.list ? 'the evening Psalms' : 'this chapter') + '.' : 'Stop the reading after a while, for falling asleep to the Word.') + '</p>' +
+        '<div class="slopts">' + opts.map(function (o) { return '<button data-sl="set" data-v="' + o[0] + '" class="' + (String(on) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + (on ? '<button data-sl="set" data-v="0">Off</button>' : '') + '</div>' +
+        '<div class="slrow"><button data-sl="dim">' + MOON + ' Night screen</button><button data-sl="psalms">Play the evening Psalms</button></div>';
+    };
+    document.addEventListener('click', function (e) {
+      var w = e.target.closest && e.target.closest('#sldim');
+      if (w) { var bb = e.target.closest('[data-sl]'); if (bb && bb.dataset.sl === 'stop') { stop('Stopped. Good night.'); dimOff(); return; } dimOff(); return; }
+      var b = e.target.closest && e.target.closest('[data-sl]'); if (!b) return;
+      var k = b.dataset.sl;
+      if (k === 'set') { var v = b.dataset.v; set(v === 'ch' ? 'ch' : +v); }
+      else if (k === 'dim') dimOn();
+      else if (k === 'psalms') start({});
+    });
+    // Home, in the evening: the Psalms read aloud before sleep
+    var homeS = homeHtml;
+    homeHtml = function () {
+      var h = homeS.apply(this, arguments), hr = new Date().getHours(); if (hr >= 5 && hr < 19) return h;
+      var at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
+      var card = '<section class="slhome"><div class="slhi">' + MOON + '</div><div class="slht"><b>Sleep with the Psalms</b><small>Psalms read aloud, then quiet. The reading fades out after ' + (PREF.m && PREF.m !== 'ch' ? PREF.m + ' minutes' : PREF.m === 'ch' ? 'the last Psalm' : '30 minutes') + '.</small></div><button class="slgo" data-act="slstart">Start</button></section>';
+      return h.slice(0, at) + card + h.slice(at);
+    };
+    var aS = act;
+    act = function (a, d) { if (a === 'slstart') { start({}); return; } return aS.apply(this, arguments); };
+    window.__sleep = { ended: ended, panel: panelHtml, set: set, start: start, state: SL, dim: dimOn, undim: dimOff, list: LIST };
+  })();
+
+  /* 85. Church notes: notes during the sermon. Type a reference the way people write them ("jn 3 16", "Rom 8:28",
+     "1 Cor 13", "Psalm 23") and the verse appears under the note, from the Bible text in the app. Date, message,
+     speaker, church and passage at the top; notes save as you type and follow the account (like the journal, they
+     need an account). Share them, or send them to a prayer circle's chat. On Sunday mornings Home offers a new note. */
+  (function () {
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    try { if (GUARD.indexOf('cnotes') < 0) GUARD.push('cnotes'); if (SYNC_KEYS.indexOf('cnotes') < 0) SYNC_KEYS.push('cnotes'); } catch (e) {}
+    var CN = store.g('cnotes', null) || { list: [], last: {} }; CN.list = CN.list || []; CN.last = CN.last || {};
+    var V = { open: null, cf: null, send: false, circles: null, busy: false, msg: '' };
+    var canSave = function () { return !(typeof ACC !== 'undefined' && (ACC.state === 'guest' || ACC.state === 'noprofile')); };
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var today = function () { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+    var dLong = function (iso) { try { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
+    var saveT = 0, save = function (now) { clearTimeout(saveT); var go = function () { store.s('cnotes', CN); }; if (now) go(); else saveT = setTimeout(go, 400); };
+    addEventListener('pagehide', function () { if (saveT) { clearTimeout(saveT); store.s('cnotes', CN); } });
+
+    /* ---------- finding references in free text ---------- */
+    var AL = {}, WEAK = {};
+    (function () {
+      var A = {
+        Genesis: 'gen ge gn', Exodus: 'exod exo ex', Leviticus: 'lev le lv', Numbers: 'num nu nm numb', Deuteronomy: 'deut dt deu de', Joshua: 'josh jos jsh', Judges: 'judg jdg jg jdgs', Ruth: 'ru rth',
+        '1 Samuel': '1sam 1sa 1sm', '2 Samuel': '2sam 2sa 2sm', '1 Kings': '1kgs 1ki 1kin 1kg', '2 Kings': '2kgs 2ki 2kin 2kg', '1 Chronicles': '1chr 1ch 1chron', '2 Chronicles': '2chr 2ch 2chron', Ezra: 'ezr', Nehemiah: 'neh ne', Esther: 'esth est es', Job: 'jb',
+        Psalms: 'ps psa psm pss psalm', Proverbs: 'prov pro prv pr', Ecclesiastes: 'eccl ecc ec eccles qoh', 'Song of Solomon': 'song sos songofsongs songofsolomon cant canticles', Isaiah: 'isa is', Jeremiah: 'jer je jr', Lamentations: 'lam la', Ezekiel: 'ezek eze ezk', Daniel: 'dan da dn',
+        Hosea: 'hos ho', Joel: 'jl', Amos: 'am', Obadiah: 'obad ob', Jonah: 'jon jnh', Micah: 'mic mc', Nahum: 'nah na', Habakkuk: 'hab hb', Zephaniah: 'zeph zep zp', Haggai: 'hag hg', Zechariah: 'zech zec zc', Malachi: 'mal ml',
+        Matthew: 'matt mt mat', Mark: 'mk mrk mar', Luke: 'lk luk', John: 'jn jhn joh', Acts: 'ac act', Romans: 'rom ro rm', '1 Corinthians': '1cor 1co', '2 Corinthians': '2cor 2co', Galatians: 'gal ga', Ephesians: 'eph ephes', Philippians: 'phil php pp', Colossians: 'col co',
+        '1 Thessalonians': '1thess 1th 1thes', '2 Thessalonians': '2thess 2th 2thes', '1 Timothy': '1tim 1ti', '2 Timothy': '2tim 2ti', Titus: 'tit ti', Philemon: 'phlm phm philem', Hebrews: 'heb', James: 'jas jm jam', '1 Peter': '1pet 1pe 1pt', '2 Peter': '2pet 2pe 2pt',
+        '1 John': '1jn 1jo 1joh 1jhn', '2 John': '2jn 2jo 2joh', '3 John': '3jn 3jo 3joh', Jude: 'jud', Revelation: 'rev re rv revelations'
+      };
+      (typeof BOOKS !== 'undefined' ? BOOKS : Object.keys(A)).forEach(function (b) { AL[b.toLowerCase().replace(/\s+/g, '')] = b; });
+      Object.keys(A).forEach(function (b) { A[b].split(' ').forEach(function (a) { AL[a] = b; }); });
+      // words that are also ordinary English: only taken as a book with chapter:verse ("Job 3:1", "Is 53:5")
+      'ex job is am mark acts song la ho na ob ac pr es de le ru re co ti jon mar act pro numbers judges'.split(' ').forEach(function (w) { WEAK[w] = 1; });
+    })();
+    var NUMS = { '1': '1', '2': '2', '3': '3', i: '1', ii: '2', iii: '3', '1st': '1', '2nd': '2', '3rd': '3', first: '1', second: '2', third: '3' };
+    var RXR = /(?:^|[^A-Za-z0-9])(?:(1st|2nd|3rd|first|second|third|iii|ii|i|[123])\s*)?([A-Za-z]{2,}(?:\s+of\s+(?:solomon|songs))?)\.?\s*(\d{1,3})(?:\s*[:.]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?|\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?(?=$|[^\d:])/gi;
+    var findRefs = function (text) {
+      var out = [], seen = {}, m; RXR.lastIndex = 0;
+      var again = function () { RXR.lastIndex = m.index + 1; };
+      while ((m = RXR.exec(text))) {
+        var pre = m[1] ? NUMS[m[1].toLowerCase()] : '', word = m[2], wl = word.toLowerCase().replace(/\s+/g, '');
+        if (/\s+of\s+/i.test(word)) wl = 'songofsolomon';
+        var b = (pre && AL[pre + wl]) || (AL[wl] && !/^\d/.test(AL[wl]) ? AL[wl] : null);
+        if (!b || !KJV[b]) { again(); continue; } // not a book ("then 1 John"): look again from the next letter
+        var c = +m[3], colon = m[4] != null, v1 = colon ? +m[4] : m[6] != null ? +m[6] : 0, v2 = colon ? (m[5] != null ? +m[5] : v1) : (m[7] != null ? +m[7] : v1);
+        if (WEAK[wl] && !colon) { again(); continue; }            // ordinary words ("is", "job", "mark") count only with chapter:verse
+        if (!v1 && !/^[A-Z]/.test(word)) { again(); continue; }   // a chapter alone needs a capital: "Psalm 23", "Rom 8"
+        if (!KJV[b][c]) { again(); continue; }
+        var n = vcnt(b, c); if (v1 && (v1 < 1 || v1 > n)) { again(); continue; } if (v2 < v1 || v2 > n) v2 = v1;
+        var ref = b + ' ' + c + (v1 ? ':' + v1 + (v2 > v1 ? '-' + v2 : '') : '');
+        if (!seen[ref]) { seen[ref] = 1; out.push(ref); }
+      }
+      return out;
+    };
+    var vtext = function (ref) {
+      var us = runits(ref); if (!us) return null; var mv = window.mainBible ? window.mainBible() : 'KJV', chOnly = !/:/.test(ref);
+      var get = function (ver) { var o = []; for (var i = 0; i < us.length; i++) { var top = chOnly ? Math.min(us[i].v2, us[i].v1 + 1) : us[i].v2; for (var v = us[i].v1; v <= top; v++) { var t = null; try { t = gv(ver, us[i].b, us[i].c, v); } catch (e) {} if (!t) return null; o.push(plain(t)); } } return o.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim(); };
+      var t = mv !== 'KJV' ? get(mv) : null, ver = mv; if (!t) { t = get('KJV'); ver = 'KJV'; } return t ? { t: t + (chOnly ? ' …' : ''), ver: ver } : null;
+    };
+    var label = function (ref) { var l = rlabel(ref).replace(/&amp;/g, '&'); return /:/.test(ref) ? l : l + ' (chapter)'; };
+
+    /* ---------- notes ---------- */
+    var byId = function (id) { for (var i = 0; i < CN.list.length; i++) if (CN.list[i].id === id) return CN.list[i]; return null; };
+    var make = function () {
+      var n = { id: 'cn' + Date.now().toString(36), date: today(), title: '', speaker: CN.last.speaker || '', church: CN.last.church || '', passage: '', body: '', created: Date.now(), updated: Date.now() };
+      CN.list.unshift(n); save(true); return n;
+    };
+    var allText = function (n) { return [n.passage || '', n.body || ''].join('\n'); };
+    var refsOf = function (n) { var L = findRefs(n.passage || ''); findRefs(n.body || '').forEach(function (r) { if (L.indexOf(r) < 0) L.push(r); }); return L; };
+    var asText = function (n, withVerses) {
+      var L = refsOf(n), head = [dLong(n.date)];
+      var who = [n.speaker, n.church].filter(Boolean).join(', ');
+      var t = 'Church notes' + (n.title ? ': ' + n.title : '') + '\n' + head.join('') + (who ? '\n' + who : '') + (n.passage ? '\nPassage: ' + n.passage : '') + '\n\n' + (n.body || '').trim();
+      if (withVerses && L.length) t += '\n\nVerses\n' + L.map(function (r) { var x = vtext(r); return label(r) + (x ? ': “' + x.t + '” (' + x.ver + ')' : ''); }).join('\n');
+      return t.trim() + '\n\nShared from Upshifts Bible';
+    };
+
+    /* ---------- the page ---------- */
+    var head = function (t, back) { return '<header class="cnhead">' + (back ? '<button class="ib" data-act="cnback" aria-label="All notes">' + ic('cl', 18) + '</button>' : '<button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button>') + '<div><small>Church notes</small><h1>' + t + '</h1></div></header>'; };
+    var versesHtml = function (n) {
+      var L = refsOf(n);
+      if (!L.length) return '<p class="cndim">Verses you write in the note, like <b>jn 3 16</b>, <b>Rom 8:28</b> or <b>Psalm 23</b>, will appear here.</p>';
+      return L.map(function (r) { var x = vtext(r); return '<div class="cnv"><div class="cnvh"><b>' + e3(label(r)) + '</b><button data-act="wzgo" data-r="' + e3(/:/.test(r) ? r : r + ':1') + '">' + ic('book', 14) + ' Open</button></div>' + (x ? '<p>' + e3(x.t) + '</p><small>' + e3(x.ver) + '</small>' : '') + '</div>'; }).join('');
+    };
+    var listHtml = function () {
+      var gate = !canSave() ? '<div class="cngate"><b>Keep your church notes</b><p>Church notes are kept in your Upshifts account, so they are safe and on every device you use. Creating an account is free.</p><button class="cnb pri" data-act="upacct">Create a free account</button></div>' : '';
+      var L = CN.list.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || b.created - a.created; });
+      return '<div class="cn">' + head('Notes from church') + gate +
+        (canSave() ? '<button class="cnnew" data-act="cnnew">' + ic('plus', 18) + '<span><b>New note</b><small>' + dLong(today()) + '</small></span></button>' : '') +
+        (L.length ? '<div class="cnlist">' + L.map(function (n) { var r = refsOf(n).length; return '<button class="cnitem" data-act="cnopen" data-id="' + n.id + '"><small>' + e3(dLong(n.date)) + '</small><b>' + e3(n.title || 'Notes') + '</b><span>' + e3([n.speaker, n.church].filter(Boolean).join(' · ') || (n.body || '').slice(0, 80)) + '</span>' + (r ? '<i>' + r + ' verse' + (r === 1 ? '' : 's') + '</i>' : '') + '</button>'; }).join('') + '</div>' : (canSave() ? '<p class="cndim cnempty">Your notes from sermons and Bible studies will be kept here, with every verse the preacher reads.</p>' : '')) + '</div>';
+    };
+    var editHtml = function (n) {
+      var f = function (k, lab, ph, type) { return '<label class="cnf"><span>' + lab + '</span><input data-cn="' + k + '" type="' + (type || 'text') + '" value="' + e3(n[k] || '') + '" placeholder="' + e3(ph || '') + '" autocomplete="off"></label>'; };
+      var sendBox = V.send ? '<div class="cnsend"><b>Send to a prayer circle</b>' + (V.circles === null ? '<p class="cndim">Finding your circles…</p>' : !V.circles.length ? '<p class="cndim">You are not in a prayer circle yet. Start one in the Prayer Room, Together.</p>' : V.circles.map(function (g) { return '<button class="cnb" data-act="cnsendto" data-g="' + g.id + '">' + e3(g.name) + '</button>'; }).join('')) + (V.msg ? '<p class="cnerr">' + e3(V.msg) + '</p>' : '') + '</div>' : '';
+      return '<div class="cn cned">' + head(e3(n.title || 'New note'), true) +
+        '<div class="cngrid">' + f('date', 'Date', '', 'date') + f('title', 'Message', 'The title of the sermon') + f('speaker', 'Speaker', 'Who is preaching') + f('church', 'Church', 'Church or place') + '</div>' +
+        f('passage', 'Main passage', 'e.g. John 15:1-8') +
+        '<label class="cnf cnbody"><span>Notes</span><textarea data-cn="body" rows="12" placeholder="Write as the preacher speaks. Verses like jn 3 16 or Rom 8:28 are found for you.">' + e3(n.body || '') + '</textarea></label>' +
+        '<div class="cntools"><button class="cnb" data-act="cnins" data-v="• ">• Point</button><button class="cnb" data-act="cnins" data-v="Pray: ">Prayer</button><button class="cnb" data-act="cnins" data-v="Do: ">To do</button><span class="cnsaved" data-cnsaved>' + (canSave() ? 'Saved' : 'Not saved: an account is needed') + '</span></div>' +
+        '<section class="cnvs"><h2>Verses in this note</h2><div data-cnv>' + versesHtml(n) + '</div></section>' +
+        '<div class="cnacts"><button class="cnb pri" data-act="cnshare">' + ic('imp', 15) + ' Share</button><button class="cnb" data-act="cnsend">' + ic('users', 15) + ' Send to my circle</button><button class="cnb" data-act="cncopy">' + ic('copy', 15) + ' Copy</button>' +
+        (V.cf === n.id ? '<button class="cnb warn" data-act="cndel" data-ok="1">Delete for good</button><button class="cnb" data-act="cndelx">Keep it</button>' : '<button class="cnb" data-act="cndel">' + ic('trash', 15) + ' Delete</button>') + '</div>' + sendBox + '</div>';
+    };
+    var pageHtml = function () { var n = V.open && byId(V.open); return n ? editHtml(n) : listHtml(); };
+    var top0 = function () { var m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (!t || !t.dataset || !t.dataset.cn || view !== 'church') return;
+      var n = V.open && byId(V.open); if (!n) return;
+      n[t.dataset.cn] = t.value; n.updated = Date.now();
+      if (t.dataset.cn === 'speaker' || t.dataset.cn === 'church') CN.last[t.dataset.cn] = t.value;
+      save();
+      var s = document.querySelector('[data-cnsaved]'); if (s) s.textContent = canSave() ? 'Saving…' : 'Not saved: an account is needed';
+      clearTimeout(V.vt); V.vt = setTimeout(function () { var box = document.querySelector('[data-cnv]'); if (box) box.innerHTML = versesHtml(n); var s2 = document.querySelector('[data-cnsaved]'); if (s2 && canSave()) s2.textContent = 'Saved'; if (t.dataset.cn === 'title') { var h = document.querySelector('.cned .cnhead h1'); if (h) h.textContent = n.title || 'New note'; } }, 450);
+    });
+    var shareText = function (txt, title) {
+      if (navigator.share) { navigator.share({ title: title, text: txt }).catch(function () {}); return; }
+      copyText(txt);
+    };
+    var copyText = function (txt) {
+      try { if (window.AndroidApp && AndroidApp.copyText) { AndroidApp.copyText(txt); toast('Copied'); return; } } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Copied'); }, function () { toast('Copying is not allowed here'); });
+      else toast('Copying is not allowed here');
+    };
+    var rC = render;
+    render = function () {
+      var r = rC.apply(this, arguments);
+      if (view === 'church') { var m = document.getElementById('main'); if (m) m.innerHTML = pageHtml(); var dr = document.getElementById('drawer'); if (dr) dr.classList.remove('open'); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none'; }
+      try { if (!document.querySelector('#side [data-act="church"]')) {
+        var nv = document.querySelector('#side .sgrp[data-g="walk"] .sgb'), after = nv && nv.querySelector('[data-act="diary"]');
+        if (nv) { var bt = document.createElement('button'); bt.dataset.act = 'church'; bt.title = 'Church notes'; if (nv.classList.contains('sgb')) bt.dataset.pm = '1'; bt.className = view === 'church' ? 'on' : ''; bt.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5M9.5 4.5h5"/><path d="M5 21V11l7-4 7 4v10"/><path d="M10 21v-5h4v5"/><path d="M3 21h18"/></svg>' + (nv.classList.contains('sgb') ? '<span>Church notes</span>' : '<span class="lb">Church notes</span>'); if (after && after.nextSibling) nv.insertBefore(bt, after.nextSibling); else nv.appendChild(bt); }
+      } } catch (e) {}
+      return r;
+    };
+    // Home: a chip always; on Sunday mornings a card to start a note
+    var homeC = homeHtml;
+    homeHtml = function () {
+      var h = homeC.apply(this, arguments), d = new Date();
+      h = h.replace('<div class="hv-more">', '<div class="hv-more"><button data-act="church">Church notes</button>');
+      if (d.getDay() === 0 && d.getHours() >= 6 && d.getHours() < 15) {
+        var at = h.indexOf('<nav class="hv-grid"'); if (at > 0) h = h.slice(0, at) + '<button class="cnhome" data-act="cnnew" data-home="1"><span class="cnhi">' + ic('pen', 20) + '</span><span><b>At church today?</b><small>Take notes. Verses the preacher reads appear as you type them.</small></span>' + ic('cr', 18) + '</button>' + h.slice(at);
+      }
+      return h;
+    };
+    var aC = act;
+    act = function (a, d) {
+      d = d || {}; var n = V.open && byId(V.open);
+      switch (a) {
+        case 'church': view = 'church'; if (innerWidth <= 800) side = false; V.open = null; V.cf = null; V.send = false; try { sv(); } catch (e) {} render(); top0(); return;
+        case 'cnnew': if (!canSave()) { view = 'church'; render(); return; } view = 'church'; if (innerWidth <= 800) side = false; V.open = make().id; V.cf = null; V.send = false; render(); top0(); setTimeout(function () { var i = document.querySelector('[data-cn="title"]'); if (i) i.focus(); }, 60); return;
+        case 'cnopen': V.open = d.id; V.cf = null; V.send = false; render(); top0(); return;
+        case 'cnback': if (n && !String(n.title || '').trim() && !String(n.body || '').trim() && !String(n.passage || '').trim()) { CN.list = CN.list.filter(function (x) { return x.id !== n.id; }); } save(true); V.open = null; V.send = false; render(); top0(); return;
+        case 'cnins': { var ta = document.querySelector('[data-cn="body"]'); if (!ta || !n) return; var s = ta.selectionStart || ta.value.length, pre = ta.value.slice(0, s), ins = (pre && !/\n$/.test(pre) ? '\n' : '') + d.v; ta.value = pre + ins + ta.value.slice(s); ta.focus(); ta.selectionStart = ta.selectionEnd = s + ins.length; ta.dispatchEvent(new Event('input', { bubbles: true })); return; }
+        case 'cnshare': if (n) shareText(asText(n, true), n.title || 'Church notes'); return;
+        case 'cncopy': if (n) copyText(asText(n, true)); return;
+        case 'cndel': if (!n) return; if (!d.ok) { V.cf = n.id; render(); return; } CN.list = CN.list.filter(function (x) { return x.id !== n.id; }); save(true); V.open = null; V.cf = null; toast('Note deleted'); render(); return;
+        case 'cndelx': V.cf = null; render(); return;
+        case 'cnsend': {
+          V.send = !V.send; V.msg = ''; render();
+          if (V.send) { var m = window.__manna; if (!m || !m.session || !m.session()) { V.circles = []; V.msg = 'Sign in to your Upshifts account to send notes to a circle.'; render(); return; } V.circles = null; render(); m.rpc('together_my_groups').then(function (g) { V.circles = (g || []).filter(function (x) { return x.kind === 'prayer'; }); render(); }, function () { V.circles = []; V.msg = 'No connection. Try again.'; render(); }); }
+          return;
+        }
+        case 'cnsendto': {
+          if (!n || V.busy) return; var body = asText(n, true); if (body.length > 3900) body = body.slice(0, 3880) + '…';
+          V.busy = true; window.__manna.rpc('chat_send', { p_group: d.g, p_body: body }).then(function () { V.busy = false; V.send = false; if (window.__push) window.__push(d.g, 'msg'); toast('Sent to the circle'); render(); }, function (e) { V.busy = false; V.msg = String((e && e.message) || 'That did not send. Try again.'); render(); });
+          return;
+        }
+      }
+      return aC(a, d);
+    };
+    window.__church = { find: findRefs, notes: function () { return CN; }, text: asText };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
