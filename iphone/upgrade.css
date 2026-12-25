@@ -2395,3 +2395,67 @@ html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!im
 .cnsend{margin-top:12px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--pane);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cnsend b{width:100%}
 .cnerr{width:100%;margin:4px 0 0;color:#b3261e;font-size:14px}
+
+/* ===== 86-88. Share the Gospel, Pray the Scriptures, Family Altar ===== */
+.gs,.ps,.fa{width:100%;box-sizing:border-box;max-width:680px;margin:0 auto;padding:12px 18px 120px;color:var(--ink)}
+.sxhead{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.sxhead small{display:block;color:var(--mute);font-size:14px}
+.sxhead h1{margin:0;font:600 28px/1.15 'Libre Caslon Display',Georgia,serif}
+.sxq,.gsq,.psq,.faq{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:var(--bar);border-left:4px solid var(--gold,#a8761b)}
+.sxq p,.gsq p,.psq p,.faq p{margin:0;font:400 19px/1.55 var(--ff,Georgia),serif}
+.sxq cite,.gsq cite,.psq cite,.faq cite{display:block;margin-top:8px;font:600 13px system-ui,sans-serif;font-style:normal;color:var(--gold,#a8761b)}
+.gslang{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:12px}
+.gslang button{padding:7px 16px;border:0;background:var(--pane);color:var(--ink);font-weight:600}
+.gslang button.on{background:var(--acc);color:#fff}
+.gsdots{display:flex;gap:5px;margin-bottom:12px}
+.gsdots i{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.gsdots i.on{background:var(--gold,#a8761b)}
+.gscard,.pscard,.facard{padding:20px 18px;border-radius:20px;background:var(--pane);border:1px solid var(--line)}
+.gscard small,.pscard small,.facard small{color:var(--mute);font-size:13px;font-weight:600}
+.gscard h2,.pscard h2,.facard h2{margin:4px 0 0;font:600 30px/1.15 'Libre Caslon Display',Georgia,serif}
+.gsp{margin:12px 0 0;font-size:17px;line-height:1.55}
+.gspray{margin:16px 0 0;padding:18px;border-radius:16px;background:color-mix(in srgb,var(--gold,#a8761b) 10%,var(--pane));border:1px dashed color-mix(in srgb,var(--gold,#a8761b) 50%,var(--line))}
+.gspray p{margin:0;font:italic 400 20px/1.55 'EB Garamond',Georgia,serif}
+.gsrow,.psrow,.farow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.gsnav,.psnav,.fanav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.gsb,.psb,.fab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.gsb.pri,.psb.pri,.fab.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.gsb:disabled,.psb:disabled,.fab:disabled{opacity:.4}
+.fab.wide{width:100%;margin-top:16px}
+.gsnext{display:grid;gap:10px;margin-top:16px}
+.gsnext button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;cursor:pointer}
+.gsnext button>svg{color:var(--acc);flex:none}
+.gsnext span{display:flex;flex-direction:column;gap:2px}.gsnext b{font-size:15.5px}.gsnext small{font-size:13px;color:var(--mute)}
+.psdim,.fadim{color:var(--mute);line-height:1.5;font-size:15px}
+.pslist,.falist{display:grid;gap:8px;margin-top:10px}
+.psitem,.falist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--pane);color:var(--ink);text-align:left;cursor:pointer}
+.psitem b,.falist b{font-size:16px}.psitem span,.falist span{font-size:13.5px;color:var(--mute)}
+.psprog{height:5px;border-radius:5px;background:var(--line);margin-bottom:12px;overflow:hidden}
+.psprog i{display:block;height:100%;background:var(--gold,#a8761b)}
+.psmodes{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.psmodes button{padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font-weight:600}
+.psmodes button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.psprompt{margin:12px 0 8px;color:var(--mute);line-height:1.5}
+#psw{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:17px/1.5 var(--ff,Georgia),serif;resize:vertical}
+.psend p{line-height:1.5}
+.pspin{display:flex;gap:8px;margin-top:10px}
+.pspin input{width:110px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 20px system-ui;letter-spacing:.3em;text-align:center}
+.pserr{color:#b3261e;margin:10px 0 0}
+.pspromo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:14px 16px;margin:0 0 14px;border-radius:16px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;text-align:left;cursor:pointer}
+.pspromo b{font-size:16px}.pspromo span{font-size:13.5px;opacity:.75}
+.fastars{margin:-4px 0 12px;color:var(--mute);font-size:14px}
+.fastars b{color:var(--gold,#a8761b)}
+.fasteps{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.fasteps button{flex:1;min-width:60px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--pane);color:var(--mute);font-weight:700;font-size:13px}
+.fasteps button.dn{color:var(--ink)}
+.fasteps button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.faart{margin:14px 0 0;border-radius:14px;overflow:hidden;background:var(--bar)}
+.faart svg{display:block;width:100%;height:auto}
+.fatext{font-size:18px;line-height:1.6;margin:14px 0 0}
+.farow span{flex:1;text-align:center;color:var(--mute);font-size:14px}
+.faqq{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--bar)}
+.faqq b{font-size:13px;color:var(--acc)}.faqq p{margin:4px 0 0;font-size:16.5px;line-height:1.5}
+.falink{border:0;background:none;padding:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer}
+.faok{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-weight:700;color:var(--gold,#a8761b)}
+.fahome{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:14px 0 0;padding:14px 16px;border-radius:18px;border:0;background:linear-gradient(135deg,#3A1F0F,#5A3416);color:#FBEBD3;text-align:left;cursor:pointer}
+.fahome b{font-size:16px}.fahome span{font-size:13.5px;opacity:.85;line-height:1.35}

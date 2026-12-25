@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 96, n: '7.8', items: [["Share the Gospel: walk someone through the good news of Jesus on your phone, step by step with the verses, in English or with the verses from the Shona Bible. It ends with a prayer for someone who wants to follow Jesus, and next steps", "gospel"], ["New in Christ: a seven-day reading plan for someone who has just believed (new birth, peace with God, grace, forgiveness, prayer, the church and God’s Word)", "plans"], ["Pray the Scriptures: pray a Psalm or a promise verse by verse, with a prompt to praise, confess, thank or ask, and your own words. Keep it in your locked Prayer Room", "prayer"], ["Family Altar: ten minutes with God for the whole family in the evening: a Kids Bible story with its pictures, the verse from the Bible, questions for little ones, older children and adults, a prayer and a verse to learn. A star for every evening together", "family"]] },
       { v: 95, n: '7.7', items: [["My Year in the Word: look back on 2026. Your time in the Word, your days with the Bible open, chapters read, your book of the year, your longest run of days, what you kept and prayed, as cards to tap through and one page to keep. Share a picture of your year on WhatsApp", "year"], ["Choose a verse for 2027. It greets you on Home all year, and you can make it a card or memorise it", "year"], ["Read the Bible in 2027: choose a plan that starts on 1 January, on your own or with your family, friends or church in Upshifts Together", "plans"], ["Sleep with the Psalms: in the evening, Psalms read aloud one after another, then quiet. A sleep timer in the player (15 minutes to 1½ hours, or the end of the chapter) fades the reading out gently, and a night screen keeps the room dark", "audio"], ["Church notes: take notes during the sermon. Write verses the way you say them, like jn 3 16, Rom 8:28 or Psalm 23, and the verse appears under your note. Share your notes or send them to your prayer circle", "church"], ["Daily Bible Word in Kingdom Games: one Bible word a day, the same for everyone. Guess it in six tries using words from the King James Bible, then see the verse it comes from. Keep your streak and share your result", "games"]] },
       { v: 94, n: '7.6', items: [["On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan", 'plans'], ["The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same", 'read']] },
       { v: 93, n: '7.5', items: [["Reading plans no longer cover the Bible text: the plan bar sits at the top of the chapter and scrolls away with it, and the Next button is waiting for you at the end of the reading", 'plans']] },
@@ -8835,7 +8836,7 @@
     var PV = ['1 Thessalonians 5:17', 'Philippians 4:6', 'Matthew 6:6', 'Jeremiah 33:3', 'James 5:16', 'Mark 11:24', '1 John 5:14', 'Psalms 145:18', 'Romans 12:12', 'Colossians 4:2', 'Hebrews 4:16', 'Luke 18:1', 'Ephesians 6:18', 'Matthew 7:7', 'Psalms 5:3', 'Isaiah 58:6', 'Joel 2:12', 'Matthew 6:17'];
     var THEMES = { blush: ['Blush', '#FBEDE8', '#E2587A', '#FFFFFF', '#3B2A2E', '#8C7479'], sage: ['Sage', '#F0F1EC', '#6E8F62', '#FFFFFF', '#1F2A1C', '#6F786B'], sky: ['Sky', '#ECF2F9', '#3F78BC', '#FFFFFF', '#1C2836', '#68778A'], lavender: ['Lavender', '#F2EEF9', '#7B5CC2', '#FFFFFF', '#2A2238', '#776F86'], gold: ['Gold', '#F8F2E6', '#B7862F', '#FFFFFF', '#2E2617', '#7D7260'], night: ['Night', '#14161C', '#E6B45C', '#1E2129', '#ECE8E0', '#9A968E'] };
     var theme = function () { var t = THEMES[(META && META.theme) || 'blush'] || THEMES.blush; return '--pb:' + t[1] + ';--pa:' + t[2] + ';--pc:' + t[3] + ';--pt:' + t[4] + ';--pm:' + t[5]; };
-    var KINDS = { req: 'Prayer request', thanks: 'Thanksgiving', for: 'For someone', conf: 'Confession', vow: 'Promise to God' };
+    var KINDS = { req: 'Prayer request', thanks: 'Thanksgiving', for: 'For someone', conf: 'Confession', vow: 'Promise to God', scr: 'From Scripture' };
     var FT = [['water', 'Water fast', 'No food; water only.'], ['full', 'Absolute fast', 'No food and no water. Keep it short (Esther 4:16).'], ['daniel', 'Daniel fast', 'Vegetables, fruit, grains and water; no meat, sweets or wine (Daniel 1:12, 10:3).'], ['partial', 'Partial fast', 'No food from morning until evening, then a simple meal.'], ['liquid', 'Liquid fast', 'Juices, broths and water only.'], ['meal', 'Skip a meal', 'Give one meal to prayer.'], ['media', 'Media fast', 'No social media, TV or games; give the time to God.'], ['custom', 'My own fast', 'You decide what to give up.']];
     var ftName = function (k) { var f = FT.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : 'Fast'; };
     var ICON = {
@@ -9528,6 +9529,8 @@
     };
     window.__prayer = { state: function () { return P; }, meta: function () { return META; }, alarms: alarmList, circle: function () { return C; },
       // open the Prayer Room with a PIN from another page (My year); same limit on wrong tries as the PIN pad
+      // keep a prayer written elsewhere (Pray the Scriptures) in the locked journal; the room must be open
+      add: function (o) { if (!P.key || !P.D) return Promise.resolve(false); var it = { id: uid(), t: String(o.t || 'Prayer').slice(0, 120), k: o.k || 'scr', who: '', b: String(o.b || ''), ref: o.ref || '', s: 'open', at: Date.now(), am: [] }; P.D.prayers.push(it); return save().then(function () { return true; }); },
       unlock: function (pin) {
         if (!META || !subtle) return Promise.resolve({ ok: false, err: 'The Prayer Room is not set up on this device.' });
         if (P.key && P.D) return Promise.resolve({ ok: true });
@@ -10758,8 +10761,227 @@
     window.__church = { find: findRefs, notes: function () { return CN; }, text: asText };
   })();
 
+  /* 86-88. Shared helpers for Share the Gospel, Pray the Scriptures and Family Altar: verse text from the Bible in
+     the app (the main Bible, the Shona Bible when asked, else the KJV), and a simple full page for each. */
+  var SX = (function () {
+    var e3 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var text = function (ref, want) {
+      var us = runits(ref); if (!us) return null;
+      var get = function (ver) { var o = []; for (var i = 0; i < us.length; i++) for (var v = us[i].v1; v <= us[i].v2; v++) { var t = null; try { t = gv(ver, us[i].b, us[i].c, v); } catch (e) {} if (!t) return null; o.push(plain(t)); } return o.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim() || null; };
+      var vs = [want, window.mainBible ? window.mainBible() : 'KJV', 'KJV'].filter(Boolean);
+      for (var i = 0; i < vs.length; i++) { var t = get(vs[i]); if (t) return { t: t, ver: vs[i] }; }
+      return null;
+    };
+    var name = function (ref, ver) { var l = rlabel(ref).replace(/&amp;/g, '&').replace(/&#39;/g, "'"); if (ver && ver !== 'KJV' && window.bookName) { var m = /^(Psalm|.+?) (\d.*)$/.exec(l); if (m) { var bn = window.bookName(m[1] === 'Psalm' ? 'Psalms' : m[1], ver); if (bn) l = bn + ' ' + m[2]; } } return l; };
+    var quote = function (ref, ver, cls) { var x = text(ref, ver); if (!x) return ''; return '<blockquote class="' + (cls || 'sxq') + '"><p>' + e3(x.t) + '</p><cite>' + e3(name(ref, x.ver)) + ' · ' + e3(x.ver === 'SHONA' ? 'Shona' : x.ver) + '</cite></blockquote>'; };
+    var page = function (v, html) { var m = document.getElementById('main'); if (m) m.innerHTML = html; var dr = document.getElementById('drawer'); if (dr) dr.classList.remove('open'); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none'; };
+    var top = function () { var m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+    var menu = function (act0, label, svg, group, after) {
+      try { if (document.querySelector('#side [data-act="' + act0 + '"]')) return; var nv = document.querySelector('#side .sgrp[data-g="' + group + '"] .sgb'); if (!nv) return; var af = after && nv.querySelector('[data-act="' + after + '"]');
+        var bt = document.createElement('button'); bt.dataset.act = act0; bt.title = label; bt.dataset.pm = '1'; bt.className = view === act0 ? 'on' : '';
+        bt.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + svg + '</svg><span>' + label + '</span>';
+        if (af && af.nextSibling) nv.insertBefore(bt, af.nextSibling); else nv.appendChild(bt); } catch (e) {}
+    };
+    var head = function (small, title) { return '<header class="sxhead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>' + small + '</small><h1>' + title + '</h1></div></header>'; };
+    var hasShona = function () { try { return !!gv('SHONA', 'John', 3, 16); } catch (e) { return false; } };
+    return { e3: e3, text: text, name: name, quote: quote, page: page, top: top, menu: menu, head: head, hasShona: hasShona };
+  })();
+
+  /* 86. Share the Gospel: the good news of Jesus step by step, with the verses, to read with someone on your phone;
+     verses in English or in the Shona Bible; a prayer for someone who wants to follow Jesus, then next steps and the
+     seven-day "New in Christ" plan. Every verse comes from the Bible text in the app. */
+  (function () {
+    var e3 = SX.e3;
+    var STEPS = [
+      { h: 'God loves you', p: 'God made you, and he loves you. He wants you to know him and to have life with him, now and for ever.', r: ['John 3:16', 'Jeremiah 31:3'] },
+      { h: 'All of us have sinned', p: 'Sin is going our own way instead of God’s way, in what we think, say and do. Every one of us has done it.', r: ['Romans 3:23', 'Isaiah 53:6'] },
+      { h: 'Sin separates us from God', p: 'Sin has a cost. It cuts us off from God, who is holy, and we cannot put it right by being good enough.', r: ['Romans 6:23', 'Isaiah 59:2'] },
+      { h: 'Jesus died in our place', p: 'God did not leave us there. Jesus, God’s Son, took the punishment for our sin when he died on the cross.', r: ['Romans 5:8', '1 Peter 3:18'] },
+      { h: 'Jesus rose again', p: 'On the third day Jesus rose from the dead. He is alive, and he has beaten sin and death.', r: ['1 Corinthians 15:3-4'] },
+      { h: 'A free gift', p: 'We cannot earn forgiveness. It is a gift of God’s grace, and we receive it by trusting Jesus.', r: ['Ephesians 2:8-9', 'John 1:12'] },
+      { h: 'Turn to Jesus and believe', p: 'Turn away from your sin, trust Jesus as your Lord and Saviour, and tell him so.', r: ['Romans 10:9-10', 'Acts 3:19'] },
+      { h: 'Talk to God now', pray: true, p: 'If you want to follow Jesus, you can pray something like this. The words are not magic: God looks at your heart.' },
+      { h: 'Welcome to God’s family', end: true, p: 'If you have put your trust in Jesus, you are a child of God. Here is how to begin your new life.', r: ['2 Corinthians 5:17'] }
+    ];
+    var PRAYER = 'Lord Jesus, I know that I have sinned and gone my own way. Thank you for loving me, for dying on the cross for my sins, and for rising again. I turn from my sin and put my trust in you. Come into my life as my Lord and Saviour, and help me to follow you from today. Amen.';
+    var G = { i: 0, lang: 'en' };
+    var ver = function () { return G.lang === 'sn' && SX.hasShona() ? 'SHONA' : null; };
+    var stepHtml = function () {
+      var s = STEPS[G.i], n = STEPS.length;
+      var body = '<p class="gsp">' + e3(s.p) + '</p>' + (s.r || []).map(function (r) { return SX.quote(r, ver(), 'gsq'); }).join('');
+      if (s.pray) body += '<div class="gspray"><p>' + e3(PRAYER) + '</p></div><div class="gsrow"><button class="gsb pri" data-act="gsnav" data-d="1">I prayed this</button><button class="gsb" data-act="gsnav" data-d="1">Next</button></div>';
+      if (s.end) body += '<div class="gsnext"><button data-act="gsplan">' + ic('cal', 18) + '<span><b>Start “New in Christ”</b><small>Seven short readings for your first week</small></span></button>' +
+        '<button data-act="gsshare">' + ic('link', 18) + '<span><b>Tell someone</b><small>Share the good news, or this page, with a friend</small></span></button>' +
+        '<button data-act="together">' + ic('users', 18) + '<span><b>Find people to grow with</b><small>Read and pray with others in Upshifts Together. Look for a church near you too.</small></span></button>' +
+        '<button data-act="prayer">' + ic('star', 18) + '<span><b>Begin to pray every day</b><small>Your private Prayer Room</small></span></button></div>';
+      return '<div class="gs">' + SX.head('Share the Gospel', 'The good news of Jesus') +
+        (typeof loadVer === 'function' || SX.hasShona() ? '<div class="gslang" role="group" aria-label="Language of the verses"><button class="' + (G.lang === 'en' ? 'on' : '') + '" data-act="gslang" data-l="en">English</button><button class="' + (G.lang === 'sn' ? 'on' : '') + '" data-act="gslang" data-l="sn">Shona</button></div>' : '') +
+        '<div class="gsdots" aria-hidden="true">' + STEPS.map(function (x, i) { return '<i class="' + (i <= G.i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+        '<section class="gscard" aria-live="polite"><small>' + (G.i + 1) + ' of ' + n + '</small><h2>' + e3(s.h) + '</h2>' + body + '</section>' +
+        '<nav class="gsnav"><button class="gsb" data-act="gsnav" data-d="-1"' + (G.i ? '' : ' disabled') + '>' + ic('cl', 16) + ' Back</button>' + (G.i < n - 1 && !s.pray ? '<button class="gsb pri" data-act="gsnav" data-d="1">Next ' + ic('cr', 16) + '</button>' : G.i === n - 1 ? '<button class="gsb" data-act="gsnav" data-d="-99">Start again</button>' : '') + '</nav></div>';
+    };
+    var shareText = function () {
+      var L = ['The good news of Jesus', ''];
+      STEPS.forEach(function (s, i) { if (s.end) return; L.push((i + 1) + '. ' + s.h); if (s.pray) { L.push(PRAYER); } else (s.r || []).forEach(function (r) { var x = SX.text(r, ver()); if (x) L.push('“' + x.t + '” (' + SX.name(r, x.ver) + ')'); }); L.push(''); });
+      return L.join('\n') + 'Shared from Upshifts Bible';
+    };
+    var rG = render;
+    render = function () { var r = rG.apply(this, arguments); if (view === 'gospel') SX.page('gospel', stepHtml()); SX.menu('gospel', 'Share the Gospel', '<path d="M12 3v18M7 8h10"/><path d="M5 21h14"/>', 'walk', 'church'); return r; };
+    var homeG = homeHtml;
+    homeHtml = function () { var h = homeG.apply(this, arguments); return h.replace('<div class="hv-more">', '<div class="hv-more"><button data-act="gospel">Share the Gospel</button>'); };
+    var aG = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'gospel': view = 'gospel'; if (innerWidth <= 800) side = false; G.i = 0; try { sv(); } catch (e) {} render(); SX.top(); return;
+        case 'gsnav': G.i = d.d === '-99' ? 0 : Math.max(0, Math.min(STEPS.length - 1, G.i + (+d.d || 1))); render(); SX.top(); return;
+        case 'gslang': G.lang = d.l === 'sn' ? 'sn' : 'en'; if (G.lang === 'sn' && !SX.hasShona() && typeof loadVer === 'function') { toast('Getting the Shona Bible…'); loadVer('SHONA').then(function () { if (view === 'gospel') render(); }, function () { toast('The Shona Bible could not be loaded. Check your connection.'); }); } render(); return;
+        case 'gsshare': { var t = shareText(); if (navigator.share) navigator.share({ title: 'The good news of Jesus', text: t }).catch(function () {}); else { try { if (window.AndroidApp && AndroidApp.copyText) { AndroidApp.copyText(t); toast('Copied'); return; } } catch (e) {} if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied'); }); } return; }
+        case 'gsplan': {
+          var p = getPlan('new-in-christ'); if (!p) { toast('The plan is still loading. Try again in a moment.'); return; }
+          if (!RP.plans[p.id]) { RP.plans[p.id] = { start: day(), items: {}, done: {} }; rpsv(); var k = (store.g('rp', null) || { plans: {} }).plans || {}; if (!k[p.id]) { delete RP.plans[p.id]; toast('Create a free Upshifts account to keep a reading plan'); try { act('upacct'); } catch (e) {} return; } }
+          act('rpopen', { p: p.id }); return;
+        }
+      }
+      return aG(a, d);
+    };
+    window.__gospel = { steps: STEPS, prayer: PRAYER, text: shareText, state: G, check: function () { return STEPS.every(function (s) { return (s.r || []).every(function (r) { return !!runits(r); }); }); }, plan: function () { var pl = getPlan('new-in-christ'); return !!pl && rpValidate(pl); } };
+  })();
+
+  /* 87. Pray the Scriptures: choose a Psalm or a promise and pray it verse by verse: each verse with a simple prompt
+     (praise, confess, thank, ask) and room to write your own words; at the end it is kept in the locked Prayer Room. */
+  (function () {
+    var e3 = SX.e3;
+    var PASS = [['Psalms 23', 'The Lord is my shepherd'], ['Psalms 51:1-12', 'A prayer for mercy'], ['Psalms 91:1-12', 'Under his wings'], ['Psalms 103:1-14', 'Bless the Lord'], ['Psalms 121', 'My help comes from the Lord'], ['Psalms 139:1-18', 'You know me'], ['Matthew 6:9-13', 'The Lord’s Prayer'], ['Isaiah 40:28-31', 'Strength for the weary'], ['Philippians 4:4-9', 'Peace instead of worry'], ['Ephesians 3:14-21', 'Rooted in love'], ['Colossians 1:9-12', 'Praying for others'], ['Lamentations 3:21-26', 'New every morning']];
+    var MODES = { p: ['Praise', 'What does this verse show you about God? Praise him for it.'], c: ['Confess', 'Does this verse show you something to put right? Tell God honestly.'], t: ['Thank', 'What has God given you that this verse speaks of? Thank him.'], a: ['Ask', 'Ask God to do in your life, or for someone else, what this verse speaks of.'] };
+    var Q = { ref: null, i: 0, words: {}, mode: {}, done: false, msg: '', pin: '', busy: false };
+    var verses = function () { var us = Q.ref && runits(Q.ref); var o = []; (us || []).forEach(function (u) { for (var v = u.v1; v <= u.v2; v++) o.push(u.b + ' ' + u.c + ':' + v); }); return o; };
+    var html = function () {
+      if (!Q.ref) return '<div class="ps">' + SX.head('Pray the Scriptures', 'Pray a passage, verse by verse') + '<p class="psdim">Choose a passage. You will pray it one verse at a time, in your own words, and keep the prayer in your Prayer Room.</p><div class="pslist">' + PASS.map(function (x) { return '<button class="psitem" data-act="psgo" data-r="' + e3(x[0]) + '"><b>' + e3(x[1]) + '</b><span>' + e3(SX.name(x[0])) + '</span></button>'; }).join('') + '</div></div>';
+      var V = verses(), n = V.length;
+      if (Q.done) {
+        var pr = window.__prayer, open = pr && pr.state && pr.state() && pr.state().D, has = pr && pr.meta && pr.meta();
+        return '<div class="ps">' + SX.head('Pray the Scriptures', e3(SX.name(Q.ref))) + '<section class="pscard psend"><h2>Amen</h2><p>You prayed ' + e3(SX.name(Q.ref)) + '. ' + (Object.keys(Q.words).length ? 'Your words can be kept in your Prayer Room, where only you can read them.' : '') + '</p>' +
+          (Object.keys(Q.words).length ? (open ? '<button class="psb pri" data-act="pssave"' + (Q.busy ? ' disabled' : '') + '>Keep it in my Prayer Room</button>' : has ? '<div class="pspin"><input id="pspin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="Prayer Room PIN"><button class="psb pri" data-act="pssave">Open and keep it</button></div>' : '<button class="psb pri" data-act="prayer">Set up my Prayer Room</button>') : '') +
+          (Q.msg ? '<p class="pserr">' + e3(Q.msg) + '</p>' : '') + '<div class="psrow"><button class="psb" data-act="psback">Pray another passage</button></div></section></div>';
+      }
+      var ref = V[Q.i], m = Q.mode[Q.i] || 'p';
+      return '<div class="ps">' + SX.head('Pray the Scriptures', e3(SX.name(Q.ref))) + '<div class="psprog"><i style="width:' + Math.round((Q.i + 1) / n * 100) + '%"></i></div>' +
+        '<section class="pscard"><small>Verse ' + (Q.i + 1) + ' of ' + n + '</small>' + SX.quote(ref, null, 'psq') +
+        '<div class="psmodes" role="radiogroup" aria-label="How to pray this verse">' + Object.keys(MODES).map(function (k) { return '<button role="radio" aria-checked="' + (m === k) + '" class="' + (m === k ? 'on' : '') + '" data-act="psmode" data-m="' + k + '">' + MODES[k][0] + '</button>'; }).join('') + '</div>' +
+        '<p class="psprompt">' + MODES[m][1] + '</p><textarea id="psw" rows="4" placeholder="Pray in your own words (optional)">' + e3(Q.words[Q.i] || '') + '</textarea></section>' +
+        '<nav class="psnav"><button class="psb" data-act="psnav" data-d="-1"' + (Q.i ? '' : ' disabled') + '>' + ic('cl', 16) + ' Back</button><button class="psb pri" data-act="psnav" data-d="1">' + (Q.i === n - 1 ? 'Finish' : 'Next verse ' + ic('cr', 16)) + '</button></nav></div>';
+    };
+    var keepWords = function () { var t = document.getElementById('psw'); if (t) { var v = t.value.trim(); if (v) Q.words[Q.i] = v; else delete Q.words[Q.i]; } };
+    var body = function () { var V = verses(); return Object.keys(Q.words).map(Number).sort(function (a, b) { return a - b; }).map(function (i) { return SX.name(V[i]) + ' (' + MODES[Q.mode[i] || 'p'][0] + '): ' + Q.words[i]; }).join('\n\n'); };
+    var rP = render;
+    render = function () {
+      var r = rP.apply(this, arguments);
+      if (view === 'praysc') SX.page('praysc', html());
+      if (view === 'prayer' && !document.querySelector('.pspromo')) { var pr = window.__prayer && window.__prayer.state && window.__prayer.state(); var bd = document.querySelector('.prpage .prbody'); if (pr && pr.D && pr.tab === 'today' && !pr.sub && bd) bd.insertAdjacentHTML('afterbegin', '<button class="pspromo" data-act="praysc"><b>Pray the Scriptures</b><span>Pray a Psalm or a promise, verse by verse</span></button>'); }
+      SX.menu('praysc', 'Pray the Scriptures', '<path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-4M20 9h-4"/><path d="M17 13l1.5 3 1.5-3"/>', 'walk', 'prayer');
+      return r;
+    };
+    var aP = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'praysc': view = 'praysc'; if (innerWidth <= 800) side = false; Q.ref = null; Q.done = false; try { sv(); } catch (e) {} render(); SX.top(); return;
+        case 'psgo': Q.ref = d.r; Q.i = 0; Q.words = {}; Q.mode = {}; Q.done = false; Q.msg = ''; render(); SX.top(); return;
+        case 'psmode': keepWords(); Q.mode[Q.i] = d.m; render(); return;
+        case 'psnav': keepWords(); var n = verses().length, nx = Q.i + (+d.d || 1); if (nx >= n) Q.done = true; else Q.i = Math.max(0, nx); render(); SX.top(); return;
+        case 'psback': Q.ref = null; Q.done = false; render(); SX.top(); return;
+        case 'pssave': {
+          var pr = window.__prayer; if (!pr || Q.busy) return;
+          var go = function () { Q.busy = true; render(); pr.add({ t: 'Prayed ' + SX.name(Q.ref), b: body(), ref: Q.ref, k: 'scr' }).then(function (ok) { Q.busy = false; if (ok) { toast('Kept in your Prayer Room'); Q.ref = null; Q.done = false; } else Q.msg = 'The Prayer Room is locked.'; render(); }); };
+          if (pr.state().D) { go(); return; }
+          var el = document.getElementById('pspin'), pin = el ? el.value : '';
+          if (!/^\d{4}$/.test(pin)) { Q.msg = 'Your PIN has 4 numbers.'; render(); return; }
+          Q.busy = true; render(); pr.unlock(pin).then(function (r) { Q.busy = false; if (r.ok) go(); else { Q.msg = r.err; render(); } }); return;
+        }
+      }
+      return aP(a, d);
+    };
+    window.__praysc = { state: Q, list: PASS };
+  })();
+
+  /* 88. Family Altar: ten minutes for the whole family in the evening: tonight's story from Kids Bible (in order, with
+     its pictures), the real verse from the Bible, questions for little ones, older children and adults, a prayer,
+     and a verse to learn. A star for every evening done together, and a count of evenings in a row. */
+  (function () {
+    var e3 = SX.e3;
+    var FA = store.g('altar', null) || { next: 0, nights: {}, best: 0 }; FA.nights = FA.nights || {};
+    try { if (SYNC_KEYS.indexOf('altar') < 0) SYNC_KEYS.push('altar'); if (GUARD.indexOf('altar') < 0) GUARD.push('altar'); } catch (e) {}
+    var save = function () { store.s('altar', FA); };
+    var T = { step: 0, i: null, pg: 0, loading: false };
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; }, today = function () { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+    var streak = function () { var n = 0, d = new Date(); if (!FA.nights[today()]) d.setDate(d.getDate() - 1); for (;;) { var k = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); if (!FA.nights[k]) break; n++; d.setDate(d.getDate() - 1); } return n; };
+    var stories = function () { return (window.KSTORIES && window.KSTORIES.stories) || []; };
+    var keyRef = function (st) { // the verse to read and learn: the first page's verse, kept short
+      var fix = function (x) { return String(x || '').replace(/^Psalm /, 'Psalms ').split(/[;–]/)[0].trim(); };
+      var r = fix((st.p[0] && st.p[0].r) || st.r); var us = runits(r); if (!us) { us = runits(fix(st.r)); if (!us) return null; }
+      var u = us[0]; return u.b + ' ' + u.c + ':' + u.v1 + (u.v2 > u.v1 ? '-' + Math.min(u.v2, u.v1 + 1) : '');
+    };
+    var QS = function (st) { var n = st.n; return [
+      ['Little ones', 'What happened in “' + n + '”? Who was in the story? What did God do?'],
+      ['Older children', 'What does this story show us about who God is? What would you have done if you had been there?'],
+      ['Adults', 'Where do we need to trust God like this in our home this week? Share one thing honestly.']]; };
+    var STEPS = ['Story', 'Bible', 'Talk', 'Pray', 'Learn'];
+    var html = function () {
+      var L = stories(), done = !!FA.nights[today()];
+      var head = SX.head('Family Altar', 'Ten minutes with God together');
+      if (!L.length) return '<div class="fa">' + head + '<p class="fadim">Getting tonight’s story…</p></div>';
+      var st = L[T.i == null ? FA.next % L.length : T.i], n = streak();
+      if (T.step < 0 || T.step > 5) T.step = 0;
+      var nav = '<div class="fasteps">' + STEPS.map(function (s, i) { return '<button class="' + (i === T.step ? 'on' : i < T.step ? 'dn' : '') + '" data-act="fastep" data-s="' + i + '">' + s + '</button>'; }).join('') + '</div>';
+      var stars = '<div class="fastars"><b>' + Object.keys(FA.nights).length + '</b> evenings together' + (n ? ' · <b>' + n + '</b> in a row' : '') + '</div>';
+      var kr = keyRef(st), body = '';
+      if (T.step === 0) { var pg = st.p[T.pg] || st.p[0]; body = '<section class="facard"><small>Tonight’s story · ' + e3(st.c) + '</small><h2>' + e3(st.n) + '</h2><div class="faart">' + (window.KSTORIES.defs ? '<svg width="0" height="0" style="position:absolute">' + window.KSTORIES.defs + '</svg>' : '') + (pg.svg || '') + '</div><p class="fatext">' + e3(pg.t) + '</p><div class="farow"><button class="fab" data-act="fapg" data-d="-1"' + (T.pg ? '' : ' disabled') + '>' + ic('cl', 16) + '</button><span>Page ' + (T.pg + 1) + ' of ' + st.p.length + '</span><button class="fab" data-act="fapg" data-d="1"' + (T.pg < st.p.length - 1 ? '' : ' disabled') + '>' + ic('cr', 16) + '</button></div></section>'; }
+      else if (T.step === 1) body = '<section class="facard"><small>From the Bible</small><h2>' + e3(SX.name(kr || st.r)) + '</h2>' + (kr ? SX.quote(kr, null, 'faq') : '') + '<p class="fadim">The whole story is in ' + e3(st.r) + '. ' + (kr ? '<button class="falink" data-act="wzgo" data-r="' + e3(kr.replace(/-\d+$/, '')) + '">Read it in the Bible</button>' : '') + '</p></section>';
+      else if (T.step === 2) body = '<section class="facard"><small>Talk together</small><h2>Questions</h2>' + QS(st).map(function (q) { return '<div class="faqq"><b>' + q[0] + '</b><p>' + e3(q[1]) + '</p></div>'; }).join('') + '</section>';
+      else if (T.step === 3) body = '<section class="facard"><small>Pray together</small><h2>Prayer</h2><p class="fatext">Take turns. Thank God for one thing from tonight’s story, then pray for each other and for one person you know who needs God’s help.</p><p class="fadim">Little ones can say: “Thank you, God, for … Please help … In Jesus’ name, Amen.”</p></section>';
+      else if (T.step === 4) body = '<section class="facard"><small>A verse to learn</small><h2>' + e3(SX.name(kr || st.r)) + '</h2>' + (kr ? SX.quote(kr, null, 'faq') : '') + '<p class="fadim">Say it together three times. Tomorrow, see who remembers it.</p>' + (done ? '<p class="faok">' + ic('star', 16) + ' Done for tonight. Well done, family!</p>' : '<button class="fab pri wide" data-act="fadone">' + ic('star', 16) + ' We did it tonight</button>') + '</section>';
+      return '<div class="fa">' + head + stars + nav + body +
+        '<nav class="fanav"><button class="fab" data-act="fastep" data-s="' + (T.step - 1) + '"' + (T.step ? '' : ' disabled') + '>' + ic('cl', 16) + ' Back</button>' + (T.step < 4 ? '<button class="fab pri" data-act="fastep" data-s="' + (T.step + 1) + '">Next ' + ic('cr', 16) + '</button>' : '<button class="fab" data-act="fapick">Another story</button>') + '</nav></div>';
+    };
+    var pickHtml = function () { var L = stories(); return '<div class="fa">' + SX.head('Family Altar', 'Choose a story') + '<div class="falist">' + L.map(function (s, i) { return '<button data-act="faset" data-i="' + i + '"><b>' + e3(s.n) + '</b><span>' + e3(s.r) + '</span></button>'; }).join('') + '</div></div>'; };
+    var rF = render;
+    render = function () {
+      var r = rF.apply(this, arguments);
+      if (view === 'altar') { SX.page('altar', T.pick ? pickHtml() : html()); if (!stories().length && !T.loading && window.__kidsLoad) { T.loading = true; window.__kidsLoad(function () { T.loading = false; if (view === 'altar') render(); }); } }
+      SX.menu('altar', 'Family Altar', '<path d="M4 21V10l8-6 8 6v11z"/><path d="M12 9v6M9.5 11.5h5"/>', 'together', 'kids');
+      return r;
+    };
+    var homeF = homeHtml;
+    homeHtml = function () {
+      var h = homeF.apply(this, arguments), hr = new Date().getHours();
+      h = h.replace('<div class="hv-more">', '<div class="hv-more"><button data-act="altar">Family Altar</button>');
+      if (hr >= 17 && hr < 22 && !FA.nights[today()]) { var at = h.indexOf('<nav class="hv-grid"'); if (at > 0) h = h.slice(0, at) + '<button class="fahome" data-act="altar"><b>Family Altar tonight</b><span>A Bible story, the verse, questions and prayer for the whole family' + (streak() ? ' · ' + streak() + ' evenings in a row' : '') + '</span></button>' + h.slice(at); }
+      return h;
+    };
+    var aF = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'altar': view = 'altar'; if (innerWidth <= 800) side = false; T.step = 0; T.pg = 0; T.i = null; T.pick = false; try { sv(); } catch (e) {} render(); SX.top(); return;
+        case 'fastep': T.step = Math.max(0, Math.min(4, +d.s)); render(); SX.top(); return;
+        case 'fapg': { var st = stories()[T.i == null ? FA.next % stories().length : T.i]; T.pg = Math.max(0, Math.min(st.p.length - 1, T.pg + (+d.d))); render(); return; }
+        case 'fapick': T.pick = true; render(); SX.top(); return;
+        case 'faset': T.i = +d.i; T.pick = false; T.step = 0; T.pg = 0; render(); SX.top(); return;
+        case 'fadone': {
+          var L = stories(), idx = T.i == null ? FA.next % L.length : T.i;
+          FA.nights[today()] = L[idx].id; FA.next = idx + 1; save();
+          if (!store.g('altar', null) || !store.g('altar', null).nights[today()]) { delete FA.nights[today()]; FA.next = idx; toast('Create a free Upshifts account to keep your family’s stars'); return; }
+          FA.best = Math.max(FA.best || 0, streak()); save(); toast('A star for tonight!'); render(); return;
+        }
+      }
+      return aF(a, d);
+    };
+    window.__altar = { state: T, data: function () { return FA; }, keyRef: keyRef };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();

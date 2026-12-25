@@ -1,13 +1,13 @@
 {
- "web": 95,
- "bundle": "web-95.zip",
+ "web": 96,
+ "bundle": "web-96.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.7",
+ "apkName": "7.8",
  "apkMB": 33,
- "notes": "• My Year in the Word: look back on 2026. Your time in the Word, your days with the Bible open, chapters read, your book of the year, your longest run of days, what you kept and prayed, as cards to tap through and one page to keep. Share a picture of your year on WhatsApp\n• Choose a verse for 2027. It greets you on Home all year, and you can make it a card or memorise it\n• Read the Bible in 2027: choose a plan that starts on 1 January, on your own or with your family, friends or church in Upshifts Together\n• Sleep with the Psalms: in the evening, Psalms read aloud one after another, then quiet. A sleep timer in the player (15 minutes to 1½ hours, or the end of the chapter) fades the reading out gently, and a night screen keeps the room dark\n• Church notes: take notes during the sermon. Write verses the way you say them, like jn 3 16, Rom 8:28 or Psalm 23, and the verse appears under your note. Share your notes or send them to your prayer circle\n• Daily Bible Word in Kingdom Games: one Bible word a day, the same for everyone. Guess it in six tries using words from the King James Bible, then see the verse it comes from. Keep your streak and share your result",
+ "notes": "• Share the Gospel: walk someone through the good news of Jesus on your phone, step by step with the verses, in English or with the verses from the Shona Bible. It ends with a prayer for someone who wants to follow Jesus, and next steps\n• New in Christ: a seven-day reading plan for someone who has just believed (new birth, peace with God, grace, forgiveness, prayer, the church and God’s Word)\n• Pray the Scriptures: pray a Psalm or a promise verse by verse, with a prompt to praise, confess, thank or ask, and your own words. Keep it in your locked Prayer Room\n• Family Altar: ten minutes with God for the whole family in the evening: a Kids Bible story with its pictures, the verse from the Bible, questions for little ones, older children and adults, a prayer and a verse to learn. A star for every evening together",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "7.7"
+ "webName": "7.8"
 }
