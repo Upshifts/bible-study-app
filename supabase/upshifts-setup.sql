@@ -2942,3 +2942,48 @@ revoke all on function public.quiz_create(text, jsonb, int), public.quiz_join(te
   public.og_create(text, text), public.og_join(text, text), public.og_get(uuid), public.og_list(), public.og_chess(uuid, int, text, text), public.og_eights(uuid, int, text, text, text), public.og_resign(uuid) from public, anon;
 grant execute on function public.quiz_create(text, jsonb, int), public.quiz_join(text, text), public.quiz_state(uuid), public.quiz_next(uuid, boolean), public.quiz_answer(uuid, int, int),
   public.og_create(text, text), public.og_join(text, text), public.og_get(uuid), public.og_list(), public.og_chess(uuid, int, text, text), public.og_eights(uuid, int, text, text, text), public.og_resign(uuid) to authenticated;
+
+
+-- ===== 8.3 "Your move" notifications for games with friends =====
+create table if not exists public.og_push_log (user_id uuid not null references auth.users(id) on delete cascade, at timestamptz not null default now());
+create index if not exists og_push_log_u on public.og_push_log (user_id, at);
+alter table public.og_push_log enable row level security;
+revoke all on public.og_push_log from anon, authenticated;
+
+create or replace function public.og_push_targets(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); g public.online_games; s int; other uuid; me text; game text; title text; body text; toks jsonb;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  select * into g from public.online_games where id = p_id;
+  if not found then raise exception 'There is no game here.'; end if;
+  s := case when g.p0 = uid then 0 when g.p1 = uid then 1 else null end;
+  if s is null or g.p1 is null then return jsonb_build_object('tokens', '[]'::jsonb); end if;
+  other := case when s = 0 then g.p1 else g.p0 end;
+  me := case when s = 0 then g.n0 else g.n1 end;
+  game := case when g.kind = 'chess' then 'Biblical Chess' else 'Kingdom Eights' end;
+  if g.status = 'active' and g.turn = 1 - s then
+    title := 'Your move';
+    body := case when g.seq = 0 then me || ' joined your ' || game || ' game.' when g.kind = 'chess' then me || ' moved in ' || game || '.' else me || ' played in ' || game || '.' end;
+  elsif g.status = 'done' then
+    title := game;
+    body := case when (g.pub ->> 'resigned') is not null then me || ' resigned. You won!' when g.winner = 1 - s then 'You won against ' || me || '!' when g.winner = s then me || ' won this game.' else 'The game with ' || me || ' ended in a draw.' end;
+  else return jsonb_build_object('tokens', '[]'::jsonb); end if;
+  if (select count(*) from public.og_push_log where user_id = uid and at > now() - interval '1 minute') >= 30 then return jsonb_build_object('tokens', '[]'::jsonb); end if;
+  insert into public.og_push_log (user_id) values (uid);
+  delete from public.og_push_log where at < now() - interval '1 day';
+  select coalesce(jsonb_agg(d.fcm_token), '[]'::jsonb) into toks from public.notify_devices d
+    where d.user_id = other and d.fcm_token is not null and coalesce((d.prefs->>'games')::boolean, true);
+  return jsonb_build_object('tokens', toks, 'title', title, 'body', body);
+end $$;
+revoke all on function public.og_push_targets(uuid) from public, anon;
+grant execute on function public.og_push_targets(uuid) to authenticated;
+
+create or replace function public.notify_prefs(p_secret text, p_prefs jsonb)
+ returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare n int;
+begin
+  update public.notify_devices set prefs = jsonb_build_object('chat', coalesce((p_prefs->>'chat')::boolean, true), 'joins', coalesce((p_prefs->>'joins')::boolean, true), 'prayers', coalesce((p_prefs->>'prayers')::boolean, true), 'games', coalesce((p_prefs->>'games')::boolean, true))
+    where secret_hash = public._notify_hash(p_secret); get diagnostics n = row_count;
+  return jsonb_build_object('ok', n > 0);
+end $function$;
