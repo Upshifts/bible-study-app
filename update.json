@@ -1,13 +1,13 @@
 {
- "web": 97,
- "bundle": "web-97.zip",
+ "web": 98,
+ "bundle": "web-98.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.9",
+ "apkName": "8.0",
  "apkMB": 33,
- "notes": "• Bible maps: the lands of the Bible from Rome to Persia, with more than 1,100 places. Tap a place to read every verse that names it. Move and zoom with your fingers, search for any place\n• Journeys on the map, step by step with the verses: Abraham, the Exodus, the life of Jesus, Paul’s three journeys and the voyage to Rome\n• Places in this chapter: at the top of each chapter, tap a place to see it on the map\n• Bible timeline: from Creation to Revelation, about 70 moments in order, each with its verse and its place on the map\n• Paul’s Journeys in Kingdom Games: a board game on the real map of Acts for 1 to 4 players. Answer questions from Acts to plant churches on the way to Rome",
+ "notes": "• Bible Quiz Night: host a live quiz for your family, youth group or church. Everyone joins with a code and answers on their own phone. Quick right answers score more, each answer shows its verse, and it ends with a podium\n• Play Biblical Chess with a friend on their own phone: start a game, send the code, and take turns. The board turns around for black and shows the moves you can make\n• Play Kingdom Eights with a friend: the cards are dealt for you, nobody can see the other hand, and an 8 is wild\n• My games: see whose move it is in each game. While the app is open, it tells you when it is your move",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "7.9"
+ "webName": "8.0"
 }
