@@ -1,13 +1,13 @@
 {
- "web": 99,
- "bundle": "web-99.zip",
+ "web": 100,
+ "bundle": "web-100.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.1",
+ "apkName": "8.2",
  "apkMB": 32,
- "notes": "• Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there\n• Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp\n• New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back",
+ "notes": "• Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.1"
+ "webName": "8.2"
 }

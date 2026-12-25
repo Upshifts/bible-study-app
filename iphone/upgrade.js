@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 100, n: '8.2', items: [["Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game", "kingdom"]] },
       { v: 99, n: '8.1', items: [["Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there", "phone"], ["Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp", "phone"], ["New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back", "phone"]] },
       { v: 98, n: '8.0', items: [["Bible Quiz Night: host a live quiz for your family, youth group or church. Everyone joins with a code and answers on their own phone. Quick right answers score more, each answer shows its verse, and it ends with a podium", "kingdom"], ["Play Biblical Chess with a friend on their own phone: start a game, send the code, and take turns. The board turns around for black and shows the moves you can make", "kingdom"], ["Play Kingdom Eights with a friend: the cards are dealt for you, nobody can see the other hand, and an 8 is wild", "kingdom"], ["My games: see whose move it is in each game. While the app is open, it tells you when it is your move", "kingdom"]] },
       { v: 97, n: '7.9', items: [["Bible maps: the lands of the Bible from Rome to Persia, with more than 1,100 places. Tap a place to read every verse that names it. Move and zoom with your fingers, search for any place", "maps"], ["Journeys on the map, step by step with the verses: Abraham, the Exodus, the life of Jesus, Paul’s three journeys and the voyage to Rome", "maps"], ["Places in this chapter: at the top of each chapter, tap a place to see it on the map", "read"], ["Bible timeline: from Creation to Revelation, about 70 moments in order, each with its verse and its place on the map", "timeline"], ["Paul’s Journeys in Kingdom Games: a board game on the real map of Acts for 1 to 4 players. Answer questions from Acts to plant churches on the way to Rome", "games"]] },
@@ -5446,9 +5447,10 @@
     // the same groups as the computer menu (My walk, Study, Together, Library); each opens and closes, remembered
     var G = [['walk', 'My walk', [['prayer', 0, 'Prayer Room'], ['plans', 'cal', 'Plans'], ['journey', 0, 'My Journey'], ['diary', 'note', 'Journal'], ['votd', 0, 'Verse of the day'], ['rfall', 0, 'What I learned']]],
       ['study', 'Study', [['read', 'book', 'Bible'], ['dict', 0, 'Dictionary'], ['topics', 'tag', 'Topics'], ['study', 'chart', 'Study Lab'], ['wstudy', 'spark', 'Word Study'], ['analyze', 'target', 'Analyze'], ['sermons', 'pen', 'Sermons']]],
-      ['together', 'Together', [['together', 0, 'Upshifts Together'], ['kingdom', 'trophy', 'Kingdom Games'], ['kids', 'smile', 'Kids Bible']]],
+      ['games', 'Games', [['kingdom', 'trophy', 'Kingdom Games'], ['kg_friends', 'kgfriends', 'Play with friends'], ['kg_chess', 'kgchess', 'Biblical Chess'], ['kg_dword', 'kgword', 'Daily Bible Word'], ['kg_pauls', 'path', 'Paul’s Journeys']]],
+      ['together', 'Together', [['together', 0, 'Upshifts Together'], ['kids', 'smile', 'Kids Bible']]],
       ['library', 'Library', [['library', 'library', 'Library'], ['obooks', 'library', 'Other Books'], ['picker', 'layers', 'Bibles']]]];
-    var gOpen = function (k, items) { var o = {}; try { o = JSON.parse(localStorage.getItem('side_groups')) || {}; } catch (e) {} if (o[k] == null) o[k] = k === 'walk' || k === 'study' ? 1 : 0; return o[k] || items.some(function (x) { return on(x[0]); }); };
+    var gOpen = function (k, items) { var o = {}; try { o = JSON.parse(localStorage.getItem('side_groups')) || {}; } catch (e) {} if (o[k] == null) o[k] = k === 'walk' || k === 'study' || k === 'games' ? 1 : 0; return o[k] || items.some(function (x) { return on(x[0]); }); };
     var on = function (a) { return (a === 'read' && view === 'read') || (a === 'plans' && view === 'plans') || a === view || (a === 'wstudy' && view === 'wstudy'); };
     var drawer = function (orig) {
       var prof = (/<button class="prof"[\s\S]*?<\/button>/.exec(orig) || [''])[0];
@@ -9546,8 +9548,8 @@
         });
       } };
     var HANDS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON.hands + '</svg>';
-    var GROUPS = [['walk', 'My walk', ['prayer', 'plans', 'journey', 'diary', 'votd', 'rfall']], ['study', 'Study', ['study', 'wstudy', 'dict', 'topics', 'analyze', 'sermons', 'library']], ['together', 'Together', ['together', 'kingdom', 'kids']]];
-    var openG = getJ('side_groups', { walk: 1 });
+    var GROUPS = [['walk', 'My walk', ['prayer', 'plans', 'journey', 'diary', 'votd', 'rfall']], ['study', 'Study', ['study', 'wstudy', 'dict', 'topics', 'analyze', 'sermons', 'library']], ['games', 'Games', ['kingdom', 'kg_friends', 'kg_chess', 'kg_dword', 'kg_pauls']], ['together', 'Together', ['together', 'kids']]];
+    var openG = getJ('side_groups', { walk: 1 }); if (openG.games == null) openG.games = 1;
     var group = function () {
       if (document.querySelector('#side .pmd')) return; // the phone drawer is grouped where it is built
       var sd = document.querySelector('#side nav:not(.obnavs)'); if (!sd || sd.dataset.grouped === '1') return;
@@ -11320,6 +11322,35 @@
     window.__phone = { data: widgetData, push: pushWidget, oldApk: oldApk, makeBackup: makeBackup, restoreFrom: restoreFrom };
   })();
 
+
+  // 92. Games in the menu: Kingdom Games and straight to a game inside it (its own section, open by default)
+  (function () {
+    ICP.kgchess = ICP.kgchess || '<path d="M8 21h8M9 17h6l1 4H8z"/><path d="M10 17c0-3-2-4-2-7a4 4 0 0 1 8 0c0 3-2 4-2 7"/><path d="M12 3v3M10.5 4.5h3"/>';
+    ICP.kgfriends = ICP.kgfriends || '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>';
+    ICP.kgword = ICP.kgword || '<rect x="3" y="7" width="4" height="4" rx=".5"/><rect x="10" y="7" width="4" height="4" rx=".5"/><rect x="17" y="7" width="4" height="4" rx=".5"/><rect x="3" y="14" width="4" height="4" rx=".5"/><rect x="10" y="14" width="4" height="4" rx=".5"/>';
+    if (!ICP.path) ICP.path = '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>';
+    var TO = { kg_friends: 'multiplayer', kg_chess: 'chess', kg_dword: 'dword', kg_pauls: 'pauls' };
+    var NAMES = { kg_friends: 'Play with friends', kg_chess: 'Biblical Chess', kg_dword: 'Daily Bible Word', kg_pauls: 'Paul’s Journeys' };
+    var aK = act; act = function (k, d) {
+      if (TO[k]) {
+        var f = document.getElementById('kgf');
+        if (view === 'kingdom' && f && f.contentWindow) { try { f.contentWindow.location.hash = '#' + TO[k]; } catch (e) {} if (innerWidth <= 800) { side = false; render(); } return; }
+        if (typeof openKG === 'function') { openKG(TO[k]); return; }
+        KGHASH = TO[k]; return aK.call(this, 'kingdom');
+      }
+      return aK.apply(this, arguments);
+    };
+    // the desktop sidebar is built from buttons already in the page: add these so the Games section can gather them
+    var addSide = function () {
+      var sd = document.querySelector('#side nav:not(.obnavs)'); if (!sd || document.querySelector('#side .pmd')) return;
+      Object.keys(TO).forEach(function (k) {
+        if (sd.querySelector('[data-act="' + k + '"]')) return;
+        var b = document.createElement('button'); b.dataset.act = k; b.title = NAMES[k]; b.innerHTML = ic(k === 'kg_pauls' ? 'path' : k === 'kg_chess' ? 'kgchess' : k === 'kg_dword' ? 'kgword' : 'kgfriends', 20) + '<span class="lb">' + NAMES[k] + '</span>';
+        var g = sd.querySelector('.sgrp[data-g="games"] .sgb'); (g || sd).appendChild(b);
+      });
+    };
+    var rK = render; render = function () { var r = rK.apply(this, arguments); try { addSide(); } catch (e) {} return r; };
+  })();
   // reopen a page the app's start-up list doesn't know about
   var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone') view = v0;
   render();
