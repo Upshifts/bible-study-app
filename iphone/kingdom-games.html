@@ -3817,6 +3817,7 @@ Object.keys(VIEWS).forEach(function (k) {
   var errText = function (e) { return String((e && (e.message || e.msg)) || e || 'Something went wrong. Try again.').replace(/^Error:\s*/, ''); };
   var shuffle2 = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   var shareCode = function (title, txt) { var nav = (HOST && HOST.navigator) || navigator; if (nav.share) { nav.share({ title: title, text: txt }).catch(function () {}); return; } try { (navigator.clipboard).writeText(txt).then(function () { toast('Copied. Paste it in a chat.'); }); } catch (e) { toast(txt); } };
+  var tell = function (id) { try { if (HOST && HOST.__pushGame) HOST.__pushGame(id); } catch (e) {} };
   var verseText = function (ref) { try { var x = HOST.__sx.text(ref, 'KJV'); return x ? x.t : ''; } catch (e) { return ''; } };
 
   /* ---------- the question bank: Word and Scripture cards, and Acts (Paul's Journeys) ---------- */
@@ -3924,11 +3925,11 @@ Object.keys(VIEWS).forEach(function (k) {
     var mv = G.move({ from: from, to: to, promotion: promo || undefined }); if (!mv) return;
     var st = G.status(), res = st.over ? (st.result === '1/2-1/2' ? '1/2' : st.result) : null;
     OG.busy = true; OG.sel = null;
-    rpc('og_chess', { p_id: g.id, p_seq: g.seq, p_move: from + to + promo, p_result: res }).then(function (ng) { OG.busy = false; OG.g = ng; sfx('move'); paintGame(); if (ng.status === 'done') award(ng.winner === ng.seat ? 25 : 10, 'Biblical Chess with a friend'); }, function (e) { OG.busy = false; toast(errText(e)); gload(); });
+    rpc('og_chess', { p_id: g.id, p_seq: g.seq, p_move: from + to + promo, p_result: res }).then(function (ng) { OG.busy = false; OG.g = ng; tell(ng.id); sfx('move'); paintGame(); if (ng.status === 'done') award(ng.winner === ng.seat ? 25 : 10, 'Biblical Chess with a friend'); }, function (e) { OG.busy = false; toast(errText(e)); gload(); });
   };
   var sendE8 = function (act, card, suit) {
     var g = OG.g; OG.busy = true;
-    rpc('og_eights', { p_id: g.id, p_seq: g.seq, p_action: act, p_card: card || null, p_suit: suit || null }).then(function (ng) { OG.busy = false; OG.g = ng; OG.pick = null; sfx('move'); paintGame(); if (ng.status === 'done') award(ng.winner === ng.seat ? 20 : 8, 'Kingdom Eights with a friend'); }, function (e) { OG.busy = false; OG.pick = null; toast(errText(e)); gload(); });
+    rpc('og_eights', { p_id: g.id, p_seq: g.seq, p_action: act, p_card: card || null, p_suit: suit || null }).then(function (ng) { OG.busy = false; OG.g = ng; OG.pick = null; if (ng.turn !== ng.seat || ng.status === 'done') tell(ng.id); sfx('move'); paintGame(); if (ng.status === 'done') award(ng.winner === ng.seat ? 20 : 8, 'Kingdom Eights with a friend'); }, function (e) { OG.busy = false; OG.pick = null; toast(errText(e)); gload(); });
   };
   var listHtml = function () {
     if (!OG.list) return '<p class="mute">Loading your games…</p>';
@@ -3965,10 +3966,10 @@ Object.keys(VIEWS).forEach(function (k) {
     if (o === 'acct') { try { HOST.act('upacct'); } catch (er) {} return; }
     if (o === 'new') { rpc('og_create', { p_kind: b.dataset.v, p_name: myName() }).then(function (g) { OG.id = g.id; OG.g = g; played(b.dataset.v === 'chess' ? 'chessonline' : 'eightsonline', 'Game with a friend', 'ogame'); go('ogame'); }, function (er) { toast(errText(er)); }); return; }
     if (o === 'join') { var i2 = document.getElementById('ogjoin'), c2 = (i2 && i2.value || '').trim().toUpperCase(); if (c2.length !== 6) { toast('The code has 6 letters'); return; }
-      rpc('og_join', { p_code: c2, p_name: myName() }).then(function (g) { OG.id = g.id; OG.g = g; go('ogame'); }, function (er) { toast(errText(er)); }); return; }
+      rpc('og_join', { p_code: c2, p_name: myName() }).then(function (g) { OG.id = g.id; OG.g = g; tell(g.id); go('ogame'); }, function (er) { toast(errText(er)); }); return; }
     if (o === 'open') { OG.id = b.dataset.v; OG.g = null; OG.cf = false; go('ogame'); return; }
     if (o === 'share') { shareCode('Play with me', 'Play ' + (OG.g.kind === 'chess' ? 'Biblical Chess' : 'Kingdom Eights') + ' with me in Upshifts Bible! Open Kingdom Games, Play with friends, Join a game, and enter the code ' + OG.g.code); return; }
-    if (o === 'resign') { if (OG.g.status === 'active' && !OG.cf) { OG.cf = true; paintGame(); return; } OG.cf = false; rpc('og_resign', { p_id: OG.g.id }).then(function (g) { OG.g = g; paintGame(); }, function (er) { toast(errText(er)); }); return; }
+    if (o === 'resign') { if (OG.g.status === 'active' && !OG.cf) { OG.cf = true; paintGame(); return; } OG.cf = false; rpc('og_resign', { p_id: OG.g.id }).then(function (g) { OG.g = g; if (g.status === 'done') tell(g.id); paintGame(); }, function (er) { toast(errText(er)); }); return; }
     if (!OG.g || OG.busy) return; var g = OG.g, myTurn = g.status === 'active' && g.turn === g.seat;
     if (o === 'sq' && g.kind === 'chess' && myTurn) {
       var sq = b.dataset.s, R = chessGame(g); if (!R.ok) return; var G = R.G, pc = G.board[KE.sqIndex(sq)], mineCol = g.seat === 0 ? 'w' : 'b';

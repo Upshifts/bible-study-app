@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 101, n: '8.3', items: [["“Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed", "kingdom"], ["Turn game notifications on or off in the Prayer Room’s notification settings", "together"]] },
       { v: 100, n: '8.2', items: [["Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game", "kingdom"]] },
       { v: 99, n: '8.1', items: [["Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there", "phone"], ["Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp", "phone"], ["New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back", "phone"]] },
       { v: 98, n: '8.0', items: [["Bible Quiz Night: host a live quiz for your family, youth group or church. Everyone joins with a code and answers on their own phone. Quick right answers score more, each answer shows its verse, and it ends with a podium", "kingdom"], ["Play Biblical Chess with a friend on their own phone: start a game, send the code, and take turns. The board turns around for black and shows the moves you can make", "kingdom"], ["Play Kingdom Eights with a friend: the cards are dealt for you, nobody can see the other hand, and an 8 is wild", "kingdom"], ["My games: see whose move it is in each game. While the app is open, it tells you when it is your move", "kingdom"]] },
@@ -9350,10 +9351,10 @@
     window.__prChat = CH; window.__prChatUnread = function () { chatUnread(); };
     var seenCircle = function (g) { try { if (window.AndroidApp && AndroidApp.clearNotify) AndroidApp.clearNotify(g); } catch (e) {} var w = document.querySelector('.ntfwrap'); if (w) w.querySelectorAll('[data-g^="' + g + '"]').forEach(function (n) { n.remove(); }); };
     var ntfCard = function () {
-      var p = window.__ntfGet ? window.__ntfGet() : { chat: true, joins: true, prayers: true }, a = window.AndroidApp, off = a && a.notifyAllowed && !a.notifyAllowed();
+      var p = window.__ntfGet ? window.__ntfGet() : { chat: true, joins: true, prayers: true, games: true }, a = window.AndroidApp, off = a && a.notifyAllowed && !a.notifyAllowed();
       var web = !a && window.Notification && Notification.permission === 'default';
       return '<section class="prcard prntf"><h2>Notifications</h2>' + (off ? '<p class="prerr">Notifications are turned off for Upshifts Bible on this phone, so you will not hear about new messages.</p><button class="prbtn pri" data-pr="ntfon">Turn on notifications</button>' : '') +
-        [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
+        [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts'], ['games', 'Your move in games with friends']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
         (web ? '<button class="prbtn" data-pr="ntfweb">Show notifications on this computer too</button>' : '') +
         '<p class="prm">' + (a ? 'You get notifications even while the app is closed.' : 'You hear about new things while Upshifts Bible is open.') + '</p></section>';
     };
@@ -9855,7 +9856,7 @@
     var A = function () { return window.AndroidApp || null; };
     var platform = window.AndroidApp ? 'android' : (window.DesktopApp ? 'windows' : 'web');
     var anonCall = function (fn, args) { var m = M(); if (!m) return Promise.reject('offline'); return fetch(m.cfg.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key }, body: JSON.stringify(args) }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); };
-    var prefs = function () { return Object.assign({ chat: true, joins: true, prayers: true }, ls.g('ntf.prefs', {})); };
+    var prefs = function () { return Object.assign({ chat: true, joins: true, prayers: true, games: true }, ls.g('ntf.prefs', {})); };
     var native = function (sec) { try { var a = A(), m = M(); if (a && a.setNotify) a.setNotify(sec ? m.cfg.url : '', sec ? m.cfg.key : '', sec || ''); } catch (e) {} };
     var busy = false;
     // make sure this device has a key for the person signed in now; drop it when they sign out or switch accounts
@@ -9866,7 +9867,7 @@
       busy = true;
       return m.rpc('notify_register', { p_platform: platform }).then(function (r) {
         busy = false; if (!r || !r.secret) return null; dev = { secret: r.secret, user: uid }; ls.s('ntf.dev', dev); native(r.secret);
-        var p = prefs(); if (!p.chat || !p.joins || !p.prayers) anonCall('notify_prefs', { p_secret: r.secret, p_prefs: p }).catch(function () {});
+        var p = prefs(); if (!p.chat || !p.joins || !p.prayers || !p.games) anonCall('notify_prefs', { p_secret: r.secret, p_prefs: p }).catch(function () {});
         return dev;
       }, function () { busy = false; return null; });
     };
@@ -9915,6 +9916,14 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(poll, 800); });
     window.__ntfPoll = poll; window.__ntfShow = show;
     // wake the other members' phones straight away (instant notifications); harmless when Firebase is not set up
+    // games with friends: tell the other player (the server decides who and what it says)
+    window.__pushGame = function (id) {
+      var m = M(); if (!m || !id || !m.session || !m.session()) return;
+      (m.fresh ? m.fresh() : Promise.resolve()).then(function () {
+        var s2 = m.session(); if (!s2) return;
+        return fetch(m.cfg.url + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key, Authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ game: id }), keepalive: true });
+      }).catch(function () {});
+    };
     window.__push = function (group, kind) {
       var m = M(); if (!m || !group || !m.session || !m.session()) return;
       (m.fresh ? m.fresh() : Promise.resolve()).then(function () {

@@ -1,13 +1,13 @@
 {
- "web": 100,
- "bundle": "web-100.zip",
+ "web": 101,
+ "bundle": "web-101.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.2",
+ "apkName": "8.3",
  "apkMB": 32,
- "notes": "• Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game",
+ "notes": "• “Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed\n• Turn game notifications on or off in the Prayer Room’s notification settings",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.2"
+ "webName": "8.3"
 }
