@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 99, n: '8.1', items: [["Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there", "phone"], ["Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp", "phone"], ["New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back", "phone"]] },
       { v: 98, n: '8.0', items: [["Bible Quiz Night: host a live quiz for your family, youth group or church. Everyone joins with a code and answers on their own phone. Quick right answers score more, each answer shows its verse, and it ends with a podium", "kingdom"], ["Play Biblical Chess with a friend on their own phone: start a game, send the code, and take turns. The board turns around for black and shows the moves you can make", "kingdom"], ["Play Kingdom Eights with a friend: the cards are dealt for you, nobody can see the other hand, and an 8 is wild", "kingdom"], ["My games: see whose move it is in each game. While the app is open, it tells you when it is your move", "kingdom"]] },
       { v: 97, n: '7.9', items: [["Bible maps: the lands of the Bible from Rome to Persia, with more than 1,100 places. Tap a place to read every verse that names it. Move and zoom with your fingers, search for any place", "maps"], ["Journeys on the map, step by step with the verses: Abraham, the Exodus, the life of Jesus, Paul’s three journeys and the voyage to Rome", "maps"], ["Places in this chapter: at the top of each chapter, tap a place to see it on the map", "read"], ["Bible timeline: from Creation to Revelation, about 70 moments in order, each with its verse and its place on the map", "timeline"], ["Paul’s Journeys in Kingdom Games: a board game on the real map of Acts for 1 to 4 players. Answer questions from Acts to plant churches on the way to Rome", "games"]] },
       { v: 96, n: '7.8', items: [["Share the Gospel: walk someone through the good news of Jesus on your phone, step by step with the verses, in English or with the verses from the Shona Bible. It ends with a prayer for someone who wants to follow Jesus, and next steps", "gospel"], ["New in Christ: a seven-day reading plan for someone who has just believed (new birth, peace with God, grace, forgiveness, prayer, the church and God’s Word)", "plans"], ["Pray the Scriptures: pray a Psalm or a promise verse by verse, with a prompt to praise, confess, thank or ask, and your own words. Keep it in your locked Prayer Room", "prayer"], ["Family Altar: ten minutes with God for the whole family in the evening: a Kids Bible story with its pictures, the verse from the Bible, questions for little ones, older children and adults, a prayer and a verse to learn. A star for every evening together", "family"]] },
@@ -11169,8 +11170,158 @@
     window.__timeline = { EV: EV };
   })();
 
+  // 91. Upshifts on your phone (Android): the home-screen widget (today's verse + today's reading), sending the app to
+  // someone without data (Quick Share / Bluetooth / WhatsApp), and, for the older installer signed with the old key, a
+  // one-time guide to reinstall (an update cannot install over it).
+  (function () {
+    var AX = function () { return window.AndroidExtras && typeof AndroidExtras.version === 'function' ? AndroidExtras : null; };
+    var oldApk = function () { return !!(window.AndroidApp && !AX()); };
+    var APK_URL = 'https://upshifts.github.io/bible-study-app/UpshiftsBible.apk';
+    var REINSTALL_ON = false; // turned on once the new installer is checked on a phone; until then only the menu page shows the guide
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var signedIn = function () { try { return !!(window.__manna && __manna.session && __manna.session()); } catch (e) { return false; } };
+    // ---- what the widget shows: today's plan reading (if a plan is under way), where reading stopped, the streak
+    var widgetData = function () {
+      var o = { cont: '', plan: '', planRef: '', streak: 0 };
+      try { if (cur && cur.b) o.cont = cur.b + ' ' + cur.c; } catch (e) {}
+      try {
+        var ids = Object.keys((RP && RP.plans) || {});
+        for (var k = 0; k < ids.length && !o.plan; k++) {
+          var pl = getPlan(ids[k]), st = RP.plans[ids[k]]; if (!pl || !st) continue;
+          if (st.start && st.start > day()) continue;
+          var di = 0; while (di < pl.days.length && st.done && st.done[di]) di++;
+          if (di >= pl.days.length) continue;
+          var units = pl.days[di] || [];
+          o.plan = 'Day ' + (di + 1) + ' of ' + pl.days.length + ' · ' + units.map(rlabel).join(', ');
+          var first = units[0] ? rlabel(units[0]) : ''; o.planRef = String(first).replace(/[:–-].*$/, '').trim();
+        }
+      } catch (e) {}
+      try { var s = window.__manna && __manna.state && __manna.state(); if (s && s.streak) o.streak = s.streak | 0; } catch (e) {}
+      return o;
+    };
+    var lastW = '';
+    var pushWidget = function () { var x = AX(); if (!x) return; var j = JSON.stringify(widgetData()); if (j === lastW) return; lastW = j; try { x.setWidget(j); } catch (e) {} };
+    if (AX()) { setTimeout(pushWidget, 2500); setInterval(pushWidget, 20000); document.addEventListener('visibilitychange', function () { if (document.hidden) pushWidget(); }); }
+
+    var M = { busy: false, sent: false };
+    var mb = function (n) { return n > 0 ? Math.round(n / 1048576) + ' MB' : ''; };
+    var page = function () {
+      var x = AX();
+      if (oldApk()) return reinstallHtml(true);
+      if (!x) return '<p class="mute">The home-screen widget and sending the app work in the Upshifts Bible app for Android.</p><p><a class="btn pri" href="' + APK_URL + '">Get the Android app</a></p>';
+      var n = 0; try { n = x.widgetCount(); } catch (e) {}
+      var w = widgetData();
+      return '<section class="ph"><div class="phcard"><h2>Today’s verse on your home screen</h2><p class="mute">See the verse of the day every time you unlock your phone, with today’s reading underneath. Tap it to open the Bible right there.</p>' +
+        '<div class="phprev" aria-hidden="true"><small>' + ic('book', 14) + ' Today’s verse' + (w.streak ? '<i>' + w.streak + (w.streak === 1 ? ' day' : ' days') + '</i>' : '') + '</small><p id="phvt"></p><b id="phvr"></b><span>' + e9(w.plan || (w.cont ? 'Continue reading · ' + w.cont : 'Open the Bible')) + '<em>Read</em></span></div>' +
+        (n ? '<p class="phok">' + ic('check', 16) + ' The widget is on your home screen' + (n > 1 ? ' (' + n + ')' : '') + '.</p>' : '') +
+        '<button class="btn pri" data-act="phwidget">' + (n ? 'Add another' : 'Add to home screen') + '</button>' +
+        '<details class="phhow"><summary>If the button does nothing</summary><ol><li>Touch and hold an empty space on your home screen.</li><li>Tap <b>Widgets</b>.</li><li>Find <b>Upshifts Bible</b> and drag <b>Today’s verse</b> to your home screen.</li></ol><p class="mute small">You can make it bigger or smaller: touch and hold it, then drag the edges.</p></details></div>' +
+        '<div class="phcard"><h2>Send the app to someone</h2><p class="mute">Give someone Upshifts Bible straight from your phone, with no data. Use Quick Share, Bluetooth, or WhatsApp.</p>' +
+        '<p class="small">The app is ' + (mb(x.appSize()) || 'about 35 MB') + '. When they open the file, their phone may ask them to allow installing apps from that app (Files, Quick Share or WhatsApp). That is expected: they tap <b>Settings</b>, turn on <b>Allow from this source</b>, and go back.</p>' +
+        '<button class="btn pri" data-act="phsend"' + (M.busy ? ' disabled' : '') + '>' + (M.busy ? 'Getting it ready…' : 'Send the app') + '</button>' +
+        (M.sent ? '<p class="mute small">Once they have it, their app gets the newest updates by itself when they are online.</p>' : '') + '</div>' + restoreCard(false) + '</section>';
+    };
+    var reinstallHtml = function (full) {
+      var si = signedIn();
+      return '<section class="ph"><div class="phcard phre"><h2>One-time reinstall for the new Upshifts Bible app</h2>' +
+        '<p>The new Android app adds a home-screen verse widget and lets you send the app to friends without data. It is signed with a new security key, so it cannot install over this one. You need to reinstall it once. After that, updates come in by themselves again.</p>' +
+        (si ? '<p class="phok">' + ic('check', 16) + ' You are signed in, so your notes, highlights, plans and progress come back when you sign in on the new app. Your Prayer Room stays only on this phone, so save a backup too.</p>'
+            : '<p class="phwarn">Save a backup first (step 1). Signing in also keeps your notes, highlights and progress safe in your account.</p><button class="btn" data-act="upacct">Sign in</button>') +
+        '<ol class="phsteps"><li><b>Save a backup.</b> It keeps everything on this phone, including your Prayer Room, in one file in Downloads. <button class="btn sm pri" data-act="phbackup">Save a backup</button>' + (store.g('phbacked', 0) ? ' <span class="phok">' + ic('check', 14) + ' Saved</span>' : '') + '</li>' +
+        '<li><b>Download the new app.</b> <a class="btn sm pri" href="' + APK_URL + '">Download (about 35 MB)</a></li>' +
+        '<li><b>Remove this app.</b> Touch and hold the Upshifts Bible icon, tap <b>Uninstall</b> (or App info → Uninstall).</li>' +
+        '<li><b>Install the new one.</b> Open your Downloads and tap <b>UpshiftsBible.apk</b>, then <b>Install</b>.</li>' +
+        '<li><b>Sign in</b> with the same account, then tap <b>Restore from a backup</b> on Home and choose the file from Downloads → Upshifts Bible.</li></ol>' +
+        '<p class="mute small">Downloaded audio and Bibles saved for offline use need downloading again.</p>' +
+        (full ? '' : '<div class="row" style="gap:8px"><button class="btn sm" data-act="phlater">Later</button></div>') + '</div></section>';
+    };
+    var fillPrev = function () {
+      var t = document.getElementById('phvt'); if (!t) return;
+      try { var d = window.DVFOR ? window.DVFOR((function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })(new Date())) : null; if (d) { t.textContent = '“' + String(d.t).replace(/\{[^{}]*\}/g, '').replace(/\s{2,}/g, ' ').trim() + '”'; document.getElementById('phvr').textContent = d.ref; } } catch (e) {}
+    };
+
+    var PHI = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
+    var r0 = render; render = function () { var r = r0.apply(this, arguments); if (view === 'phone') { SX.page('phone', '<div class="phw">' + SX.head('Your phone', 'Upshifts on your phone') + page() + '</div>'); fillPrev(); } if (window.AndroidApp || AX()) SX.menu('phone', 'Upshifts on your phone', PHI, 'library'); return r; };
+    var a0 = act; act = function (k, d) {
+      if (k === 'phone') { view = 'phone'; sv(); render(); window.scrollTo(0, 0); return; }
+      if (k === 'phwidget') { var x = AX(); var ok = false; try { ok = x && x.addWidget(); } catch (e) {} if (!ok) { toast('Touch and hold your home screen, tap Widgets, then find Upshifts Bible'); var h = document.querySelector('.phhow'); if (h) h.open = true; } else toast('Choose where to put it'); setTimeout(render, 4000); return; }
+      if (k === 'phsend') { var x2 = AX(); if (!x2 || M.busy) return; M.busy = true; render(); setTimeout(function () { var ok2 = false; try { ok2 = x2.shareApp(); } catch (e) {} M.busy = false; M.sent = ok2; if (!ok2) toast('Could not get the app ready to send. Try again.'); render(); }, 60); return; }
+      if (k === 'phlater') { store.s('phlater', Date.now()); render(); return; }
+      return a0.apply(this, arguments);
+    };
+    // Home: the reinstall guide for the old installer (hidden for 3 days after "Later"); a one-time "new" card for the widget
+    var hh0 = homeHtml; homeHtml = function () {
+      var h = hh0.apply(this, arguments);
+      try {
+        var card = '';
+        if (oldApk() && (REINSTALL_ON || store.g('phtester', 0))) { var l = store.g('phlater', 0); if (!l || Date.now() - l > 3 * 864e5) card = '<div class="phhome">' + reinstallHtml(false) + '</div>'; }
+        else if (showRestoreHome()) card = '<div class="phhome">' + restoreCard(true) + '</div>';
+        else if (AX() && !store.g('phseen', 0) && AX().widgetCount() === 0) card = '<button class="phnew" data-act="phone">' + ic('book', 20) + '<span><b>New: today’s verse on your home screen</b><small>Add the widget, or send the app to a friend with no data</small></span>' + ic('cr', 18) + '</button>';
+        if (card) { var i = h.indexOf('<label class="hv-search">'); h = i > 0 ? h.slice(0, i) + card + h.slice(i) : card + h; }
+      } catch (e) {}
+      return h;
+    };
+    var a1 = act; act = function (k) { if (k === 'phone') store.s('phseen', 1); return a1.apply(this, arguments); };
+    // ---- full backup of everything this phone keeps (for the one-time reinstall, or any time): every saved setting, note,
+    // highlight, plan, journal, the encrypted Prayer Room (still locked with the same PIN), and Bibles the person imported.
+    // The sign-in token is left out on purpose: they sign in again on the new app.
+    var SKIP = { manna_sess: 1, __seeded: 1 };
+    var b64 = function (str) { var u = unescape(encodeURIComponent(str)), out = '', CH = 0x8000; for (var i = 0; i < u.length; i += CH) out += btoa(u.slice(i, i + CH)); return out; };
+    var makeBackup = function () {
+      var ls = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!SKIP[k]) ls[k] = localStorage.getItem(k); }
+      var o = { app: 'Upshifts Bible', kind: 'full-backup', v: 1, saved: new Date().toISOString(), ls: ls, idb: {} };
+      return new Promise(function (ok) {
+        try {
+          if (typeof idb !== 'function' || typeof req !== 'function') return ok(o);
+          idb().then(function (db) {
+            var s = db.transaction('v').objectStore('v');
+            return req(s.getAllKeys()).then(function (ks) {
+              var meta = (typeof META !== 'undefined' && META) || {};
+              return Promise.all(ks.filter(function (k) { return !meta[k]; }).map(function (k) { return req(db.transaction('v').objectStore('v').get(k)).then(function (d) { o.idb[k] = d; }); }));
+            });
+          }).then(function () { ok(o); }, function () { ok(o); });
+        } catch (e) { ok(o); }
+      });
+    };
+    var backupName = function () { return 'upshifts-bible-backup-' + new Date().toISOString().slice(0, 10) + '.json'; };
+    var saveBackup = function () {
+      return makeBackup().then(function (o) {
+        var txt = JSON.stringify(o), nm = backupName();
+        if (window.AndroidApp && AndroidApp.save) { AndroidApp.save(nm, 'application/json', b64(txt)); store.s('phbacked', Date.now()); return nm; }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        store.s('phbacked', Date.now()); return nm;
+      });
+    };
+    var restoreFrom = function (file) {
+      return file.text().then(function (t) {
+        var o = JSON.parse(t);
+        if (!o || o.kind !== 'full-backup' || !o.ls) throw new Error('not');
+        Object.keys(o.ls).forEach(function (k) { if (!SKIP[k]) try { localStorage.setItem(k, o.ls[k]); } catch (e) {} });
+        var ks = Object.keys(o.idb || {});
+        var p = (ks.length && typeof idb === 'function') ? idb().then(function (db) { return new Promise(function (ok) { var tx = db.transaction('v', 'readwrite'), st = tx.objectStore('v'); ks.forEach(function (k) { st.put(o.idb[k], k); }); tx.oncomplete = ok; tx.onerror = ok; tx.onabort = ok; }); }) : Promise.resolve();
+        return p.then(function () { localStorage.setItem('phrestored', JSON.stringify(Date.now())); return { n: Object.keys(o.ls).length, b: ks.length, saved: o.saved }; });
+      });
+    };
+    var restoreCard = function (onHome) {
+      return '<div class="phcard"><h2>' + (onHome ? 'Moved from the old app?' : 'Backup') + '</h2><p class="mute">' + (onHome ? 'If you saved a backup before reinstalling, restore it here: your notes, highlights, plans, journal and Prayer Room come back.' : 'Save everything on this phone in one file, or bring it back from a backup.') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap">' + (onHome ? '' : '<button class="btn" data-act="phbackup">Save a backup</button>') + '<label class="btn pri phfile">Restore from a backup<input type="file" accept=".json,application/json" data-phrestore="1" hidden></label>' + (onHome ? '<button class="btn sm" data-act="phnorestore">No thanks</button>' : '') + '</div></div>';
+    };
+    document.addEventListener('change', function (e) {
+      var inp = e.target; if (!inp || !inp.dataset || !inp.dataset.phrestore || !inp.files || !inp.files[0]) return;
+      restoreFrom(inp.files[0]).then(function (r) { toast('Restored from your backup. Opening the app again…'); setTimeout(function () { location.reload(); }, 1200); }, function () { toast('That file is not an Upshifts Bible backup'); });
+    });
+    var a2 = act; act = function (k) {
+      if (k === 'phbackup') { toast('Saving your backup…'); saveBackup().then(function (nm) { if (!(window.AndroidApp && AndroidApp.save)) toast('Backup saved: ' + nm); render(); }, function () { toast('Could not save the backup. Try again.'); }); return; }
+      if (k === 'phnorestore') { store.s('phnorestore', 1); render(); return; }
+      return a2.apply(this, arguments);
+    };
+    if (AX() && !store.g('phfirst', 0)) store.s('phfirst', Date.now());
+    var showRestoreHome = function () { var f = store.g('phfirst', 0); return AX() && !store.g('phrestored', 0) && !store.g('phnorestore', 0) && f && Date.now() - f < 21 * 864e5; };
+    window.__phone = { data: widgetData, push: pushWidget, oldApk: oldApk, makeBackup: makeBackup, restoreFrom: restoreFrom };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();

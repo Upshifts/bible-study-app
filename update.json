@@ -1,13 +1,13 @@
 {
- "web": 98,
- "bundle": "web-98.zip",
+ "web": 99,
+ "bundle": "web-99.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.0",
+ "apkName": "8.1",
  "apkMB": 33,
- "notes": "• Bible Quiz Night: host a live quiz for your family, youth group or church. Everyone joins with a code and answers on their own phone. Quick right answers score more, each answer shows its verse, and it ends with a podium\n• Play Biblical Chess with a friend on their own phone: start a game, send the code, and take turns. The board turns around for black and shows the moves you can make\n• Play Kingdom Eights with a friend: the cards are dealt for you, nobody can see the other hand, and an 8 is wild\n• My games: see whose move it is in each game. While the app is open, it tells you when it is your move",
+ "notes": "• Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there\n• Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp\n• New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.0"
+ "webName": "8.1"
 }

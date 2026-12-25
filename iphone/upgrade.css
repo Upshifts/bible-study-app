@@ -2510,3 +2510,24 @@ html.seldrag #tb,html.seldrag #drawer{opacity:0!important;pointer-events:none!im
 .tlhd small{font-size:12.5px;color:var(--gold,#a8761b);font-weight:700}.tlhd b{font-size:16px}.tlhd span{font-size:13px;color:var(--mute)}
 .tlev.on .tlhd{border-color:var(--acc)}
 .tlbody{padding:4px 4px 8px}
+
+/* 91 Upshifts on your phone */
+.phw{max-width:640px;margin:0 auto;padding-bottom:40px}
+.ph{display:flex;flex-direction:column;gap:14px}
+.phcard{padding:18px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.25));background:var(--card,rgba(127,127,127,.05))}
+.phcard h2{margin:0 0 6px;font-size:20px}
+.phcard .btn{margin-top:10px}
+.phprev{margin:14px 0 4px;padding:14px;border-radius:22px;background:#fffcf6;color:#241b33;border:1px solid #e9e1d2;box-shadow:0 8px 24px -14px rgba(0,0,0,.35);max-width:360px}
+.phprev small{display:flex;align-items:center;gap:6px;color:#5b21b6;font-weight:600}.phprev small i{margin-left:auto;font-style:normal;color:#6f6580;font-weight:400}
+.phprev p{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.45;margin:8px 0 4px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.phprev b{display:block;color:#5b21b6;font-size:13px;margin-bottom:10px}
+.phprev span{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:14px;background:#f1ebfb;font-size:13px}.phprev span em{font-style:normal;color:#5b21b6;font-weight:600}
+@media (prefers-color-scheme:dark){.phprev{background:#141a2b;color:#f3eee4;border-color:#263049}.phprev small,.phprev b,.phprev span em{color:#c4a6ff}.phprev span{background:#221d3a}}
+.phok{display:flex;align-items:center;gap:6px;color:#3f7b64;font-weight:600}
+.phwarn{padding:10px 12px;border-radius:12px;background:rgba(201,122,39,.12);border:1px solid rgba(201,122,39,.4)}
+.phhow{margin-top:12px}.phhow summary{cursor:pointer;opacity:.8}.phhow ol,.phsteps{padding-left:20px;line-height:1.55}.phsteps li{margin:8px 0}.phsteps .btn{margin:6px 0 0}
+.phhome{margin:10px 0}.phhome .phcard{border-color:var(--accent,#5b21b6)}
+.phnew{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--accent,#5b21b6);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.phnew span{flex:1;display:flex;flex-direction:column}.phnew small{opacity:.75}
+.phsteps a.btn,.phcard a.btn{display:inline-block;text-decoration:none;padding:9px 16px;border-radius:12px;background:var(--accent,#5b21b6);color:#fff;font-weight:600}
+.phfile{cursor:pointer}
+.phfile input{display:none}
