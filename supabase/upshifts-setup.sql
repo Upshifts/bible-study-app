@@ -2645,3 +2645,300 @@ begin
 end $$;
 revoke all on function public.send_feedback(text, text, text, text, text, text, text, text) from public;
 grant execute on function public.send_feedback(text, text, text, text, text, text, text, text) to anon, authenticated;
+
+
+-- ===== 8.0 Bible Quiz Night and games with friends =====
+
+create table if not exists public.quiz_rooms (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  questions jsonb not null,
+  state text not null default 'lobby' check (state in ('lobby', 'q', 'reveal', 'end')),
+  qi int not null default -1,
+  q_at timestamptz,
+  secs int not null default 20 check (secs between 10 and 60),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.quiz_players (
+  room uuid not null references public.quiz_rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 24),
+  score int not null default 0,
+  joined_at timestamptz not null default now(),
+  primary key (room, user_id)
+);
+create table if not exists public.quiz_answers (
+  room uuid not null references public.quiz_rooms(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  qi int not null, choice int not null, ms int not null, points int not null default 0,
+  at timestamptz not null default now(),
+  primary key (room, user_id, qi)
+);
+alter table public.quiz_rooms enable row level security;
+alter table public.quiz_players enable row level security;
+alter table public.quiz_answers enable row level security;
+revoke all on public.quiz_rooms, public.quiz_players, public.quiz_answers from anon, authenticated;
+
+create or replace function public._code6() returns text language sql volatile as $$
+  select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random() * 32)::int, 1), '') from generate_series(1, 6)
+$$;
+
+create or replace function public.quiz_create(p_title text, p_questions jsonb, p_secs int default 20)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); c text; rid uuid; q jsonb; n int;
+begin
+  if uid is null then raise exception 'Sign in to host a quiz.' using errcode = '28000'; end if;
+  if jsonb_typeof(p_questions) <> 'array' then raise exception 'No questions.'; end if;
+  n := jsonb_array_length(p_questions);
+  if n < 3 or n > 40 then raise exception 'A quiz has 3 to 40 questions.'; end if;
+  for q in select * from jsonb_array_elements(p_questions) loop
+    if coalesce(char_length(q->>'q'), 0) not between 3 and 300 or jsonb_typeof(q->'o') <> 'array' or jsonb_array_length(q->'o') not between 2 and 4
+       or (q->>'a') is null or (q->>'a')::int < 0 or (q->>'a')::int >= jsonb_array_length(q->'o') then raise exception 'A question is not complete.'; end if;
+  end loop;
+  if (select count(*) from public.quiz_rooms where host = uid and created_at > now() - interval '1 day') >= 20 then raise exception 'You have hosted many quizzes today. Try again tomorrow.'; end if;
+  delete from public.quiz_rooms where created_at < now() - interval '3 days';
+  loop c := public._code6(); exit when not exists (select 1 from public.quiz_rooms where code = c); end loop;
+  insert into public.quiz_rooms (code, host, title, questions, secs) values (c, uid, left(trim(p_title), 80), p_questions, greatest(10, least(60, coalesce(p_secs, 20)))) returning id into rid;
+  return jsonb_build_object('id', rid, 'code', c);
+end $$;
+
+create or replace function public.quiz_join(p_code text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r public.quiz_rooms; nm text := left(trim(coalesce(p_name, '')), 24);
+begin
+  if uid is null then raise exception 'Sign in to join a quiz.' using errcode = '28000'; end if;
+  select * into r from public.quiz_rooms where code = upper(trim(p_code));
+  if not found then raise exception 'There is no quiz with that code.'; end if;
+  if r.state = 'end' then raise exception 'That quiz has finished.'; end if;
+  if r.host = uid then return jsonb_build_object('id', r.id, 'host', true); end if;
+  if nm = '' then nm := 'Player'; end if;
+  if not exists (select 1 from public.quiz_players where room = r.id and user_id = uid) then
+    if (select count(*) from public.quiz_players where room = r.id) >= 80 then raise exception 'That quiz is full.'; end if;
+    insert into public.quiz_players (room, user_id, name) values (r.id, uid, nm);
+  end if;
+  return jsonb_build_object('id', r.id, 'host', false);
+end $$;
+
+create or replace function public.quiz_state(p_room uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r public.quiz_rooms; host boolean; q jsonb; open boolean; mine jsonb; dist jsonb; left_ms int;
+begin
+  select * into r from public.quiz_rooms where id = p_room;
+  if not found then raise exception 'There is no quiz here.'; end if;
+  host := r.host = uid;
+  if not host and not exists (select 1 from public.quiz_players where room = r.id and user_id = uid) then raise exception 'Join the quiz first.'; end if;
+  open := r.state in ('reveal', 'end');
+  if r.qi >= 0 and r.qi < jsonb_array_length(r.questions) then
+    q := r.questions -> r.qi;
+    if not open then q := q - 'a'; end if;
+  end if;
+  left_ms := case when r.state = 'q' then greatest(0, (r.secs * 1000 - extract(epoch from (now() - r.q_at)) * 1000)::int) else null end;
+  select jsonb_build_object('choice', choice, 'points', points) into mine from public.quiz_answers where room = r.id and user_id = uid and qi = r.qi;
+  if open and r.qi >= 0 then select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) into dist from (select choice, count(*) n from public.quiz_answers where room = r.id and qi = r.qi group by choice) s; end if;
+  return jsonb_build_object('id', r.id, 'code', r.code, 'title', r.title, 'state', r.state, 'qi', r.qi, 'n', jsonb_array_length(r.questions), 'secs', r.secs, 'left', left_ms, 'host', host,
+    'q', q, 'mine', mine, 'dist', dist,
+    'answered', (select count(*) from public.quiz_answers where room = r.id and qi = r.qi),
+    'players', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'score', score, 'me', user_id = uid) order by score desc, joined_at) from public.quiz_players where room = r.id), '[]'::jsonb));
+end $$;
+
+create or replace function public.quiz_next(p_room uuid, p_end boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r public.quiz_rooms;
+begin
+  select * into r from public.quiz_rooms where id = p_room for update;
+  if not found or r.host <> uid then raise exception 'Only the host can move the quiz on.'; end if;
+  if p_end or r.state = 'end' then update public.quiz_rooms set state = 'end', updated_at = now() where id = r.id;
+  elsif r.state = 'q' then update public.quiz_rooms set state = 'reveal', updated_at = now() where id = r.id;
+  elsif r.qi + 1 >= jsonb_array_length(r.questions) then update public.quiz_rooms set state = 'end', updated_at = now() where id = r.id;
+  else update public.quiz_rooms set state = 'q', qi = r.qi + 1, q_at = now(), updated_at = now() where id = r.id; end if;
+  return public.quiz_state(p_room);
+end $$;
+
+create or replace function public.quiz_answer(p_room uuid, p_qi int, p_choice int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); r public.quiz_rooms; ms int; pts int := 0; ok boolean;
+begin
+  select * into r from public.quiz_rooms where id = p_room;
+  if not found or not exists (select 1 from public.quiz_players where room = r.id and user_id = uid) then raise exception 'Join the quiz first.'; end if;
+  if r.state <> 'q' or r.qi <> p_qi then raise exception 'This question is closed.'; end if;
+  ms := (extract(epoch from (now() - r.q_at)) * 1000)::int;
+  if ms > r.secs * 1000 + 1500 then raise exception 'Time is up for this question.'; end if;
+  if p_choice < 0 or p_choice >= jsonb_array_length(r.questions -> p_qi -> 'o') then raise exception 'Choose one of the answers.'; end if;
+  ok := p_choice = (r.questions -> p_qi ->> 'a')::int;
+  if ok then pts := 500 + greatest(0, least(500, round(500 * (1 - ms::numeric / (r.secs * 1000)))::int)); end if;
+  insert into public.quiz_answers (room, user_id, qi, choice, ms, points) values (r.id, uid, p_qi, p_choice, ms, pts) on conflict do nothing;
+  if found then update public.quiz_players set score = score + pts where room = r.id and user_id = uid;
+  else select points into pts from public.quiz_answers where room = r.id and user_id = uid and qi = p_qi; end if;
+  return jsonb_build_object('ok', true, 'locked', true);
+end $$;
+
+-- ---------- games with friends ----------
+create table if not exists public.online_games (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('chess', 'eights')),
+  code text unique,
+  p0 uuid not null references auth.users(id) on delete cascade,
+  p1 uuid references auth.users(id) on delete cascade,
+  n0 text not null, n1 text,
+  status text not null default 'waiting' check (status in ('waiting', 'active', 'done', 'aborted')),
+  turn int not null default 0 check (turn in (0, 1)),
+  seq int not null default 0,
+  pub jsonb not null default '{}'::jsonb,
+  hid jsonb not null default '{}'::jsonb,
+  result text, winner int,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists online_games_p0 on public.online_games (p0, updated_at desc);
+create index if not exists online_games_p1 on public.online_games (p1, updated_at desc);
+alter table public.online_games enable row level security;
+revoke all on public.online_games from anon, authenticated;
+
+create or replace function public._og_seat(g public.online_games) returns int language sql stable as $$
+  select case when g.p0 = auth.uid() then 0 when g.p1 = auth.uid() then 1 else null end
+$$;
+
+create or replace function public._og_view(g public.online_games) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s int := public._og_seat(g);
+begin
+  return jsonb_build_object('id', g.id, 'kind', g.kind, 'code', case when g.status = 'waiting' then g.code end, 'status', g.status, 'turn', g.turn, 'seq', g.seq, 'seat', s,
+    'names', jsonb_build_array(g.n0, g.n1), 'pub', g.pub, 'result', g.result, 'winner', g.winner, 'updated', g.updated_at,
+    'hand', case when g.kind = 'eights' and s is not null then coalesce(g.hid -> s::text, '[]'::jsonb) end,
+    'counts', case when g.kind = 'eights' then jsonb_build_array(jsonb_array_length(coalesce(g.hid -> '0', '[]')), jsonb_array_length(coalesce(g.hid -> '1', '[]')), jsonb_array_length(coalesce(g.hid -> 'draw', '[]'))) end);
+end $$;
+
+create or replace function public.og_create(p_kind text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); c text; g public.online_games;
+begin
+  if uid is null then raise exception 'Sign in to play with friends.' using errcode = '28000'; end if;
+  if p_kind not in ('chess', 'eights') then raise exception 'Unknown game.'; end if;
+  if (select count(*) from public.online_games where p0 = uid and created_at > now() - interval '1 day') >= 30 then raise exception 'You have started many games today. Try again tomorrow.'; end if;
+  loop c := public._code6(); exit when not exists (select 1 from public.online_games where code = c); end loop;
+  insert into public.online_games (kind, code, p0, n0, pub) values (p_kind, c, uid, coalesce(nullif(left(trim(p_name), 24), ''), 'Player'),
+    case when p_kind = 'chess' then jsonb_build_object('moves', '[]'::jsonb) else '{}'::jsonb end) returning * into g;
+  return public._og_view(g);
+end $$;
+
+create or replace function public.og_join(p_code text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); g public.online_games; deck text[]; top text; i int;
+begin
+  if uid is null then raise exception 'Sign in to play with friends.' using errcode = '28000'; end if;
+  select * into g from public.online_games where code = upper(trim(p_code)) for update;
+  if not found then raise exception 'There is no game with that code.'; end if;
+  if g.p0 = uid or g.p1 = uid then return public._og_view(g); end if;
+  if g.status <> 'waiting' then raise exception 'That game has already started.'; end if;
+  g.p1 := uid; g.n1 := coalesce(nullif(left(trim(p_name), 24), ''), 'Player'); g.status := 'active'; g.updated_at := now();
+  if g.kind = 'eights' then
+    select array_agg(x order by random()) into deck from (select s || r as x from unnest(array['cov', 'kin', 'tem', 'gos']) s, unnest(array['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']) r) d;
+    i := 15; top := deck[i]; while top like '%8' loop i := i + 1; top := deck[i]; end loop;
+    g.hid := jsonb_build_object('0', to_jsonb(deck[1:7]), '1', to_jsonb(deck[8:14]), 'draw', to_jsonb(array_remove(deck[15:52], top)), 'disc', jsonb_build_array(top));
+    g.pub := jsonb_build_object('top', top, 'suit', left(top, 3), 'drew', false, 'last', null);
+  end if;
+  update public.online_games set p1 = g.p1, n1 = g.n1, status = g.status, hid = g.hid, pub = g.pub, updated_at = g.updated_at where id = g.id;
+  return public._og_view(g);
+end $$;
+
+create or replace function public.og_get(p_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare g public.online_games;
+begin
+  select * into g from public.online_games where id = p_id;
+  if not found or public._og_seat(g) is null then raise exception 'This game is not yours.'; end if;
+  return public._og_view(g);
+end $$;
+
+create or replace function public.og_list()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(public._og_view(g) order by g.updated_at desc), '[]'::jsonb)
+  from (select * from public.online_games where (p0 = auth.uid() or p1 = auth.uid()) and status <> 'aborted' and updated_at > now() - interval '60 days' order by updated_at desc limit 30) g
+$$;
+
+create or replace function public.og_chess(p_id uuid, p_seq int, p_move text, p_result text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare g public.online_games; s int;
+begin
+  select * into g from public.online_games where id = p_id for update;
+  if not found then raise exception 'There is no game here.'; end if;
+  s := public._og_seat(g);
+  if s is null or g.kind <> 'chess' then raise exception 'This game is not yours.'; end if;
+  if g.status <> 'active' then raise exception 'This game is not being played.'; end if;
+  if g.turn <> s then raise exception 'It is not your turn.'; end if;
+  if g.seq <> p_seq then raise exception 'The game moved on. Look again.'; end if;
+  if p_move !~ '^[a-h][1-8][a-h][1-8][qrbn]?$' then raise exception 'That is not a move.'; end if;
+  g.pub := jsonb_set(g.pub, '{moves}', coalesce(g.pub -> 'moves', '[]'::jsonb) || to_jsonb(p_move));
+  update public.online_games set pub = g.pub, seq = seq + 1, turn = 1 - s, updated_at = now(),
+    status = case when p_result in ('1-0', '0-1', '1/2') then 'done' else status end,
+    result = case when p_result in ('1-0', '0-1', '1/2') then p_result else result end,
+    winner = case p_result when '1-0' then 0 when '0-1' then 1 else winner end
+  where id = g.id returning * into g;
+  return public._og_view(g);
+end $$;
+
+create or replace function public.og_eights(p_id uuid, p_seq int, p_action text, p_card text default null, p_suit text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare g public.online_games; s int; hand jsonb; top text; card_rank text; draw jsonb; disc jsonb; c text;
+begin
+  select * into g from public.online_games where id = p_id for update;
+  if not found then raise exception 'There is no game here.'; end if;
+  s := public._og_seat(g);
+  if s is null or g.kind <> 'eights' then raise exception 'This game is not yours.'; end if;
+  if g.status <> 'active' then raise exception 'This game is not being played.'; end if;
+  if g.turn <> s then raise exception 'It is not your turn.'; end if;
+  if g.seq <> p_seq then raise exception 'The game moved on. Look again.'; end if;
+  hand := g.hid -> s::text; top := g.pub ->> 'top';
+  if p_action = 'play' then
+    if not (hand ? p_card) then raise exception 'That card is not in your hand.'; end if;
+    card_rank := substr(p_card, 4);
+    if card_rank = '8' then
+      if p_suit not in ('cov', 'kin', 'tem', 'gos') then raise exception 'Choose a suit for your 8.'; end if;
+    elsif left(p_card, 3) <> g.pub ->> 'suit' and card_rank <> substr(top, 4) then raise exception 'That card does not match.'; end if;
+    hand := hand - p_card;
+    g.hid := jsonb_set(jsonb_set(g.hid, array[s::text], hand), '{disc}', coalesce(g.hid -> 'disc', '[]'::jsonb) || to_jsonb(p_card));
+    g.pub := jsonb_build_object('top', p_card, 'suit', case when card_rank = '8' then p_suit else left(p_card, 3) end, 'drew', false, 'last', jsonb_build_object('seat', s, 'act', 'play', 'card', p_card, 'suit', case when card_rank = '8' then p_suit end));
+    if jsonb_array_length(hand) = 0 then g.status := 'done'; g.winner := s; g.result := case when s = 0 then '1-0' else '0-1' end; else g.turn := 1 - s; end if;
+  elsif p_action = 'draw' then
+    if (g.pub ->> 'drew')::boolean then raise exception 'You have drawn already. Play or pass.'; end if;
+    draw := coalesce(g.hid -> 'draw', '[]'::jsonb);
+    if jsonb_array_length(draw) = 0 then -- shuffle the played cards (all but the top one) back in
+      disc := coalesce(g.hid -> 'disc', '[]'::jsonb);
+      select coalesce(jsonb_agg(x order by random()), '[]'::jsonb) into draw from jsonb_array_elements_text(disc) x where x <> top;
+      g.hid := jsonb_set(g.hid, '{disc}', jsonb_build_array(top));
+    end if;
+    if jsonb_array_length(draw) = 0 then -- nothing left to draw: the turn passes
+      g.pub := g.pub || jsonb_build_object('drew', false, 'last', jsonb_build_object('seat', s, 'act', 'pass')); g.turn := 1 - s;
+    else
+      c := draw ->> 0; draw := draw - 0;
+      g.hid := jsonb_set(jsonb_set(g.hid, '{draw}', draw), array[s::text], hand || to_jsonb(c));
+      g.pub := g.pub || jsonb_build_object('drew', true, 'last', jsonb_build_object('seat', s, 'act', 'draw'));
+    end if;
+  elsif p_action = 'pass' then
+    if not coalesce((g.pub ->> 'drew')::boolean, false) then raise exception 'Draw a card before you pass.'; end if;
+    g.pub := g.pub || jsonb_build_object('drew', false, 'last', jsonb_build_object('seat', s, 'act', 'pass')); g.turn := 1 - s;
+  else raise exception 'Unknown move.'; end if;
+  update public.online_games set hid = g.hid, pub = g.pub, turn = g.turn, status = g.status, winner = g.winner, result = g.result, seq = seq + 1, updated_at = now() where id = g.id returning * into g;
+  return public._og_view(g);
+end $$;
+
+create or replace function public.og_resign(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare g public.online_games; s int;
+begin
+  select * into g from public.online_games where id = p_id for update;
+  s := public._og_seat(g);
+  if not found or s is null then raise exception 'This game is not yours.'; end if;
+  if g.status = 'waiting' and s = 0 then update public.online_games set status = 'aborted', updated_at = now() where id = g.id returning * into g;
+  elsif g.status = 'active' then update public.online_games set status = 'done', winner = 1 - s, result = case when s = 0 then '0-1' else '1-0' end, pub = pub || jsonb_build_object('resigned', s), updated_at = now() where id = g.id returning * into g;
+  end if;
+  return public._og_view(g);
+end $$;
+
+revoke all on function public._code6(), public._og_seat(public.online_games), public._og_view(public.online_games) from public, anon, authenticated;
+revoke all on function public.quiz_create(text, jsonb, int), public.quiz_join(text, text), public.quiz_state(uuid), public.quiz_next(uuid, boolean), public.quiz_answer(uuid, int, int),
+  public.og_create(text, text), public.og_join(text, text), public.og_get(uuid), public.og_list(), public.og_chess(uuid, int, text, text), public.og_eights(uuid, int, text, text, text), public.og_resign(uuid) from public, anon;
+grant execute on function public.quiz_create(text, jsonb, int), public.quiz_join(text, text), public.quiz_state(uuid), public.quiz_next(uuid, boolean), public.quiz_answer(uuid, int, int),
+  public.og_create(text, text), public.og_join(text, text), public.og_get(uuid), public.og_list(), public.og_chess(uuid, int, text, text), public.og_eights(uuid, int, text, text, text), public.og_resign(uuid) to authenticated;
