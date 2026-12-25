@@ -1,13 +1,13 @@
 {
- "web": 96,
- "bundle": "web-96.zip",
+ "web": 97,
+ "bundle": "web-97.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "7.8",
+ "apkName": "7.9",
  "apkMB": 33,
- "notes": "• Share the Gospel: walk someone through the good news of Jesus on your phone, step by step with the verses, in English or with the verses from the Shona Bible. It ends with a prayer for someone who wants to follow Jesus, and next steps\n• New in Christ: a seven-day reading plan for someone who has just believed (new birth, peace with God, grace, forgiveness, prayer, the church and God’s Word)\n• Pray the Scriptures: pray a Psalm or a promise verse by verse, with a prompt to praise, confess, thank or ask, and your own words. Keep it in your locked Prayer Room\n• Family Altar: ten minutes with God for the whole family in the evening: a Kids Bible story with its pictures, the verse from the Bible, questions for little ones, older children and adults, a prayer and a verse to learn. A star for every evening together",
+ "notes": "• Bible maps: the lands of the Bible from Rome to Persia, with more than 1,100 places. Tap a place to read every verse that names it. Move and zoom with your fingers, search for any place\n• Journeys on the map, step by step with the verses: Abraham, the Exodus, the life of Jesus, Paul’s three journeys and the voyage to Rome\n• Places in this chapter: at the top of each chapter, tap a place to see it on the map\n• Bible timeline: from Creation to Revelation, about 70 moments in order, each with its verse and its place on the map\n• Paul’s Journeys in Kingdom Games: a board game on the real map of Acts for 1 to 4 players. Answer questions from Acts to plant churches on the way to Rome",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "7.8"
+ "webName": "7.9"
 }

@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 97, n: '7.9', items: [["Bible maps: the lands of the Bible from Rome to Persia, with more than 1,100 places. Tap a place to read every verse that names it. Move and zoom with your fingers, search for any place", "maps"], ["Journeys on the map, step by step with the verses: Abraham, the Exodus, the life of Jesus, Paul’s three journeys and the voyage to Rome", "maps"], ["Places in this chapter: at the top of each chapter, tap a place to see it on the map", "read"], ["Bible timeline: from Creation to Revelation, about 70 moments in order, each with its verse and its place on the map", "timeline"], ["Paul’s Journeys in Kingdom Games: a board game on the real map of Acts for 1 to 4 players. Answer questions from Acts to plant churches on the way to Rome", "games"]] },
       { v: 96, n: '7.8', items: [["Share the Gospel: walk someone through the good news of Jesus on your phone, step by step with the verses, in English or with the verses from the Shona Bible. It ends with a prayer for someone who wants to follow Jesus, and next steps", "gospel"], ["New in Christ: a seven-day reading plan for someone who has just believed (new birth, peace with God, grace, forgiveness, prayer, the church and God’s Word)", "plans"], ["Pray the Scriptures: pray a Psalm or a promise verse by verse, with a prompt to praise, confess, thank or ask, and your own words. Keep it in your locked Prayer Room", "prayer"], ["Family Altar: ten minutes with God for the whole family in the evening: a Kids Bible story with its pictures, the verse from the Bible, questions for little ones, older children and adults, a prayer and a verse to learn. A star for every evening together", "family"]] },
       { v: 95, n: '7.7', items: [["My Year in the Word: look back on 2026. Your time in the Word, your days with the Bible open, chapters read, your book of the year, your longest run of days, what you kept and prayed, as cards to tap through and one page to keep. Share a picture of your year on WhatsApp", "year"], ["Choose a verse for 2027. It greets you on Home all year, and you can make it a card or memorise it", "year"], ["Read the Bible in 2027: choose a plan that starts on 1 January, on your own or with your family, friends or church in Upshifts Together", "plans"], ["Sleep with the Psalms: in the evening, Psalms read aloud one after another, then quiet. A sleep timer in the player (15 minutes to 1½ hours, or the end of the chapter) fades the reading out gently, and a night screen keeps the room dark", "audio"], ["Church notes: take notes during the sermon. Write verses the way you say them, like jn 3 16, Rom 8:28 or Psalm 23, and the verse appears under your note. Share your notes or send them to your prayer circle", "church"], ["Daily Bible Word in Kingdom Games: one Bible word a day, the same for everyone. Guess it in six tries using words from the King James Bible, then see the verse it comes from. Keep your streak and share your result", "games"]] },
       { v: 94, n: '7.6', items: [["On a phone, reading a plan now puts the plan in the bottom bar, with Next always in reach; the main tabs fold away behind the Menu button and come back when you leave the plan", 'plans'], ["The Previous and Next chapter buttons at the end of a chapter are gone: the arrows at the top do the same", 'read']] },
@@ -10786,6 +10787,7 @@
     var hasShona = function () { try { return !!gv('SHONA', 'John', 3, 16); } catch (e) { return false; } };
     return { e3: e3, text: text, name: name, quote: quote, page: page, top: top, menu: menu, head: head, hasShona: hasShona };
   })();
+  window.__sx = SX;
 
   /* 86. Share the Gospel: the good news of Jesus step by step, with the verses, to read with someone on your phone;
      verses in English or in the Shona Bible; a prayer for someone who wants to follow Jesus, then next steps and the
@@ -10980,8 +10982,194 @@
     window.__altar = { state: T, data: function () { return FA; }, keyRef: keyRef };
   })();
 
+  /* 89. Bible Places & Maps: the lands of the Bible from Rome to Persia (coastlines, the Nile, Jordan, Tigris and
+     Euphrates, the Sea of Galilee) with 1,100 places, each with every KJV verse that names it (OpenBible.info Bible
+     Geocoding Data, CC BY 4.0; Natural Earth, public domain; bmap.js, loaded when first needed). Drag and pinch to move
+     and zoom, search, tap a place to read its verses. Journeys step by step: Abraham, the Exodus, Jesus, Paul's three
+     journeys and the voyage to Rome. In the reader, "Places in this chapter" opens the map at that place.
+     90. Bible Timeline: Creation to Revelation, about 70 moments in order with their verses and places. */
+  if (!ICP.path) ICP.path = '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>';
+  var MAPX = (function () {
+    var e3 = SX.e3, D = null, loading = null, REFS = null, ORD = null, VP = null;
+    var load = function (cb) {
+      if (D) { cb && cb(); return; } if (window.BMAP) { prep(); cb && cb(); return; }
+      if (!loading) { loading = []; var sc = document.createElement('script'); var q = (document.querySelector('script[src*="upgrade.js"]') || {}).getAttribute ? (document.querySelector('script[src*="upgrade.js"]').getAttribute('src').split('?')[1] || '') : ''; sc.src = 'bmap.js' + (q ? '?' + q : ''); sc.onload = function () { prep(); var w = loading; loading = null; w.forEach(function (f) { try { f(); } catch (e) {} }); }; sc.onerror = function () { loading = null; toast('The maps could not be loaded. Check your connection and try again.'); }; document.head.appendChild(sc); }
+      if (cb) loading.push(cb);
+    };
+    var prep = function () {
+      if (D || !window.BMAP || !(typeof KJV !== 'undefined' && KJV.Revelation)) return;
+      D = window.BMAP; REFS = []; ORD = {};
+      BOOKS.forEach(function (b) { var B = KJV[b]; if (!B) return; Object.keys(B).forEach(function (c) { ORD[b + ' ' + c] = REFS.length; for (var v = 1; v <= B[c].length; v++) REFS.push([b, +c, v]); }); });
+      VP = {}; D.P = D.places.map(function (p, i) { var vs = p[4] ? p[4].split(',').map(function (x) { return parseInt(x, 36); }) : []; vs.forEach(function (o) { (VP[o] || (VP[o] = [])).push(i); }); return { i: i, n: p[0], lon: p[1], lat: p[2], t: p[3], v: vs, f: p[5] }; });
+      D.byF = {}; D.P.forEach(function (p) { if (!D.byF[p.f]) D.byF[p.f] = p; });
+    };
+    var xy = function (lon, lat) { return [(lon - D.box[0]) * D.k * D.s, (D.box[3] - lat) * D.s]; };
+    var refOf = function (o) { var r = REFS[o]; return r ? r[0] + ' ' + r[1] + ':' + r[2] : null; };
+    var chapterPlaces = function (b, c) { if (!D) return []; var a = ORD[b + ' ' + c]; if (a == null) return []; var n = KJV[b][c].length, seen = {}, out = []; for (var o = a; o < a + n; o++) (VP[o] || []).forEach(function (i) { var p = D.P[i]; if (!seen[p.n]) { seen[p.n] = 1; out.push(p); } }); return out; };
+    return { load: load, prep: prep, data: function () { return D; }, xy: xy, refOf: refOf, chapterPlaces: chapterPlaces, ready: function () { return !!D; } };
+  })();
+
+  (function () {
+    var e3 = SX.e3;
+    var J = [
+      { id: 'abraham', n: 'Abraham', d: 'From Ur to the land God promised', s: [['Ur 1', 'Genesis 11:31', 'Terah leaves Ur of the Chaldees with Abram and Sarai.'], ['Haran', 'Genesis 12:4', 'At seventy-five, Abram leaves Haran as the Lord told him.'], ['Shechem', 'Genesis 12:6-7', 'The Lord appears: "Unto thy seed will I give this land."'], ['Bethel 1', 'Genesis 12:8', 'Abram builds an altar and calls on the name of the Lord.'], ['Egypt', 'Genesis 12:10', 'A famine drives Abram down into Egypt.'], ['Mamre', 'Genesis 13:18', 'Abram settles by the oaks of Mamre in Hebron.'], ['Beersheba 1', 'Genesis 21:33', 'Abraham calls on the everlasting God at Beersheba.'], ['Moriah', 'Genesis 22:2', 'God tests Abraham in the land of Moriah.']] },
+      { id: 'exodus', n: 'The Exodus', d: 'Out of Egypt to the Promised Land (traditional route; many places are uncertain)', s: [['Rameses', 'Exodus 12:37', 'Israel sets out from Rameses.'], ['Succoth 2', 'Exodus 13:20', 'From Succoth they camp at the edge of the wilderness.'], ['Red Sea 1', 'Exodus 14:21-22', 'The Lord parts the sea and Israel walks through on dry ground.'], ['Marah', 'Exodus 15:23-25', 'Bitter water is made sweet.'], ['Elim', 'Exodus 15:27', 'Twelve wells of water and seventy palm trees.'], ['Mount Sinai', 'Exodus 19:20', 'The Lord comes down on Mount Sinai and gives the law.'], ['Kadesh-barnea', 'Numbers 13:26', 'The spies return to Kadesh with fruit of the land.'], ['Mount Nebo', 'Deuteronomy 34:1', 'Moses sees the land from Mount Nebo.'], ['Jordan', 'Joshua 3:17', 'Israel crosses the Jordan on dry ground.'], ['Jericho 1', 'Joshua 6:20', 'The walls of Jericho fall down flat.']] },
+      { id: 'jesus', n: 'The life of Jesus', d: 'From Bethlehem to the empty tomb', s: [['Bethlehem 1', 'Luke 2:7', 'Jesus is born and laid in a manger.'], ['Egypt', 'Matthew 2:14', 'Joseph takes the child and his mother into Egypt.'], ['Nazareth', 'Matthew 2:23', 'Jesus grows up in Nazareth.'], ['Bethany 2', 'John 1:28-29', 'John the Baptist: "Behold the Lamb of God."'], ['Cana', 'John 2:11', 'The first miracle: water made wine.'], ['Capernaum', 'Matthew 4:13', 'Jesus makes his home in Capernaum.'], ['Sea of Galilee', 'Matthew 14:25', 'Jesus walks on the sea.'], ['Bethsaida 1', 'Luke 9:10', 'Near Bethsaida he feeds five thousand.'], ['Caesarea Philippi', 'Matthew 16:16', 'Peter: "Thou art the Christ, the Son of the living God."'], ['Jericho 1', 'Luke 19:5', 'Zacchaeus comes down from the tree.'], ['Bethany 1', 'John 11:43-44', 'Lazarus is raised from the dead.'], ['Jerusalem', 'Matthew 21:9-10', 'Jesus rides into Jerusalem.'], ['Gethsemane', 'Matthew 26:39', 'Jesus prays in Gethsemane.'], ['Golgotha', 'John 19:17-18', 'Jesus is crucified at Golgotha.'], ['Jerusalem', 'Luke 24:6', 'He is not here, but is risen.'], ['Emmaus', 'Luke 24:31', 'The risen Jesus is known in the breaking of bread.']] },
+      { id: 'paul1', n: 'Paul’s first journey', d: 'Acts 13 to 14', s: [['Antioch 1', 'Acts 13:2-3', 'The Holy Ghost sends Barnabas and Saul.'], ['Seleucia', 'Acts 13:4', 'They sail from Seleucia.'], ['Salamis', 'Acts 13:5', 'They preach in the synagogues of Salamis.'], ['Paphos', 'Acts 13:12', 'The governor believes.'], ['Perga', 'Acts 13:13', 'John Mark goes back to Jerusalem.'], ['Antioch 2', 'Acts 13:48', 'Many Gentiles believe in Pisidian Antioch.'], ['Iconium', 'Acts 14:1', 'A great multitude believes.'], ['Lystra', 'Acts 14:10', 'A man lame from birth leaps and walks.'], ['Derbe', 'Acts 14:21', 'They preach the gospel and teach many.'], ['Attalia', 'Acts 14:25', 'Down to Attalia.'], ['Antioch 1', 'Acts 14:27', 'God has opened the door of faith to the Gentiles.']] },
+      { id: 'paul2', n: 'Paul’s second journey', d: 'Acts 15:36 to 18:22', s: [['Antioch 1', 'Acts 15:40', 'Paul chooses Silas.'], ['Lystra', 'Acts 16:1', 'Timothy joins them.'], ['Troas', 'Acts 16:9', 'A vision: "Come over into Macedonia, and help us."'], ['Neapolis', 'Acts 16:11', 'They sail to Neapolis.'], ['Philippi', 'Acts 16:25-26', 'Praying and singing at midnight, then an earthquake.'], ['Thessalonica', 'Acts 17:4', 'Some believe and join Paul and Silas.'], ['Berea', 'Acts 17:11', 'They search the Scriptures daily.'], ['Athens', 'Acts 17:23', 'To the unknown God.'], ['Corinth', 'Acts 18:9-10', '"Be not afraid, but speak."'], ['Cenchreae', 'Acts 18:18', 'Paul sails from Cenchrea.'], ['Ephesus', 'Acts 18:19', 'He reasons with the Jews at Ephesus.'], ['Caesarea', 'Acts 18:22', 'Landing at Caesarea.'], ['Antioch 1', 'Acts 18:22', 'Back to Antioch.']] },
+      { id: 'paul3', n: 'Paul’s third journey', d: 'Acts 18:23 to 21:17', s: [['Antioch 1', 'Acts 18:23', 'Strengthening all the disciples.'], ['Ephesus', 'Acts 19:10', 'Two years: all Asia hears the word.'], ['Philippi', 'Acts 20:6', 'After the days of unleavened bread.'], ['Troas', 'Acts 20:9-10', 'Eutychus falls from a window and is raised.'], ['Assos', 'Acts 20:13', 'Paul walks to Assos.'], ['Mitylene', 'Acts 20:14', 'On to Mitylene.'], ['Miletus', 'Acts 20:36', 'Paul prays with the Ephesian elders.'], ['Rhodes 1', 'Acts 21:1', 'By Coos and Rhodes.'], ['Patara', 'Acts 21:1', 'A ship to Phenicia.'], ['Tyre', 'Acts 21:5', 'They kneel on the shore and pray.'], ['Ptolemais', 'Acts 21:7', 'A day with the brethren.'], ['Caesarea', 'Acts 21:13', '"Ready to die at Jerusalem for the name of the Lord."'], ['Jerusalem', 'Acts 21:17', 'The brethren receive them gladly.']] },
+      { id: 'rome', n: 'The voyage to Rome', d: 'Acts 27 to 28', s: [['Caesarea', 'Acts 27:1', 'Paul sails as a prisoner.'], ['Sidon', 'Acts 27:3', 'Julius lets Paul visit his friends.'], ['Myra', 'Acts 27:6', 'A ship of Alexandria bound for Italy.'], ['Fair Havens', 'Acts 27:8', 'The fair havens in Crete.'], ['Malta', 'Acts 28:1', 'Shipwrecked, all safe on Melita.'], ['Syracuse', 'Acts 28:12', 'Three days at Syracuse.'], ['Rhegium', 'Acts 28:13', 'Rhegium.'], ['Puteoli', 'Acts 28:14', 'Brethren at Puteoli.'], ['Rome', 'Acts 28:31', 'Preaching the kingdom of God in Rome, no man forbidding him.']] }
+    ];
+    var M = { vb: null, sel: null, j: null, js: 0, q: '', list: false, more: 0 };
+    var full = function () { var D = MAPX.data(), c = MAPX.xy(35.2, 31.8); return [c[0] - D.w / 2, c[1] - D.h / 2, D.w, D.h]; };
+    var holy = function () { var a = MAPX.xy(33.9, 33.6), b = MAPX.xy(36.4, 29.9); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; };
+    var aspect = function () { var box = document.querySelector('.mpsvg'); return box && box.clientHeight ? box.clientWidth / box.clientHeight : 0.65; };
+    var clampV = function (vb) { var D = MAPX.data(), ar = aspect(), w = vb[2], h = w / ar; if (w > D.w) { w = D.w; h = w / ar; } if (h > D.h) { h = D.h; w = h * ar; } var cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2, x = Math.max(0, Math.min(D.w - w, cx - w / 2)), y = Math.max(0, Math.min(D.h - h, cy - h / 2)); return [x, y, w, h]; };
+    var fit = function (vb) { var ar = aspect(), w = vb[2], h = vb[3]; if (w / h > ar) h = w / ar; else w = h * ar; return clampV([vb[0] + vb[2] / 2 - w / 2, vb[1] + vb[3] / 2 - h / 2, w, h]); };
+    var center = function (p, w) { var c = MAPX.xy(p.lon, p.lat); w = w || Math.min(M.vb ? M.vb[2] : 200, 160); return fit([c[0] - w / 2, c[1] - w / 2, w, w]); };
+    var svgBase = null;
+    var base = function () { if (svgBase) return svgBase; var D = MAPX.data(); svgBase = '<rect x="-2000" y="-2000" width="' + (D.w + 4000) + '" height="' + (D.h + 4000) + '" class="mpsea"/><path class="mpland" d="' + D.land + '"/><path class="mplake" d="' + D.lakes + '"/><path class="mpriver" d="' + D.rivers + '"/>'; return svgBase; };
+    var overlay = function () {
+      var D = MAPX.data(), vb = M.vb, z = vb[2], o = '', lab = [], r = z / 160, fs = z / 34;
+      var inV = function (x, y) { return x >= vb[0] - 5 && x <= vb[0] + vb[2] + 5 && y >= vb[1] - 5 && y <= vb[1] + vb[3] + 5; };
+      var limit = z > 2500 ? 28 : z > 1200 ? 45 : z > 500 ? 60 : 90, shown = 0, used = [];
+      if (M.j) { var JJ = J.filter(function (x) { return x.id === M.j; })[0], pts = JJ.s.map(function (s) { var p = D.byF[s[0]]; return p ? MAPX.xy(p.lon, p.lat) : null; }).filter(Boolean); o += '<polyline class="mproute" points="' + pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" style="stroke-width:' + (r * 0.9).toFixed(2) + ';stroke-dasharray:' + (r * 2.5).toFixed(1) + ' ' + (r * 1.6).toFixed(1) + '"/>'; JJ.s.forEach(function (s, i) { var p = D.byF[s[0]]; if (!p) return; var q = MAPX.xy(p.lon, p.lat), on = i === M.js; o += '<g class="mpstop' + (on ? ' on' : '') + '" data-act="mpstep" data-i="' + i + '"><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (r * (on ? 3.2 : 2.3)).toFixed(2) + '"/><text x="' + q[0].toFixed(1) + '" y="' + (q[1] + r * 0.9).toFixed(1) + '" style="font-size:' + (r * 2.6).toFixed(1) + 'px">' + (i + 1) + '</text></g>'; used.push(p.n); lab.push([q, p.n, on]); }); }
+      else D.P.forEach(function (p) { var q = MAPX.xy(p.lon, p.lat); if (!inV(q[0], q[1])) return; var big = shown < limit && p.v.length >= (z > 1500 ? 15 : z > 600 ? 5 : 1); if (big) { shown++; lab.push([q, p.n, false, p]); } if (big || z < 900) o += '<circle class="mpdot' + (M.sel === p.i ? ' on' : '') + '" data-act="mpsel" data-p="' + p.i + '" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (r * (big ? 1.1 : 0.7)).toFixed(2) + '"/>'; });
+      if (M.sel != null && !M.j) { var sp = D.P[M.sel], sq = MAPX.xy(sp.lon, sp.lat); o += '<circle class="mpring" cx="' + sq[0].toFixed(1) + '" cy="' + sq[1].toFixed(1) + '" r="' + (r * 2.6).toFixed(2) + '"/>'; if (!lab.some(function (l) { return l[1] === sp.n; })) lab.push([sq, sp.n, true, sp]); }
+      var boxes = [];
+      lab.forEach(function (l) { var w = l[1].length * fs * 0.55, x = l[0][0] + r * 1.8, y = l[0][1] + fs * 0.35, bx = [x, y - fs, x + w, y + 2]; if (!l[2] && boxes.some(function (b) { return !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]); })) return; boxes.push(bx); o += '<text class="mplab' + (l[2] ? ' on' : '') + '"' + (l[3] ? ' data-act="mpsel" data-p="' + l[3].i + '"' : '') + ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" style="font-size:' + fs.toFixed(2) + 'px;stroke-width:' + (fs * 0.22).toFixed(2) + 'px">' + e3(l[1]) + '</text>'; });
+      return o;
+    };
+    var draw = function () { var s = document.querySelector('.mpsvg svg'); if (!s || !M.vb) return; M.vb = clampV(M.vb); s.setAttribute('viewBox', M.vb.map(function (n) { return n.toFixed(1); }).join(' ')); var g = s.querySelector('.mpov'); if (g) g.innerHTML = overlay(); };
+    var raf = 0, redraw = function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; draw(); }); };
+    var panel = function () {
+      var D = MAPX.data();
+      if (M.j) { var JJ = J.filter(function (x) { return x.id === M.j; })[0], s = JJ.s[M.js], p = D.byF[s[0]]; return '<div class="mppanel"><div class="mpph"><div><small>' + e3(JJ.n) + ' · ' + (M.js + 1) + ' of ' + JJ.s.length + '</small><h2>' + e3(p ? p.n : s[0]) + '</h2></div><button class="ib" data-act="mpjx" aria-label="Close the journey">' + ic('x', 18) + '</button></div><p class="mpline">' + e3(s[2]) + '</p>' + SX.quote(s[1], null, 'mpq') + '<div class="mprow"><button class="mpb" data-act="mpstep" data-i="' + (M.js - 1) + '"' + (M.js ? '' : ' disabled') + '>' + ic('cl', 16) + ' Back</button><button class="mpb" data-act="wzgo" data-r="' + e3(s[1].replace(/-\d+$/, '')) + '">' + ic('book', 15) + ' Read</button><button class="mpb pri" data-act="mpstep" data-i="' + (M.js + 1) + '"' + (M.js < JJ.s.length - 1 ? '' : ' disabled') + '>Next ' + ic('cr', 16) + '</button></div></div>'; }
+      if (M.sel != null) {
+        var P = D.P[M.sel], n = P.v.length, show = P.v.slice(0, 12 + M.more);
+        return '<div class="mppanel"><div class="mpph"><div><small>' + e3(P.t ? P.t.charAt(0).toUpperCase() + P.t.slice(1) : 'Place') + ' · named in ' + n + ' verse' + (n === 1 ? '' : 's') + '</small><h2>' + e3(P.n) + '</h2></div><button class="ib" data-act="mpselx" aria-label="Close">' + ic('x', 18) + '</button></div><div class="mpvs">' +
+          show.map(function (o) { var r = MAPX.refOf(o); var t = ''; try { var x = REFX(r); t = x; } catch (e) {} return '<button class="mpv" data-act="wzgo" data-r="' + e3(r) + '"><b>' + e3(SX.name(r)) + '</b><span>' + e3(t) + '</span></button>'; }).join('') + (n > show.length ? '<button class="mpb" data-act="mpmore">Show more (' + (n - show.length) + ')</button>' : '') + '</div></div>';
+      }
+      if (M.list) return '<div class="mppanel"><div class="mpph"><div><small>Follow step by step</small><h2>Journeys</h2></div><button class="ib" data-act="mplist" aria-label="Close">' + ic('x', 18) + '</button></div>' + J.map(function (x) { return '<button class="mpj" data-act="mpj" data-j="' + x.id + '"><b>' + e3(x.n) + '</b><span>' + e3(x.d) + ' · ' + x.s.length + ' stops</span></button>'; }).join('') + '</div>';
+      if (M.q) { var q = M.q.toLowerCase(), R = D.P.filter(function (p) { return p.n.toLowerCase().indexOf(q) === 0; }).concat(D.P.filter(function (p) { var k = p.n.toLowerCase(); return k.indexOf(q) > 0; })).slice(0, 12); return '<div class="mppanel">' + (R.length ? R.map(function (p) { return '<button class="mpj" data-act="mpsel" data-p="' + p.i + '" data-go="1"><b>' + e3(p.n) + '</b><span>' + e3(p.t || 'place') + ' · ' + p.v.length + ' verse' + (p.v.length === 1 ? '' : 's') + '</span></button>'; }).join('') : '<p class="mpdim">No place by that name.</p>') + '</div>'; }
+      return '';
+    };
+    var REFX = function (r) { var x = SX.text(r, 'KJV'); return x ? x.t : ''; };
+    var page = function () {
+      if (!MAPX.ready()) return '<div class="mp">' + SX.head('Bible maps', 'Places of the Bible') + '<p class="mpdim">Opening the maps…</p></div>';
+      var D = MAPX.data(); if (!M.vb) M.vb = full();
+      return '<div class="mp"><div class="mptop"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><input id="mpq" type="search" placeholder="Find a place" value="' + e3(M.q) + '" autocomplete="off" aria-label="Find a place"><button class="mpb" data-act="mplist">' + ic('path', 15) + ' Journeys</button></div>' +
+        '<div class="mpsvg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="' + M.vb.join(' ') + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the lands of the Bible">' + base() + '<g class="mpov">' + overlay() + '</g></svg>' +
+        '<div class="mpzoom"><button data-act="mpz" data-z="0.6" aria-label="Zoom in">+</button><button data-act="mpz" data-z="1.6" aria-label="Zoom out">−</button><button data-act="mphome" aria-label="Whole map">' + ic('globe', 16) + '</button><button data-act="mpholy" aria-label="The Holy Land">IL</button></div>' +
+        '<p class="mpcred">' + e3(D.credit) + '</p></div>' + panel() + '</div>';
+    };
+    var size = function () { var m = document.querySelector('.mp'); if (!m) return; var tb = document.getElementById('mtab'), bot = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect().height : 0; m.style.height = Math.max(320, innerHeight - m.getBoundingClientRect().top - bot) + 'px'; };
+    addEventListener('resize', function () { if (view === 'maps') { size(); if (M.vb) { M.vb = fit(M.vb); draw(); } } });
+    var paintPanel = function () { var m = document.querySelector('.mp'); if (!m) return; var old = m.querySelector('.mppanel'), h = panel(); if (old) { if (h) old.outerHTML = h; else old.remove(); } else if (h) m.insertAdjacentHTML('beforeend', h); };
+    // drag, pinch and wheel
+    var pts = {}, start = null;
+    var toMap = function (el, cx, cy) { var r = el.getBoundingClientRect(), vb = M.vb, sc = Math.max(vb[2] / r.width, vb[3] / r.height), ox = (r.width * sc - vb[2]) / 2, oy = (r.height * sc - vb[3]) / 2; return [vb[0] - ox + (cx - r.left) * sc, vb[1] - oy + (cy - r.top) * sc, sc]; };
+    var zoomAt = function (el, cx, cy, f) { var D = MAPX.data(), m = toMap(el, cx, cy), w = M.vb[2] * f, h = M.vb[3] * f; if (w < 12 || (f > 1 && M.vb[2] >= D.w - 1) || (f > 1 && M.vb[3] >= D.h - 1)) return; M.vb = [m[0] - (m[0] - M.vb[0]) * f, m[1] - (m[1] - M.vb[1]) * f, w, h]; redraw(); };
+    document.addEventListener('pointerdown', function (e) { var el = e.target.closest && e.target.closest('.mpsvg svg'); if (!el || view !== 'maps') return; pts[e.pointerId] = [e.clientX, e.clientY]; start = { vb: M.vb.slice(), p: JSON.parse(JSON.stringify(pts)), moved: false }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    document.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || view !== 'maps') return; var el = document.querySelector('.mpsvg svg'); if (!el) return; pts[e.pointerId] = [e.clientX, e.clientY];
+      var ids = Object.keys(pts), r = el.getBoundingClientRect(), sc = Math.max(start.vb[2] / r.width, start.vb[3] / r.height);
+      if (ids.length === 1) { var a = start.p[ids[0]] || pts[ids[0]], dx = pts[ids[0]][0] - a[0], dy = pts[ids[0]][1] - a[1]; if (Math.abs(dx) + Math.abs(dy) > 6) start.moved = true; M.vb = [start.vb[0] - dx * sc, start.vb[1] - dy * sc, start.vb[2], start.vb[3]]; redraw(); }
+      else if (ids.length >= 2) { var A0 = start.p[ids[0]], B0 = start.p[ids[1]], A = pts[ids[0]], B = pts[ids[1]]; if (!A0 || !B0) { start = { vb: M.vb.slice(), p: JSON.parse(JSON.stringify(pts)), moved: true }; return; } var d0 = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]), d1 = Math.hypot(A[0] - B[0], A[1] - B[1]); if (d0 < 10 || d1 < 10) return; start.moved = true; var f = d0 / d1, D = MAPX.data(), w = start.vb[2] * f; if (w < 12 || w > D.w * 1.6) return; var mx = (A0[0] + B0[0]) / 2, my = (A0[1] + B0[1]) / 2, nx = (A[0] + B[0]) / 2, ny = (A[1] + B[1]) / 2; var ox = (r.width * sc - start.vb[2]) / 2, oy = (r.height * sc - start.vb[3]) / 2, wx = start.vb[0] - ox + (mx - r.left) * sc, wy = start.vb[1] - oy + (my - r.top) * sc; var sc2 = sc * f, ox2 = (r.width * sc2 - w) / 2, oy2 = (r.height * sc2 - start.vb[3] * f) / 2; M.vb = [wx - (nx - r.left) * sc2 + ox2, wy - (ny - r.top) * sc2 + oy2, w, start.vb[3] * f]; redraw(); }
+    });
+    var up = function (e) { if (!pts[e.pointerId]) return; delete pts[e.pointerId]; if (start && start.moved) { M.dragged = Date.now(); } if (Object.keys(pts).length) start = { vb: M.vb.slice(), p: JSON.parse(JSON.stringify(pts)), moved: true }; };
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    document.addEventListener('click', function (e) { if (M.dragged && Date.now() - M.dragged < 300 && e.target.closest && e.target.closest('.mpsvg svg')) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('wheel', function (e) { var el = e.target.closest && e.target.closest('.mpsvg svg'); if (!el || view !== 'maps') return; e.preventDefault(); zoomAt(el, e.clientX, e.clientY, e.deltaY > 0 ? 1.18 : 1 / 1.18); }, { passive: false });
+    document.addEventListener('input', function (e) { if (e.target && e.target.id === 'mpq' && view === 'maps') { M.q = e.target.value.trim(); M.sel = null; M.list = false; M.j = null; paintPanel(); redraw(); } });
+    // the reader: places in this chapter
+    var rdM = readHtml;
+    readHtml = function () {
+      var h = rdM.apply(this, arguments);
+      try { if (!MAPX.ready()) { MAPX.load(function () { if (view === 'read') render(); }); return h; }
+        var L = MAPX.chapterPlaces(cur.b, cur.c).slice(0, 10); if (!L.length) return h;
+        var chips = '<div class="mpchips"><span>' + ic('globe', 14) + ' Places</span>' + L.map(function (p) { return '<button data-act="mapgo" data-p="' + p.i + '">' + e3(p.n) + '</button>'; }).join('') + '</div>';
+        var at = h.indexOf('</header>', h.indexOf('<header class="chead">')); return at < 0 ? h : h.slice(0, at + 9) + chips + h.slice(at + 9);
+      } catch (e) { return h; }
+    };
+    setTimeout(function () { MAPX.load(); }, 6000);
+    var rM = render;
+    render = function () {
+      var r = rM.apply(this, arguments);
+      if (view === 'maps') { SX.page('maps', page()); document.body.classList.add('mpon'); size(); if (!MAPX.ready()) MAPX.load(function () { if (view === 'maps') { render(); if (M.pend != null) { var D = MAPX.data(); M.vb = center(D.P[M.pend], 60); M.sel = M.pend; M.pend = null; render(); } } }); else if (M.vb && !M.fitted) { M.fitted = true; M.vb = fit(M.vb); draw(); } }
+      else document.body.classList.remove('mpon');
+      SX.menu('maps', 'Bible maps', '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>', 'study', 'topics');
+      return r;
+    };
+    var aM = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'maps': view = 'maps'; if (innerWidth <= 800) side = false; M.sel = null; M.j = null; M.list = false; M.q = ''; M.vb = null; M.fitted = false; try { sv(); } catch (e) {} render(); SX.top(); return;
+        case 'mapgo': { var go = function () { var D = MAPX.data(), p = D.P[+d.p]; if (!p) return; view = 'maps'; if (innerWidth <= 800) side = false; M.j = null; M.list = false; M.q = ''; M.sel = p.i; M.more = 0; M.fitted = true; render(); M.vb = center(p, 60); draw(); }; if (MAPX.ready()) go(); else MAPX.load(go); return; }
+        case 'mpsel': M.sel = +d.p; M.more = 0; M.list = false; if (d.go) { M.q = ''; var i = document.getElementById('mpq'); if (i) i.value = ''; M.vb = center(MAPX.data().P[M.sel], 60); } paintPanel(); redraw(); return;
+        case 'mpselx': M.sel = null; paintPanel(); redraw(); return;
+        case 'mpmore': M.more += 30; paintPanel(); return;
+        case 'mplist': M.list = !M.list; M.sel = null; M.q = ''; paintPanel(); return;
+        case 'mpj': { M.j = d.j; M.js = 0; M.list = false; M.sel = null; var JJ = J.filter(function (x) { return x.id === d.j; })[0], D = MAPX.data(), xs = [], ys = []; JJ.s.forEach(function (s) { var p = D.byF[s[0]]; if (p) { var q = MAPX.xy(p.lon, p.lat); xs.push(q[0]); ys.push(q[1]); } }); var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), pad = Math.max(20, (x1 - x0) * 0.15); M.vb = fit([x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2]); paintPanel(); draw(); return; }
+        case 'mpstep': { var JJ2 = J.filter(function (x) { return x.id === M.j; })[0]; if (!JJ2) return; M.js = Math.max(0, Math.min(JJ2.s.length - 1, +d.i)); var p2 = MAPX.data().byF[JJ2.s[M.js][0]]; if (p2) { var q2 = MAPX.xy(p2.lon, p2.lat), vb = M.vb; if (q2[0] < vb[0] || q2[0] > vb[0] + vb[2] || q2[1] < vb[1] || q2[1] > vb[1] + vb[3]) M.vb = [q2[0] - vb[2] / 2, q2[1] - vb[3] / 2, vb[2], vb[3]]; } paintPanel(); draw(); return; }
+        case 'mpjx': M.j = null; paintPanel(); redraw(); return;
+        case 'mpz': { var el = document.querySelector('.mpsvg svg'); if (!el) return; var r = el.getBoundingClientRect(); zoomAt(el, r.left + r.width / 2, r.top + r.height / 2, +d.z); return; }
+        case 'mphome': M.vb = fit(full()); draw(); return;
+        case 'mpholy': M.vb = fit(holy()); draw(); return;
+      }
+      return aM(a, d);
+    };
+    window.__maps = { J: J, state: M, x: MAPX };
+  })();
+
+  (function () {
+    var e3 = SX.e3;
+    // [year (negative = BC), title, reference, place (map), era]; years are approximate, as the page says
+    var EV = [
+      [null, 'Creation', 'Genesis 1:1', '', 'The beginning'], [null, 'The fall', 'Genesis 3:6', '', 'The beginning'], [null, 'The flood', 'Genesis 7:17', 'Ararat', 'The beginning'], [null, 'The tower of Babel', 'Genesis 11:9', '', 'The beginning'],
+      [-2091, 'God calls Abram', 'Genesis 12:1', 'Haran', 'The patriarchs'], [-2066, 'Isaac is born', 'Genesis 21:2-3', 'Beersheba 1', 'The patriarchs'], [-2006, 'Jacob and Esau are born', 'Genesis 25:26', '', 'The patriarchs'], [-1929, 'Jacob’s ladder at Bethel', 'Genesis 28:12', 'Bethel 1', 'The patriarchs'], [-1898, 'Joseph is sold into Egypt', 'Genesis 37:28', 'Egypt', 'The patriarchs'], [-1876, 'Jacob’s family moves to Egypt', 'Genesis 46:6', 'Goshen 1', 'The patriarchs'],
+      [-1526, 'Moses is born', 'Exodus 2:10', 'Egypt', 'Exodus and conquest'], [-1446, 'The Passover and the Exodus', 'Exodus 12:13', 'Rameses', 'Exodus and conquest'], [-1446, 'The law at Mount Sinai', 'Exodus 20:2-3', 'Mount Sinai', 'Exodus and conquest'], [-1406, 'Moses sees the land and dies', 'Deuteronomy 34:4-5', 'Mount Nebo', 'Exodus and conquest'], [-1406, 'Jericho falls', 'Joshua 6:20', 'Jericho 1', 'Exodus and conquest'],
+      [-1209, 'Deborah judges Israel', 'Judges 4:4', '', 'The judges'], [-1169, 'Gideon and the three hundred', 'Judges 7:7', '', 'The judges'], [-1140, 'Ruth and Naomi come to Bethlehem', 'Ruth 1:16', 'Bethlehem 1', 'The judges'], [-1075, 'Samson', 'Judges 16:28', 'Gaza', 'The judges'], [-1105, 'Samuel is born', '1 Samuel 1:20', 'Shiloh', 'The judges'],
+      [-1050, 'Saul becomes king', '1 Samuel 10:1', 'Gibeah 1', 'The kingdom'], [-1025, 'David and Goliath', '1 Samuel 17:45', '', 'The kingdom'], [-1010, 'David becomes king', '2 Samuel 5:3-4', 'Hebron', 'The kingdom'], [-1003, 'David takes Jerusalem', '2 Samuel 5:7', 'Jerusalem', 'The kingdom'], [-970, 'Solomon becomes king', '1 Kings 3:9', 'Jerusalem', 'The kingdom'], [-959, 'Solomon dedicates the temple', '1 Kings 8:27', 'Jerusalem', 'The kingdom'], [-930, 'The kingdom divides', '1 Kings 12:19-20', 'Shechem', 'The kingdom'],
+      [-860, 'Elijah on Mount Carmel', '1 Kings 18:38-39', 'Mount Carmel', 'Prophets and kings'], [-848, 'Elisha receives Elijah’s mantle', '2 Kings 2:13-14', 'Jordan', 'Prophets and kings'], [-785, 'Jonah preaches to Nineveh', 'Jonah 3:5', 'Nineveh', 'Prophets and kings'], [-760, 'Amos prophesies', 'Amos 5:24', '', 'Prophets and kings'], [-740, 'Isaiah sees the Lord', 'Isaiah 6:8', 'Jerusalem', 'Prophets and kings'], [-722, 'Samaria falls to Assyria', '2 Kings 17:6', 'Samaria 1', 'Prophets and kings'], [-701, 'Jerusalem is saved from Sennacherib', '2 Kings 19:35', 'Jerusalem', 'Prophets and kings'], [-622, 'Josiah finds the book of the law', '2 Kings 22:8', 'Jerusalem', 'Prophets and kings'], [-627, 'Jeremiah is called', 'Jeremiah 1:5', '', 'Prophets and kings'],
+      [-605, 'Daniel taken to Babylon', 'Daniel 1:6', 'Babylon 1', 'Exile and return'], [-593, 'Ezekiel’s vision', 'Ezekiel 1:1', '', 'Exile and return'], [-586, 'Jerusalem and the temple destroyed', '2 Kings 25:9', 'Jerusalem', 'Exile and return'], [-539, 'Daniel in the lions’ den', 'Daniel 6:22', 'Babylon 1', 'Exile and return'], [-538, 'Cyrus lets the Jews go home', 'Ezra 1:3', 'Babylon 1', 'Exile and return'], [-516, 'The second temple is finished', 'Ezra 6:15', 'Jerusalem', 'Exile and return'], [-479, 'Esther becomes queen', 'Esther 2:17', 'Susa', 'Exile and return'], [-458, 'Ezra comes to Jerusalem', 'Ezra 7:10', 'Jerusalem', 'Exile and return'], [-445, 'Nehemiah rebuilds the walls', 'Nehemiah 6:15', 'Jerusalem', 'Exile and return'], [-430, 'Malachi, the last of the Old Testament prophets', 'Malachi 3:1', '', 'Exile and return'],
+      [-5, 'Jesus is born', 'Luke 2:11', 'Bethlehem 1', 'Jesus'], [8, 'Jesus in the temple at twelve', 'Luke 2:49', 'Jerusalem', 'Jesus'], [27, 'Jesus is baptised', 'Matthew 3:16-17', 'Jordan', 'Jesus'], [27, 'Water into wine at Cana', 'John 2:11', 'Cana', 'Jesus'], [28, 'The Sermon on the Mount', 'Matthew 5:3', 'Galilee 1', 'Jesus'], [29, 'Feeding the five thousand', 'John 6:11', 'Bethsaida 1', 'Jesus'], [29, 'Peter: Thou art the Christ', 'Matthew 16:16', 'Caesarea Philippi', 'Jesus'], [30, 'Lazarus raised', 'John 11:25', 'Bethany 1', 'Jesus'], [30, 'Jesus is crucified', 'Luke 23:33-34', 'Golgotha', 'Jesus'], [30, 'Jesus rises from the dead', 'Matthew 28:6', 'Jerusalem', 'Jesus'], [30, 'Jesus ascends', 'Acts 1:9', 'Mount of Olives', 'Jesus'],
+      [30, 'Pentecost: the Holy Spirit comes', 'Acts 2:4', 'Jerusalem', 'The early church'], [34, 'Stephen is stoned', 'Acts 7:59-60', 'Jerusalem', 'The early church'], [35, 'Saul meets Jesus on the road to Damascus', 'Acts 9:4-5', 'Damascus', 'The early church'], [40, 'Peter and Cornelius', 'Acts 10:34-35', 'Caesarea', 'The early church'], [46, 'Paul’s first journey', 'Acts 13:2', 'Antioch 1', 'The early church'], [49, 'The council at Jerusalem', 'Acts 15:11', 'Jerusalem', 'The early church'], [50, 'Paul’s second journey', 'Acts 16:9', 'Troas', 'The early church'], [53, 'Paul’s third journey', 'Acts 19:10', 'Ephesus', 'The early church'], [57, 'Paul writes to the Romans', 'Romans 1:16', 'Corinth', 'The early church'], [60, 'Shipwreck on the way to Rome', 'Acts 27:44', 'Malta', 'The early church'], [61, 'Paul preaches in Rome', 'Acts 28:30-31', 'Rome', 'The early church'], [95, 'John sees the Revelation', 'Revelation 1:9', 'Patmos', 'The early church']
+    ];
+    EV.sort(function (a, b) { return a[0] == null && b[0] == null ? 0 : a[0] == null ? -1 : b[0] == null ? 1 : a[0] - b[0]; });
+    var T = { open: -1, era: null };
+    var yr = function (y) { if (y == null) return 'Before recorded dates'; return 'About ' + (y < 0 ? -y + ' BC' : 'AD ' + y); };
+    var ERAS = []; EV.forEach(function (e) { if (ERAS.indexOf(e[4]) < 0) ERAS.push(e[4]); });
+    var page = function () {
+      var h = '<div class="tl">' + SX.head('Bible timeline', 'From Creation to Revelation') + '<p class="tldim">Dates are approximate. Scholars differ, especially before about 1000 BC; this follows one traditional reckoning.</p><nav class="tleras">' + ERAS.map(function (e) { return '<button data-act="tlera" data-e="' + e3(e) + '">' + e3(e) + '</button>'; }).join('') + '</nav><ol class="tlist">';
+      var last = '';
+      EV.forEach(function (e, i) {
+        if (e[4] !== last) { last = e[4]; h += '<li class="tlera" id="tl-' + ERAS.indexOf(e[4]) + '"><h2>' + e3(e[4]) + '</h2></li>'; }
+        var on = T.open === i;
+        h += '<li class="tlev' + (on ? ' on' : '') + '"><button class="tlhd" data-act="tlopen" data-i="' + i + '" aria-expanded="' + on + '"><small>' + yr(e[0]) + '</small><b>' + e3(e[1]) + '</b><span>' + e3(SX.name(e[2])) + '</span></button>' +
+          (on ? '<div class="tlbody">' + SX.quote(e[2], null, 'tlq') + '<div class="tlrow"><button class="mpb" data-act="wzgo" data-r="' + e3(e[2].replace(/-\d+$/, '')) + '">' + ic('book', 15) + ' Read</button>' + (e[3] ? '<button class="mpb" data-act="tlmap" data-f="' + e3(e[3]) + '">' + ic('globe', 15) + ' On the map</button>' : '') + '</div></div>' : '') + '</li>';
+      });
+      return h + '</ol></div>';
+    };
+    var rT = render;
+    render = function () { var r = rT.apply(this, arguments); if (view === 'timeline') SX.page('timeline', page()); SX.menu('timeline', 'Bible timeline', '<path d="M12 3v18"/><circle cx="12" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><path d="M14 7h6M4 17h6"/>', 'study', 'maps'); return r; };
+    var aT = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'timeline': view = 'timeline'; if (innerWidth <= 800) side = false; T.open = -1; try { sv(); } catch (e) {} render(); SX.top(); return;
+        case 'tlopen': { var y = window.scrollY, m = document.getElementById('main'), my = m ? m.scrollTop : 0; T.open = T.open === +d.i ? -1 : +d.i; render(); if (m) m.scrollTop = my; window.scrollTo(0, y); return; }
+        case 'tlera': { var el = document.getElementById('tl-' + ERAS.indexOf(d.e)); if (el) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+        case 'tlmap': { var go = function () { var p = MAPX.data().byF[d.f]; if (p) act('mapgo', { p: p.i }); }; if (MAPX.ready()) go(); else MAPX.load(go); return; }
+      }
+      return aT(a, d);
+    };
+    window.__timeline = { EV: EV };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
