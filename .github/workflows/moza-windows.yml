@@ -1,0 +1,44 @@
+name: MOZA BUYING Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["moza/win-src/**", ".github/workflows/moza-windows.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Electron
+        shell: pwsh
+        run: |
+          $v = "33.4.11"
+          Invoke-WebRequest "https://github.com/electron/electron/releases/download/v$v/electron-v$v-win32-x64.zip" -OutFile electron.zip
+          New-Item -ItemType Directory -Force -Path moza/win-src/build/MozaBuying | Out-Null
+          Expand-Archive electron.zip -DestinationPath moza/win-src/build/MozaBuying -Force
+          Rename-Item "moza/win-src/build/MozaBuying/electron.exe" "Moza Buying.exe"
+          Remove-Item "moza/win-src/build/MozaBuying/resources/default_app.asar" -ErrorAction SilentlyContinue
+          Copy-Item -Recurse moza/win-src/app moza/win-src/build/MozaBuying/resources/app
+      - name: Icon and name
+        shell: pwsh
+        run: |
+          npm install --no-save rcedit@4
+          node -e "require('rcedit')('moza/win-src/build/MozaBuying/Moza Buying.exe',{icon:'moza/win-src/icon.ico','version-string':{ProductName:'MOZA BUYING',FileDescription:'MOZA BUYING',CompanyName:'UPSHIFTS',LegalCopyright:'UPSHIFTS',OriginalFilename:'Moza Buying.exe'}}).then(()=>console.log('ok'),e=>{console.error(e);process.exit(1)})"
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress; $env:Path += ";C:\Program Files (x86)\NSIS" }
+          $ver = (Select-String -Path moza/win-src/app/www/index.html -Pattern 'UPD_BUILD=(\d+)').Matches[0].Groups[1].Value
+          Set-Location moza/win-src
+          makensis /DVER=1.4.$ver installer.nsi
+          Get-Item MozaBuying-Setup.exe | Format-List Name,Length
+      - name: Put it on the download page
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view moza-windows 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create moza-windows --title "MOZA BUYING for Windows" --notes "Download MozaBuying-Setup.exe, double-click it, and MOZA BUYING installs with a desktop shortcut." --latest=false }
+          gh release upload moza-windows moza/win-src/MozaBuying-Setup.exe --clobber
