@@ -3129,3 +3129,48 @@ end $function$;
 
 revoke all on function public.together_state(uuid), public.together_set_mode(uuid, boolean, boolean), public.together_push_targets(uuid, text, int) from public, anon;
 grant execute on function public.together_state(uuid), public.together_set_mode(uuid, boolean, boolean), public.together_push_targets(uuid, text, int) to authenticated;
+
+
+-- ===== 8.6 Evening reminders (needs the pg_cron and pg_net extensions) =====
+create or replace function public.plan_reminders_due()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare r record; out jsonb := '[]'::jsonb;
+begin
+  for r in
+    with g as (
+      select g.id, g.name, g.plan_days, g.start_date from public.together_groups g
+      where g.lockstep and not g.wait_start and coalesce(g.kind, 'plan') <> 'prayer'
+    ), m as (
+      select g.id gid, g.name, g.plan_days, g.start_date, tm.user_id,
+        (select min(s) from generate_series(0, g.plan_days) s where not exists (select 1 from public.together_progress p where p.group_id = g.id and p.user_id = tm.user_id and p.day_index = s)) first_undone,
+        coalesce((select tz from public.manna_profiles mp where mp.user_id = tm.user_id), 'Africa/Johannesburg') tz
+      from g join public.together_members tm on tm.group_id = g.id
+    ), s as (
+      select m.*, min(first_undone) over (partition by gid) shared, count(*) over (partition by gid) members from m
+    )
+    select s.*, d.fcm_token,
+      (select string_agg(coalesce(pf.display_name, tm2.display_name, 'Someone'), ', ') from public.together_members tm2 left join public.profiles pf on pf.user_id = tm2.user_id
+         where tm2.group_id = s.gid and tm2.user_id <> s.user_id and exists (select 1 from public.together_progress p where p.group_id = s.gid and p.user_id = tm2.user_id and p.day_index = s.shared)) waiting
+    from s join public.notify_devices d on d.user_id = s.user_id and d.fcm_token is not null and coalesce((d.prefs->>'plans')::boolean, true)
+    where s.members >= 2 and s.shared < s.plan_days and s.first_undone = s.shared
+      and s.shared <= ((now() at time zone s.tz)::date - s.start_date)                 -- that day is due
+      and extract(hour from (now() at time zone s.tz)) between 19 and 21                -- evening where they are
+      and not exists (select 1 from public.together_push_log l where l.group_id = s.gid and l.user_id = s.user_id and l.kind = 'auto' and l.at > now() - interval '20 hours')
+  loop
+    out := out || jsonb_build_object('token', r.fcm_token, 'group', r.gid, 'user', r.user_id, 'day', r.shared,
+      'title', 'Day ' || (r.shared + 1) || ' is waiting',
+      'body', case when r.waiting is not null then r.waiting || ' finished Day ' || (r.shared + 1) || ' and ' || case when position(',' in r.waiting) > 0 then 'are' else 'is' end || ' waiting for you in ' || r.name || '.'
+                   else r.name || ': read today’s chapters so you can go on together.' end);
+  end loop;
+  -- one reminder per person per group per evening, however many phones they have
+  insert into public.together_push_log (group_id, user_id, kind, day_index)
+    select distinct (x->>'group')::uuid, (x->>'user')::uuid, 'auto', (x->>'day')::int from jsonb_array_elements(out) x;
+  return out;
+end $$;
+revoke all on function public.plan_reminders_due() from public, anon, authenticated;
+grant execute on function public.plan_reminders_due() to service_role;
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.unschedule(jobid) from cron.job where jobname = 'plan-evening-reminders';
+select cron.schedule('plan-evening-reminders', '*/30 * * * *', $cron$ select net.http_post(url := 'https://tolqqpdhtrmthkprtazh.supabase.co/functions/v1/push', body := '{"cron":"plan-reminders"}'::jsonb, headers := '{"Content-Type":"application/json"}'::jsonb, timeout_milliseconds := 20000); $cron$);

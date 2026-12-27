@@ -5,6 +5,7 @@
 // Games with friends (8.3): after a move, join, resignation or win, the player asks this function to tell their friend.
 // The database decides who and writes the words (og_push_targets), and the phone shows it as a normal notification.
 // Reading plans together (8.5): "your turn", reminders to finish the day, and joins, worded by together_push_targets.
+// Evening reminders (8.6): the cron job posts {cron:"plan-reminders"}; plan_reminders_due (service role only) picks who.
 // Needs the secret FCM_SERVICE_ACCOUNT: the Firebase service account JSON.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -60,6 +61,25 @@ Deno.serve(async (req) => {
   let body: any; try { body = await req.json(); } catch { return json(400, { error: "bad body" }); }
   // set-up check: can this server sign in to Google with the saved key? (sends nothing)
   if (body.check === true) { try { await googleToken(sa); return json(200, { ok: true, project: sa.project_id }); } catch (e) { return json(200, { ok: false, error: String((e as Error).message).slice(0, 200) }); } }
+  // ---- the scheduled evening reminders (called every 30 minutes by the database's cron job). The database decides who is
+  // due (evening where they are, not finished, once a day), so calling this early or often sends nothing extra.
+  if (body.cron === "plan-reminders") {
+    const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data, error } = await svc.rpc("plan_reminders_due");
+    if (error) return json(500, { error: error.message });
+    const due: any[] = (data || []).slice(0, 1000);
+    if (!due.length) return json(200, { ok: true, sent: 0 });
+    const byToken: Record<string, any> = {}; due.forEach((x) => { byToken[x.token] = x; });
+    try {
+      const { sent, gone } = await sendAll(sa, Object.keys(byToken), (tk) => { const x = byToken[tk]; return { message: { token: tk,
+        notification: { title: String(x.title).slice(0, 60), body: String(x.body).slice(0, 180) },
+        data: { t: "plan", g: String(x.group), k: "auto" },
+        android: { priority: "high", ttl: "10800s", collapse_key: "plan-" + x.group,
+          notification: { tag: "plan-" + x.group, icon: "ic_stat_verse", color: "#5b21b6", sound: "default" } } } }; });
+      if (gone.length) await svc.rpc("push_gone", { p_tokens: gone });
+      return json(200, { ok: true, sent, gone: gone.length });
+    } catch (e) { return json(500, { error: String((e as Error).message) }); }
+  }
   const auth = req.headers.get("Authorization") || "";
   if (!/^Bearer [A-Za-z0-9._-]+\.[A-Za-z0-9._-]+\.[A-Za-z0-9._-]+$/.test(auth)) return json(401, { error: "Sign in first." });
   // the member's own sign-in decides what they may do: the database checks it
