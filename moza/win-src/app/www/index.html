@@ -4036,7 +4036,7 @@ function rlLim(){var p=S.px||{};return{w:+p.clw>0?+p.clw:15e6,o:+p.clo>0?+p.clo:
 function fineOn(br){var t=0;S.entries.forEach(function(e){if(e.br==br)t+=nv(e.fwt)});return Math.round(t*100)/100}
 function dwtOn(br){var t=0,p=0;S.entries.forEach(function(e){if(e.br==br){t+=nv(e.dwt);p+=nv(e.pcs)}});return{d:Math.round(t*100)/100,p:p}}
 function rlBrs(){var L=typeof visBR=="function"?visBR():BR;if(S.view&&S.view!="All"&&L.indexOf(S.view)>=0)L=[S.view];return L}
-function rlList(){if(!S||!S.entries||(CLOUD&&!window.EOK))return[];var L=rlLim(),out=[];rlBrs().forEach(function(br){var has=S.entries.some(function(e){return e.br==br});if(!has)return;var c=cashOn(br),f=fineOn(br);
+function rlList(){if(!S||!S.entries||(CLOUD&&!window.EOK))return[];var L=rlLim(),out=[],d30=(function(){var d=new Date();d.setDate(d.getDate()-30);return ymd(d)})();rlBrs().forEach(function(br){/* v1.4.194: only branches that are buying (a buy in the last 30 days) get cash alerts, so Maputo (head office) does not */var has=S.entries.some(function(e){return e.br==br&&e.type=="buy"&&e.date>=d30});if(!has)return;var c=cashOn(br),f=fineOn(br);
  if(c<=L.o)out.push({k:"o",br:br,lv:"hi",ic:"🚨",t:"Please order money · "+br,d:"Cash is "+f0(c)+" MZN, below "+f0(L.o)+". Money is running out. Order now.",v:c});
  else if(c<=L.w)out.push({k:"w",br:br,lv:"me",ic:"💰",t:"Cash is running low · "+br,d:"Cash is "+f0(c)+" MZN, below "+f0(L.w)+". Plan the next money order.",v:c});
  if(f>=L.f)out.push({k:"f",br:br,lv:"go",ic:"📦",t:"Offload PZ · "+br,d:f2(f)+" g fine in stock (limit "+f0(L.f)+" g). Please offload what we have.",v:f})});return out}
@@ -7064,7 +7064,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=193,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=194,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(){
  if(!(typeof APP!="undefined"&&APP&&window.appGet))return;
  var skip="";try{skip=localStorage.getItem("upd_skip")||""}catch(e){}
