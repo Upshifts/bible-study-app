@@ -1,13 +1,13 @@
 {
- "web": 102,
- "bundle": "web-102.zip",
+ "web": 103,
+ "bundle": "web-103.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.4",
+ "apkName": "8.5",
  "apkMB": 32,
- "notes": "• Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders\n• Each day opens with a mind map of the readings and ends with questions and memory cards\n• For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife\n• Read together: invite your spouse or group, and see each other’s progress and answers",
+ "notes": "• Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished\n• When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day\n• Fixed: adding a cover picture to a Together group on Android",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.4"
+ "webName": "8.5"
 }

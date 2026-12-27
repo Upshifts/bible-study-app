@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 103, n: '8.5', items: [["Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished", "plans"], ["When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day", "plans"], ["Fixed: adding a cover picture to a Together group on Android", "together"]] },
       { v: 102, n: '8.4', items: [["Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders", "plans"], ["Each day opens with a mind map of the readings and ends with questions and memory cards", "plans"], ["For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife", "plans"], ["Read together: invite your spouse or group, and see each other’s progress and answers", "plans"]] },
       { v: 101, n: '8.3', items: [["“Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed", "kingdom"], ["Turn game notifications on or off in the Prayer Room’s notification settings", "together"]] },
       { v: 100, n: '8.2', items: [["Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game", "kingdom"]] },
@@ -7383,10 +7384,10 @@
       return '<form class="tgform" data-tgform="create">' +
         '<label>Group name<input name="name" maxlength="60" required value="' + e3(c.name) + '" placeholder="For example: Family Psalms"></label>' +
         '<label>Description <small>optional</small><textarea name="desc" maxlength="400" rows="2" placeholder="What you are reading for">' + e3(c.desc) + '</textarea></label>' +
-        '<div class="tgfield"><span>Cover picture <small>optional</small></span><label class="tgcoverpick">' + (c.coverUrl ? '<img src="' + c.coverUrl + '" alt="">' : '<span>Add a picture</span>') + '<input type="file" accept="image/*" data-tgcover hidden></label></div>' +
+        '<div class="tgfield"><span>Cover picture <small>optional</small></span><label class="tgcoverpick" data-tgpick="1">' + (c.coverUrl ? '<img src="' + c.coverUrl + '" alt="">' : '<span>Add a picture</span>') + '</label></div>' +
         '<div class="tgfield"><span>Reading plan</span>' + (p ? '<div class="tgchosen"><div><b>' + e3(p.title) + '</b><small>' + p.days.length + ' days</small></div><button type="button" class="tgb" data-act="tgpick" data-p="">Change</button></div>'
           : '<input class="tgq" placeholder="Search ' + L.length + ' plans" value="' + e3(c.q) + '" data-tgq><div class="tgplans">' + (L.length ? hits.slice(0, 40).map(function (x) { return '<div class="tgplan"><div><b>' + e3(x.title) + '</b><small>' + x.days.length + ' days · ' + e3((x.desc || '').slice(0, 90)) + '</small></div><button type="button" class="tgb" data-act="tgprev" data-p="' + e3(x.id) + '">View</button></div>'; }).join('') : '<p class="tgdim">The plan library is still loading…</p>') + '</div>') + '</div>' +
-        '<label>Start date<input type="date" name="start" required value="' + e3(c.start) + '"></label>' +
+        (['couples-125', 'family-365', 'kids-151', 'teens-180', 'church-365', 'leaders-180'].indexOf(c.plan) >= 0 ? '<input type="hidden" name="start" value="' + e3(c.start) + '"><p class="tgnote">Day 1 starts the day someone joins, so you begin together. Nobody moves to the next day until everyone has finished.</p>' : '<label>Start date<input type="date" name="start" required value="' + e3(c.start) + '"></label>') +
         (TG.msg ? '<p class="tgmsg" role="alert">' + e3(TG.msg) + '</p>' : '') +
         '<button class="tgb pri tgwide" type="submit"' + (TG.busy ? ' disabled' : '') + '>' + (TG.busy ? 'Creating…' : 'Create group') + '</button></form>';
     };
@@ -7433,7 +7434,7 @@
       if (d.admin) {
         h += '<section class="tgsec"><h3>Invite people</h3>' + ((d.invites || []).length ? d.invites.map(function (i) { return inviteBox(i.code, true); }).join('') : '<p class="tgdim">No open invitation links.</p>') + '<button class="tgb" data-act="tginvite">New invitation link</button></section>';
         h += TG.edit ? '<section class="tgsec"><h3>Group details</h3><form class="tgform" data-tgform="edit"><label>Group name<input name="name" maxlength="60" value="' + e3(g.name) + '"></label><label>Description<textarea name="desc" maxlength="400" rows="2">' + e3(g.description) + '</textarea></label>' +
-          '<div class="tgfield"><span>Cover picture</span><label class="tgcoverpick">' + (TG.c.coverUrl || g.cover_url ? '<img src="' + e3(TG.c.coverUrl || g.cover_url) + '" alt="">' : '<span>Add a picture</span>') + '<input type="file" accept="image/*" data-tgcover hidden></label></div>' +
+          '<div class="tgfield"><span>Cover picture</span><label class="tgcoverpick" data-tgpick="1">' + (TG.c.coverUrl || g.cover_url ? '<img src="' + e3(TG.c.coverUrl || g.cover_url) + '" alt="">' : '<span>Add a picture</span>') + '</label></div>' +
           '<div class="tgrow"><button class="tgb pri" type="submit"' + (TG.busy ? ' disabled' : '') + '>Save</button><button class="tgb" type="button" data-act="tgedit">Cancel</button></div></form></section>' : '';
       }
       h += '<div class="tgfoot">' + (d.admin && !TG.edit ? '<button class="tgb" data-act="tgedit">Edit group</button>' : '') + '<button class="tgb tgleave" data-act="tgleave">Leave group</button></div>';
@@ -7462,10 +7463,15 @@
         return fetch(M.cfg.url + '/storage/v1/object/group-covers/' + path, { method: 'POST', headers: { apikey: M.cfg.key, Authorization: 'Bearer ' + M.session().access_token, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: blob });
       }).then(function (r) { if (!r.ok) throw 'upload'; return M.cfg.url + '/storage/v1/object/public/group-covers/' + path; });
     };
-    document.addEventListener('change', function (e) {
-      if (!e.target.matches || !e.target.matches('[data-tgcover]') || !e.target.files[0]) return;
-      shrink(e.target.files[0]).then(function (b) { TG.c.cover = b; TG.c.coverUrl = URL.createObjectURL(b); rer(); }).catch(function () { say('That picture could not be opened. Try another.'); });
-    }, true);
+    // one picker that lives outside the page: the group page refreshes itself every few seconds, and on Android a picker
+    // inside it was replaced while the photo chooser was open, so the chosen photo arrived nowhere
+    var coverIn = document.createElement('input'); coverIn.type = 'file'; coverIn.accept = 'image/*'; coverIn.hidden = true; coverIn.setAttribute('data-tgcover', '1'); document.body.appendChild(coverIn);
+    document.addEventListener('click', function (e) { var l = e.target.closest && e.target.closest('[data-tgpick]'); if (!l) return; e.preventDefault(); coverIn.value = ''; coverIn.click(); }, true);
+    coverIn.addEventListener('change', function () {
+      var f = coverIn.files && coverIn.files[0]; if (!f) return;
+      TG.c = TG.c || {};
+      shrink(f).then(function (b) { TG.c.cover = b; TG.c.coverUrl = URL.createObjectURL(b); rer(); say('Picture added'); }).catch(function () { say('That picture could not be opened. Try another.'); });
+    });
     document.addEventListener('input', function (e) {
       if (e.target.matches && e.target.matches('[data-tgq]')) { TG.c.q = e.target.value; var pos = e.target.selectionStart; rer(); var q = document.querySelector('[data-tgq]'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } }
       var f = e.target.closest && e.target.closest('[data-tgform="create"]'); if (f && e.target.name) { if (e.target.name === 'name') TG.c.name = e.target.value; if (e.target.name === 'desc') TG.c.desc = e.target.value; if (e.target.name === 'start') TG.c.start = e.target.value; }
@@ -9352,10 +9358,10 @@
     window.__prChat = CH; window.__prChatUnread = function () { chatUnread(); };
     var seenCircle = function (g) { try { if (window.AndroidApp && AndroidApp.clearNotify) AndroidApp.clearNotify(g); } catch (e) {} var w = document.querySelector('.ntfwrap'); if (w) w.querySelectorAll('[data-g^="' + g + '"]').forEach(function (n) { n.remove(); }); };
     var ntfCard = function () {
-      var p = window.__ntfGet ? window.__ntfGet() : { chat: true, joins: true, prayers: true, games: true }, a = window.AndroidApp, off = a && a.notifyAllowed && !a.notifyAllowed();
+      var p = window.__ntfGet ? window.__ntfGet() : { chat: true, joins: true, prayers: true, games: true, plans: true }, a = window.AndroidApp, off = a && a.notifyAllowed && !a.notifyAllowed();
       var web = !a && window.Notification && Notification.permission === 'default';
       return '<section class="prcard prntf"><h2>Notifications</h2>' + (off ? '<p class="prerr">Notifications are turned off for Upshifts Bible on this phone, so you will not hear about new messages.</p><button class="prbtn pri" data-pr="ntfon">Turn on notifications</button>' : '') +
-        [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts'], ['games', 'Your move in games with friends']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
+        [['chat', 'Messages in the chat'], ['joins', 'When someone joins'], ['prayers', 'Prayer requests, answered prayers and group fasts'], ['games', 'Your move in games with friends'], ['plans', 'Reading together: your turn and reminders']].map(function (x) { return '<div class="prswl"><span id="ntfl-' + x[0] + '">' + x[1] + '</span><label class="prsw"><input type="checkbox" aria-labelledby="ntfl-' + x[0] + '" data-ntf="' + x[0] + '"' + (p[x[0]] ? ' checked' : '') + '><i></i></label></div>'; }).join('') +
         (web ? '<button class="prbtn" data-pr="ntfweb">Show notifications on this computer too</button>' : '') +
         '<p class="prm">' + (a ? 'You get notifications even while the app is closed.' : 'You hear about new things while Upshifts Bible is open.') + '</p></section>';
     };
@@ -9857,7 +9863,7 @@
     var A = function () { return window.AndroidApp || null; };
     var platform = window.AndroidApp ? 'android' : (window.DesktopApp ? 'windows' : 'web');
     var anonCall = function (fn, args) { var m = M(); if (!m) return Promise.reject('offline'); return fetch(m.cfg.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key }, body: JSON.stringify(args) }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); };
-    var prefs = function () { return Object.assign({ chat: true, joins: true, prayers: true, games: true }, ls.g('ntf.prefs', {})); };
+    var prefs = function () { return Object.assign({ chat: true, joins: true, prayers: true, games: true, plans: true }, ls.g('ntf.prefs', {})); };
     var native = function (sec) { try { var a = A(), m = M(); if (a && a.setNotify) a.setNotify(sec ? m.cfg.url : '', sec ? m.cfg.key : '', sec || ''); } catch (e) {} };
     var busy = false;
     // make sure this device has a key for the person signed in now; drop it when they sign out or switch accounts
@@ -9868,7 +9874,7 @@
       busy = true;
       return m.rpc('notify_register', { p_platform: platform }).then(function (r) {
         busy = false; if (!r || !r.secret) return null; dev = { secret: r.secret, user: uid }; ls.s('ntf.dev', dev); native(r.secret);
-        var p = prefs(); if (!p.chat || !p.joins || !p.prayers || !p.games) anonCall('notify_prefs', { p_secret: r.secret, p_prefs: p }).catch(function () {});
+        var p = prefs(); if (!p.chat || !p.joins || !p.prayers || !p.games || !p.plans) anonCall('notify_prefs', { p_secret: r.secret, p_prefs: p }).catch(function () {});
         return dev;
       }, function () { busy = false; return null; });
     };
@@ -11383,6 +11389,7 @@
     try { var oc = RPCAT; RPCAT = { guided: 'Guided: couples, families & church' }; Object.keys(oc).forEach(function (k) { RPCAT[k] = oc[k]; }); RPCOL.guided = ['#5b21b6', '#1d1240']; } catch (e) {}
     try { if (SYNC_KEYS.indexOf('gdans') < 0) SYNC_KEYS.push('gdans'); if (GUARD.indexOf('gdans') < 0) GUARD.push('gdans'); } catch (e) {}
 
+    if (!ICP.bell) ICP.bell = '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
     var GD0 = store.g('gdcur', null) || {};
     var GD = { p: GD0.p || null, d: GD0.d || 0, open: -1, flip: {}, grp: null, grpAt: 0, dash: null, ans: {}, ansFor: '', busy: false, toQ: false };
     var OTN = 39; // books 0..38 are the Old Testament
@@ -11537,8 +11544,38 @@
         var g = (L || []).filter(function (x) { return x.plan_id === p.id && x.kind !== 'prayer'; })[0] || null;
         GD.grp = { plan: p.id, g: g }; GD.grpAt = Date.now();
         if (!g) { GD.dash = null; return null; }
-        return rpc('together_dashboard', { p_group: g.id }).then(function (ds) { GD.dash = ds; return g; });
+        return Promise.all([rpc('together_dashboard', { p_group: g.id }), rpc('together_state', { p_group: g.id }).catch(function () { return null; })]).then(function (r) {
+          GD.dash = r[0]; GD.st = r[1];
+          try { // keep this phone's plan in step with the group
+            if (GD.st && !GD.st.wait_start) { var S0 = RP.plans[p.id]; if (!S0) { RP.plans[p.id] = { start: GD.st.start_date, items: {}, done: {} }; rpsv(); } else if (S0.start !== GD.st.start_date && GD.st.lockstep) { S0.start = GD.st.start_date; rpsv(); } }
+            var me = GD.dash.me, J = store.g('gdjoined', {}) || {};
+            if (GD.st && !GD.st.wait_start && GD.st.members >= 2 && GD.st.owner !== me && !J[g.id]) { J[g.id] = 1; store.s('gdjoined', J); pushPlan(g.id, 'joined', 0); }
+          } catch (e) {}
+          autoRemind(p, g);
+          return g;
+        });
       }).catch(function () { GD.grp = { plan: p.id, g: null }; GD.grpAt = Date.now(); return null; });
+    };
+    var pushPlan = function (gid, kind, d) {
+      var m = M(); if (!m || !m.session || !m.session()) return Promise.resolve(null);
+      return (m.fresh ? m.fresh() : Promise.resolve()).then(function () { var s2 = m.session(); if (!s2) return null;
+        return fetch(m.cfg.url + '/functions/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: m.cfg.key, Authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ together: { group: gid, kind: kind, day: d } }) }).then(function (r) { return r.json(); }); }).catch(function () { return null; });
+    };
+    var firstUndone = function (days, n) { var set = {}; (days || []).forEach(function (x) { set[x] = 1; }); for (var i = 0; i < n; i++) if (!set[i]) return i; return n; };
+    var shared = function (p) { // the day the whole group is on: nobody goes past the first day someone has not finished
+      var ds = GD.dash, mem = (ds && ds.members) || []; if (!mem.length) return 0;
+      return Math.min.apply(null, mem.map(function (m) { return firstUndone(m.days, p.days.length); }));
+    };
+    var pending = function (d) { var ds = GD.dash, me = ds && ds.me; return ((ds && ds.members) || []).filter(function (m) { return m.user_id !== me && (m.days || []).indexOf(d) < 0; }); };
+    var iFinished = function (d) { var ds = GD.dash, me = ds && ds.me; var m = ((ds && ds.members) || []).filter(function (x) { return x.user_id === me; })[0]; return !!(m && (m.days || []).indexOf(d) >= 0); };
+    var autoRemind = function (p, g) { // you finished the group's day and someone has not: remind them once a day
+      try {
+        if (store.g('gdautooff', 0) || !GD.st || !GD.st.lockstep || GD.st.wait_start) return;
+        var sd = shared(p); if (sd >= p.days.length || !iFinished(sd) || !pending(sd).length) return;
+        var A = store.g('gdauto', {}) || {}, k = g.id + ':' + sd; if (A[k] && Date.now() - A[k] < 20 * 3600e3) return;
+        A[k] = Date.now(); store.s('gdauto', A);
+        pushPlan(g.id, 'nudge', sd).then(function (r) { if (r && r.sent) toast('Reminder sent to ' + pending(sd).map(function (m) { return m.name || 'your group'; }).join(', ')); });
+      } catch (e) {}
     };
     var gdayIndex = function () { // the plan day shown here, in the group's own day numbering (same plan, same day index)
       return GD.d;
@@ -11555,9 +11592,11 @@
       var g = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null;
       if (!g) return '<div class="gdtg"><p><b>Read together.</b> Invite ' + word + ' with a code: you both see the same day, each other’s progress and answers.</p><button class="btn pri" data-act="gdlink">' + ic('plus', 16) + ' Read with ' + word + '</button></div>';
       var ds = GD.dash, me = ds && ds.me, mem = (ds && ds.members) || [], others = mem.filter(function (m) { return m.user_id !== me; });
+      if (GD.st && GD.st.wait_start) return '<div class="gdtg on gdwait"><p><b>' + e9(g.name) + '</b></p><p>Waiting for ' + word + ' to join. <b>Day 1 starts the day they join</b>, so you begin together.</p><button class="btn pri sm" data-act="gdinvite">Send the invitation</button>' + (GD.st.owner === me ? ' <button class="btn sm" data-act="gdstartnow">Start without waiting</button>' : '') + '</div>';
       var doneD = function (m) { return (m.days || []).indexOf(GD.d) >= 0; };
+      var stepNote = GD.st && GD.st.lockstep ? '<p class="gdstep">' + ic('check', 14) + ' Reading in step: the next day opens when everyone has finished. ' + (GD.st.owner === me ? '<button class="lnk" data-act="gdlockoff">Turn off</button>' : '') + ' · <button class="lnk" data-act="gdautotoggle">' + (store.g('gdautooff', 0) ? 'Automatic reminders are off' : 'Automatic reminders are on') + '</button></p>' : (GD.st && GD.st.owner === me ? '<p class="gdstep"><button class="lnk" data-act="gdlockon">Read in step (wait for each other)</button></p>' : '');
       return '<div class="gdtg on"><p><b>' + e9(g.name) + '</b> · ' + (others.length ? others.map(function (m) { return e9(m.name || 'Member') + (doneD(m) ? ' ✓ finished this day' : m.reading_now ? ' · reading now' : ' · not yet'); }).join(', ') : 'Waiting for ' + word + ' to join') + '</p>' +
-        (others.length ? '' : '<button class="btn sm" data-act="gdinvite">Send the invitation</button>') + '</div>';
+        (others.length ? '' : '<button class="btn sm" data-act="gdinvite">Send the invitation</button>') + stepNote + '</div>';
     };
 
     // ---- the page
@@ -11565,6 +11604,15 @@
       var p = GD.p && getPlan(GD.p); if (!p || !guided(p)) return '<p class="mute">This plan is not available.</p>';
       if (!GUIDE) { loadGuide(); return '<p class="mute">Getting the day ready…</p>'; }
       var d = Math.max(0, Math.min(p.days.length - 1, GD.d)), I = dayInfo(p, d), S2 = RP.plans[p.id], done = !!(S2 && S2.done[d]);
+      var g0 = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null, waiting = !!(g0 && GD.st && GD.st.wait_start), locked = false, sd = 0, pend = [];
+      if (g0 && GD.st && GD.st.lockstep && !waiting && GD.dash) { sd = shared(p); if (d > sd) { locked = true; pend = pending(sd); } }
+      if (waiting || locked) {
+        var who = locked ? (pend.length ? pend.map(function (m) { return e9(m.name || 'Member'); }).join(', ') : 'someone') : '';
+        return '<section class="gd">' + SX.head(p.title, 'Day ' + (d + 1)) + togetherHtml(p) +
+          '<div class="gdlock">' + ic('lock', 28) + (waiting ? '<h3>Day 1 starts when you are together</h3><p>When ' + (p.guide === 'couples' ? 'your spouse joins' : 'someone joins') + ', the plan begins that day for both of you. Here is a preview of Day 1:</p>'
+            : '<h3>Day ' + (d + 1) + ' opens when everyone has finished Day ' + (sd + 1) + '</h3><p>Still reading Day ' + (sd + 1) + ': <b>' + who + '</b>.</p>' + (iFinished(sd) && pend.length ? '<button class="btn pri" data-act="gdnudge" data-d="' + sd + '">' + ic('bell', 16) + ' Remind ' + who + '</button> ' : '') + '<button class="btn" data-act="gdday" data-d="' + sd + '">Go to Day ' + (sd + 1) + '</button>') + '</div>' +
+          (waiting ? mapHtml(p, 0, dayInfo(p, 0)) : '') + '</section>';
+      }
       var Q = questions(p, d, I), C = cards(p, d, I), la = localAns(p, d), g = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null;
       var CS = christSections(p, d, I); if (CS) Q = Q.filter(function (q) { return q.k !== 'christ' && q.k !== 'jesus'; });
       var ansBox = function (qi, ph) {
@@ -11600,7 +11648,7 @@
         '<button class="btn pri gdgo" data-act="rpread" data-p="' + p.id + '" data-d="' + d + '" data-g="1">' + (done ? 'Read again' : 'Start reading') + '</button>' +
         '<span id="gdq"></span>' + csh + '<h3 class="gdh">' + (p.guide === 'couples' ? 'Talk together' : p.guide === 'kids' ? 'Talk about it' : 'Questions') + '</h3>' + qh +
         (C.length ? '<h3 class="gdh">' + e9(A.card || 'Memory cards') + '</h3><div class="gdcards">' + ch + '</div>' : '') +
-        '<div class="gdend">' + (done ? '<p class="phok">' + ic('check', 16) + ' Day ' + (d + 1) + ' is done</p>' + (d + 1 < p.days.length ? '<button class="btn pri" data-act="gdday" data-d="' + (d + 1) + '">Go to day ' + (d + 2) + '</button>' : '') : '<button class="btn pri" data-act="gddone">Mark day ' + (d + 1) + ' done</button>') + '</div></section>';
+        '<div class="gdend">' + (done ? '<p class="phok">' + ic('check', 16) + ' Day ' + (d + 1) + ' is done</p>' + (g0 && GD.st && GD.st.lockstep && pending(d).length ? '<p class="gdwaitp">Waiting for ' + pending(d).map(function (m) { return e9(m.name || 'Member'); }).join(', ') + ' to finish Day ' + (d + 1) + '.</p><button class="btn" data-act="gdnudge" data-d="' + d + '">' + ic('bell', 16) + ' Remind them</button>' : d + 1 < p.days.length ? '<button class="btn pri" data-act="gdday" data-d="' + (d + 1) + '">Go to day ' + (d + 2) + '</button>' : '') : '<button class="btn pri" data-act="gddone">Mark day ' + (d + 1) + ' done</button>') + '</div></section>';
     };
 
     var openGuide = function (pid, d, toQ) {
@@ -11638,7 +11686,16 @@
       if (k === 'gdday') { var p2 = getPlan(GD.p); if (!p2) return; var nd2 = Math.max(0, Math.min(p2.days.length - 1, +d.d)); openGuide(p2.id, nd2); window.scrollTo(0, 0); var m0 = document.getElementById('main'); if (m0) m0.scrollTop = 0; return; }
       if (k === 'gdnode') { GD.open = GD.open === d.k ? -1 : d.k; render(); return; }
       if (k === 'gdflip') { GD.flip[d.i] = !GD.flip[d.i]; render(); return; }
-      if (k === 'gddone') { var p3 = getPlan(GD.p); if (!p3) return; if (!RP.plans[p3.id]) { RP.plans[p3.id] = { start: day(), items: {}, done: {} }; rpsv(); } setDay(p3.id, GD.d, true); toast('Day ' + (GD.d + 1) + ' done. Well done!'); render(); return; }
+      if (k === 'gddone') {
+        var p3 = getPlan(GD.p); if (!p3) return; if (!RP.plans[p3.id]) { RP.plans[p3.id] = { start: day(), items: {}, done: {} }; rpsv(); }
+        var dd3 = GD.d; setDay(p3.id, dd3, true); toast('Day ' + (dd3 + 1) + ' done. Well done!'); render();
+        var g3 = GD.grp && GD.grp.plan === p3.id ? GD.grp.g : null;
+        if (g3) rpc('together_mark', { p_group: g3.id, p_days: [dd3], p_done: true }).catch(function () {}).then(function () { return pushPlan(g3.id, 'done', dd3); }).then(function () { return findGroup(p3, true); }).then(function () { if (view === 'guide') render(); });
+        return;
+      }
+      if (k === 'gdnudge') { var g5 = GD.grp && GD.grp.g; if (!g5) return; pushPlan(g5.id, 'nudge', +d.d).then(function (r) { toast(r && r.sent ? 'Reminder sent' : r && r.limited ? 'You reminded them recently. Try again in a few hours.' : 'They will see it when they open the app'); }); return; }
+      if (k === 'gdstartnow' || k === 'gdlockoff' || k === 'gdlockon') { var g6 = GD.grp && GD.grp.g; if (!g6) return; rpc('together_set_mode', { p_group: g6.id, p_wait: k === 'gdstartnow' ? false : null, p_lockstep: k === 'gdlockoff' ? false : k === 'gdlockon' ? true : null }).then(function (st) { GD.st = st; return findGroup(getPlan(GD.p), true); }).then(function () { render(); }).catch(function (e) { toast(String((e && e.message) || e)); }); return; }
+      if (k === 'gdautotoggle') { store.s('gdautooff', store.g('gdautooff', 0) ? 0 : 1); render(); return; }
       if (k === 'gdkids') { a0.call(this, 'kidsstories', {}); return act('ksopen', { id: d.id }); }
       if (k === 'gdlink') {
         var p4 = getPlan(GD.p); if (!p4) return;
