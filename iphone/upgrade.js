@@ -4570,7 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
-      { v: 104, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
+      { v: 105, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
       { v: 103, n: '8.5', items: [["Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished", "plans"], ["When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day", "plans"], ["Fixed: adding a cover picture to a Together group on Android", "together"]] },
       { v: 102, n: '8.4', items: [["Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders", "plans"], ["Each day opens with a mind map of the readings and ends with questions and memory cards", "plans"], ["For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife", "plans"], ["Read together: invite your spouse or group, and see each other’s progress and answers", "plans"]] },
       { v: 101, n: '8.3', items: [["“Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed", "kingdom"], ["Turn game notifications on or off in the Prayer Room’s notification settings", "together"]] },
@@ -11716,16 +11716,26 @@
   (function () {
     var OV = (function () { try { var m = /[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || ''); return m ? m[1] : '1'; } catch (e) { return '1'; } })();
     var BOOKD = {}, LOADING = {}, LEXO = null, LEXL = false;
+    // the original-language files: from the app itself, or (on the web, where the page has no room for them) from the app's public repository
+    var OSRC = null;
+    var ofetch = window.__ofetch = window.__ofetch || function (path, v) {
+      var srcs = ['orig/', 'https://raw.githubusercontent.com/Upshifts/bible-study-app/main/iphone/orig/', 'https://cdn.jsdelivr.net/gh/Upshifts/bible-study-app@main/iphone/orig/'];
+      if (OSRC != null) srcs = [srcs[OSRC]].concat(srcs.filter(function (x, i) { return i !== OSRC; }));
+      var all = ['orig/', 'https://raw.githubusercontent.com/Upshifts/bible-study-app/main/iphone/orig/', 'https://cdn.jsdelivr.net/gh/Upshifts/bible-study-app@main/iphone/orig/'];
+      var i = 0;
+      var next = function () { if (i >= srcs.length) return Promise.reject(new Error('offline')); var s = srcs[i++]; return fetch(s + path + (s === 'orig/' ? '?v=' + v : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { OSRC = all.indexOf(s); return j; }, next); };
+      return next();
+    };
     var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var bookNo = function (b) { var i = BOOKS.indexOf(b); return i < 0 ? null : (i < 9 ? '0' : '') + (i + 1); };
     var loadBook = function (b, then) {
       if (BOOKD[b]) return then && then(BOOKD[b]); var n = bookNo(b); if (!n) return;
       (LOADING[b] = LOADING[b] || []).push(then || function () {}); if (LOADING[b].length > 1) return;
-      fetch('orig/' + n + '.json?v=' + OV).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      ofetch(n + '.json', OV).then(function (j) {
         var keys = Object.keys(BOOKD); if (keys.length > 3) delete BOOKD[keys[0]]; BOOKD[b] = j; var L = LOADING[b]; delete LOADING[b]; L.forEach(function (f) { try { f(j); } catch (e) {} });
       }).catch(function () { delete LOADING[b]; });
     };
-    var loadLex = function (then) { if (LEXO) return then && then(LEXO); if (LEXL) return; LEXL = true; fetch('orig/lex.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { LEXO = j.w; LEXL = false; if (then) then(LEXO); }).catch(function () { LEXL = false; }); };
+    var loadLex = function (then) { if (LEXO) return then && then(LEXO); if (LEXL) return; LEXL = true; ofetch('lex.json', OV).then(function (j) { LEXO = j.w; LEXL = false; if (then) then(LEXO); }).catch(function () { LEXL = false; }); };
     var words = function (b, c, v) { var d = BOOKD[b]; return d && d.v[c + ':' + v] || null; };
     var isHeb = function (b) { return BOOKS.indexOf(b) < 39; };
 
@@ -11874,8 +11884,8 @@
     var OR = window.__orig;
     var ST = null, NM = null, STL = false, NML = false;
     var rer = function () { try { render(); } catch (e) {} };
-    var loadST = function (then) { if (ST) return then && then(ST); if (STL) { if (then) setTimeout(function () { loadST(then); }, 300); return; } STL = true; fetch('orig/study.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { ST = j; STL = false; if (then) then(ST); }).catch(function () { STL = false; }); };
-    var loadNM = function (then) { if (NM) return then && then(NM); if (NML) { if (then) setTimeout(function () { loadNM(then); }, 300); return; } NML = true; fetch('orig/names.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { NM = j; NML = false; if (then) then(NM); }).catch(function () { NML = false; }); };
+    var loadST = function (then) { if (ST) return then && then(ST); if (STL) { if (then) setTimeout(function () { loadST(then); }, 300); return; } STL = true; window.__ofetch('study.json', OV).then(function (j) { ST = j; STL = false; if (then) then(ST); }).catch(function () { STL = false; }); };
+    var loadNM = function (then) { if (NM) return then && then(NM); if (NML) { if (then) setTimeout(function () { loadNM(then); }, 300); return; } NML = true; window.__ofetch('names.json', OV).then(function (j) { NM = j; NML = false; if (then) then(NM); }).catch(function () { NML = false; }); };
     var isHeb = function (b) { return BOOKS.indexOf(b) < 39; };
     var pr = function (r) { var m = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(r || ''); return m ? { b: m[1], c: +m[2], v: +m[3], z: +(m[4] || m[3]) } : null; };
     var kt = function (b, c, v) { try { return gv('KJV', b, c, v) || ''; } catch (e) { return ''; } };
