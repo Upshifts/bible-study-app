@@ -1,0 +1,248 @@
+B:Job
+Job loses everything|su,fa
+Job's health struck|su,fa
+Job curses his birth|su
+Eliphaz speaks|wi
+Eliphaz: God disciplines|wi
+Job: my grief is heavy|su
+Job: what is man?|su,py
+Bildad speaks|wi
+Job: how can man be right with God?|su,gr
+Job: why was I born?|su,py
+Zophar speaks|wi
+Job: wisdom is with God|wi,su
+Job: though He slay me|fa,su
+Job: man's life is short|su,hp
+Eliphaz again|wi
+Job: miserable comforters|su
+Job: my spirit is broken|su
+Bildad again|wi
+Job: I know my Redeemer lives|hp,fa
+Zophar again|wi
+Job: the wicked prosper|su
+Eliphaz: return to God|re
+Job: He knows the way I take|fa,su
+Job: injustice in the world|su
+Bildad: how can man be pure?|ho
+Job: the edge of His ways|wo
+Job keeps his integrity|ho
+Where wisdom is found|wi
+Job remembers better days|su
+Job's present suffering|su
+Job's final defence|ho
+Elihu speaks|wi
+Elihu: God speaks|wi,me
+Elihu: God is just|wi
+Elihu: righteousness|wi
+Elihu: God is great|wo
+Elihu: God's majesty|wo
+The LORD speaks from the storm|wo
+The LORD's wonders in creation|cr,wo
+Job humbled, Behemoth|re,wo
+Leviathan|cr,wo
+Job repents and is restored|re,pv
+B:Psalms
+The blessed man and the two ways|wi,ob
+Why do the nations rage?|ki,ph
+Salvation belongs to the LORD|fa,de
+Peace in the night|py,fa
+Lead me in Your righteousness|py
+Have mercy, O LORD|re,me
+God the righteous judge|ju,fa
+How majestic is Your name|wo,cr
+I will praise You with all my heart|wo
+Why do You stand far off?|py,su
+In the LORD I take refuge|fa
+Help, LORD|py
+How long, O LORD?|su,hp
+The fool says there is no God|sn
+Who may dwell on Your holy hill?|ho
+You will not leave my soul in the grave|hp,ph
+Hear my just cause|py
+I love You, O LORD my strength|wo,de
+The heavens declare and the law is perfect|cr,lw
+May the LORD answer you|py
+The king rejoices in Your strength|ki
+My God, why have You forsaken me?|su,ph
+The LORD is my shepherd|pv,fa
+The King of glory|wo,ki
+Show me Your ways|py,fo
+Vindicate me|ho
+The LORD is my light|fa
+Hear my cry|py
+The voice of the LORD|wo
+Weeping may last for a night|wo,hp
+Into Your hand I commit my spirit|fa,su
+Blessed is he whose sin is forgiven|fo,re
+Sing a new song|wo
+Taste and see that the LORD is good|wo,pv
+Fight against those who fight me|py
+Your love reaches the heavens|lv,wo
+Delight in the LORD|fa,wi
+Do not rebuke me in anger|re,su
+My days are a handbreadth|wi,hp
+I waited patiently|fa,wo
+Blessed is he who considers the poor|me
+As the deer pants for water|py,hp
+Send out Your light|hp
+We have heard with our ears|su,fa
+A royal wedding song|ma,ki
+God is our refuge and strength|fa
+Clap your hands, all peoples|wo,ki
+Great is the LORD in Zion|wo
+Riches cannot redeem|wi
+The Mighty One speaks|wo,ju
+Create in me a clean heart|re,fo
+Like a green olive tree|fa
+The fool says there is no God|sn
+God is my helper|fa,py
+Cast your burden on the LORD|fa,su
+When I am afraid I trust You|fa
+Be merciful to me|py,me
+Surely there is a God who judges|ju
+Deliver me from my enemies|py,de
+You have rejected us|re,hp
+Lead me to the rock|py,fa
+My soul waits for God alone|fa
+My soul thirsts for You|py,wo
+Hear my voice|py
+Praise awaits You, O God|wo,pv
+Come and see what God has done|wo
+May God be gracious to us|mi,wo
+Let God arise|wo,ki
+Save me, O God|su,ph
+Make haste to help me|py
+Do not cast me off in old age|fa,hp
+The righteous king|ki,ph
+Whom have I in heaven but You?|fa,wi
+Why have You rejected us?|su
+We give thanks to You|wo,ju
+God is known in Judah|wo
+I remember the works of the LORD|fa,su
+Tell the next generation|fm,wo
+They have defiled Your temple|su,py
+Restore us, O God|re,py
+Sing for joy to God|wo,ob
+God judges the judges|ju
+Do not keep silent|py
+How lovely is Your dwelling place|wo
+Revive us again|re,me
+Teach me Your way|py
+Glorious things of Zion|mi
+I cry out day and night|su
+I will sing of Your love forever|cv,ki
+Teach us to number our days|wi,hp
+He who dwells in the shelter|fa,de
+It is good to give thanks|wo
+The LORD reigns|ki,wo
+God of vengeance|ju,fa
+Come, let us worship|wo
+Sing to the LORD a new song|wo,mi
+The LORD reigns, let the earth rejoice|ki
+Sing a new song|wo
+The LORD reigns, holy is He|ho,ki
+Shout for joy|wo
+A blameless home|ho,fm
+Hear my prayer, O LORD|py,su
+Bless the LORD, O my soul|wo,me
+The glory of creation|cr,wo
+Remember His wonders|cv,wo
+We have sinned|re,me
+Give thanks, His love endures|wo,de
+My heart is steadfast|wo
+Do not keep silent|py
+Sit at My right hand|ki,ph
+Great are the works of the LORD|wo
+Blessed is the man who fears the LORD|wi
+Praise the name of the LORD|wo
+When Israel came out of Egypt|de,wo
+Not to us, O LORD|wo,fa
+I love the LORD who hears|py,wo
+Praise Him, all nations|mi,wo
+The stone the builders rejected|wo,ph
+Your word is a lamp to my feet|lw,ob
+In my distress I cried to the LORD|py,su
+I lift my eyes to the hills|fa
+Let us go to the house of the LORD|wo,un
+Our eyes look to the LORD|py
+If the LORD had not been on our side|de
+Like Mount Zion|fa
+Those who sow in tears|hp
+Unless the LORD builds the house|fm,pv
+Your wife a fruitful vine|fm,ma
+They have afflicted me|su
+Out of the depths|re,hp
+A quiet soul|fa
+Remember David|cv,ki
+How good when brothers dwell in unity|un
+Bless the LORD in the night|wo
+Praise the LORD, He is good|wo
+His love endures forever|wo,lv
+By the rivers of Babylon|su
+I give You thanks with all my heart|wo
+You have searched me and known me|wo,lv
+Rescue me from evil men|py
+Set a guard over my mouth|py,ho
+I cry to the LORD|py,su
+Do not enter into judgment|py,re
+Blessed be the LORD my rock|wo,wa
+Great is the LORD|wo,ki
+Do not trust in princes|fa,wo
+He heals the brokenhearted|me,wo
+Praise Him from the heavens|wo,cr
+Sing a new song in the assembly|wo
+Let everything praise the LORD|wo
+B:Proverbs
+The fear of the LORD|wi
+Seek wisdom|wi
+Trust in the LORD with all your heart|fa,wi
+Guard your heart|wi
+Rejoice in the wife of your youth|ma,ho
+Warnings against folly|wi
+The trap of adultery|ma,ho
+Wisdom calls out|wi
+Wisdom's feast|wi
+The words of the righteous|wi
+A gentle tongue|wi
+A wife of noble character crowns her husband|ma,wi
+Hope deferred|wi,hp
+The wise woman builds her house|fm,wi
+A soft answer|wi,lv
+Commit your work to the LORD|fa,wi
+A friend loves at all times|lv,wi
+He who finds a wife finds a good thing|ma,wi
+Wealth and friends|wi
+Train up a child|fm,wi
+The king's heart in the LORD's hand|wi
+Train a child in the way|fm,wi
+Do not envy sinners|wi
+Rescue those being led away|wi,me
+As iron sharpens iron|wi
+Answering a fool|wi
+Do not boast about tomorrow|wi,un
+The righteous are bold|wi
+Where there is no vision|wi,le
+The words of Agur|wi
+The excellent wife|ma,fm
+B:Ecclesiastes
+Everything is meaningless|wi
+The emptiness of pleasure|wi
+A time for everything|wi
+Two are better than one|un,ma
+Fear God in worship|wo,wi
+Riches without joy|wi
+Wisdom in hard times|wi
+Obey the king|wi
+Enjoy life with the wife you love|ma,wi
+A little folly|wi
+Cast your bread on the waters|wi,fa
+Remember your Creator|wi,cr
+B:Song of Solomon
+The bride and the beloved|ma,lv
+The rose of Sharon|ma,lv
+Searching for the beloved|ma,lv
+You are altogether beautiful|ma,lv
+The bride's longing|ma,lv
+My beloved is mine|ma,lv
+The beauty of the bride|ma,lv
+Love is strong as death|ma,lv

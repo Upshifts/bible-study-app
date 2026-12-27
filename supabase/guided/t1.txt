@@ -1,0 +1,192 @@
+B:Genesis
+God creates the heavens and the earth|cr
+Eden and the first marriage|cr,ma
+The fall and the first promise|sn,pr
+Cain and Abel|sn,fm
+From Adam to Noah|fm
+Noah finds grace|gr,ju
+The flood|ju,de
+The waters go down|de,wo
+God's covenant with Noah|cv,pr
+The nations of Noah's sons|fm
+The tower of Babel|sn,ju
+The call of Abram|fa,pr
+Abram and Lot part ways|fm,fa
+Abram rescues Lot, Melchizedek blesses|wa,wo
+God's covenant with Abram|cv,fa
+Hagar and Ishmael|fm,me
+Circumcision and the promise of Isaac|cv,pr
+Abraham pleads for Sodom|py,me
+Sodom destroyed, Lot rescued|ju,de
+Abraham and Abimelech|sn,me
+Isaac born, Hagar sent away|pr,fm
+Abraham offers Isaac|fa,ob
+Sarah dies and is buried|su,hp
+A bride for Isaac|ma,py
+Abraham dies, Esau and Jacob born|fm
+Isaac and the wells|pv,cv
+Jacob takes the blessing|sn,fm
+Jacob's ladder at Bethel|pr,wo
+Jacob marries Leah and Rachel|ma,lv
+Jacob's children and flocks|fm,pv
+Jacob leaves Laban|fm,cv
+Jacob prepares to meet Esau|py,fa
+Jacob wrestles with God|py,fa
+Dinah and Shechem|sn,fm
+Back to Bethel|wo,cv
+The family of Esau|fm
+Joseph's dreams and betrayal|fm,su
+Judah and Tamar|sn,fm
+Joseph in Potiphar's house|ho,su
+Joseph in prison interprets dreams|su,fa
+Joseph rules over Egypt|le,pv
+Joseph's brothers come to Egypt|fm,re
+The brothers return with Benjamin|fm,lv
+The silver cup|re,fm
+Joseph makes himself known|fo,fm
+Jacob goes down to Egypt|pr,fm
+Joseph cares for his family|pv,le
+Jacob blesses Ephraim and Manasseh|fm,pr
+Jacob blesses his sons|ph,fm
+Joseph forgives, God meant it for good|fo,hp
+B:Exodus
+Israel oppressed in Egypt|su,fa
+Moses born and saved|de,fm
+The burning bush|wo,mi
+Moses sent to Pharaoh|ob,fa
+Bricks without straw|su,fa
+God's promise to deliver|pr,cv
+The first plague: blood|ju
+Frogs, gnats and flies|ju
+Livestock, boils and hail|ju
+Locusts and darkness|ju
+The last plague announced|ju
+The Passover|de,wo
+The firstborn set apart|ho,de
+Crossing the Red Sea|de,fa
+The song of Moses|wo,de
+Manna from heaven|pv,ob
+Water from the rock|pv,py
+Jethro's counsel|le,wi
+At Mount Sinai|ho,cv
+The Ten Commandments|lw,ho
+Laws for servants and harm|lw
+Laws for property and justice|lw
+Justice, Sabbath and feasts|lw,wo
+The covenant confirmed with blood|cv,wo
+The ark and the table|wo,ho
+The tabernacle|wo
+The altar and the court|wo
+Garments for the priests|wo,se
+The priests ordained|ho,se
+The incense altar and the ransom|wo,py
+Skilled workers and the Sabbath|se,wo
+The golden calf|sn,py
+God's presence goes with them|py,wo
+God's glory and the new tablets|me,cv
+Gifts for the tabernacle|se,wo
+Building the tabernacle|se,wo
+Making the ark|wo
+The altar and the court made|wo
+The priests' garments made|se
+The glory fills the tabernacle|wo,ho
+B:Leviticus
+The burnt offering|wo
+The grain offering|wo
+The peace offering|wo
+The sin offering|sn,fo
+The guilt offering|sn,fo
+The priests and the offerings|wo,se
+More laws for offerings|wo
+Aaron and his sons ordained|se,ho
+The priests begin their work|wo
+Nadab and Abihu|ho,ju
+Clean and unclean food|ho
+Purification after childbirth|ho
+Skin diseases|ho
+Cleansing from skin disease|ho
+Discharges and cleansing|ho
+The Day of Atonement|fo,wo
+The holiness of blood|ho
+Holy in marriage and family|ma,ho
+Love your neighbour|lv,ho
+Holy living|ho,fm
+Holiness of the priests|ho,se
+Holy offerings|ho,wo
+The feasts of the LORD|wo
+The lamp, the bread and blasphemy|wo,ju
+Sabbath year and Jubilee|pv,me
+Blessings and warnings|cv,ob
+Vows and dedications|wo
+B:Numbers
+The first census|le
+The camp around the tabernacle|wo
+The Levites|se
+The Levites' duties|se
+Purity and jealousy|ma,ho
+The Nazirite and the priestly blessing|ho,wo
+Gifts of the leaders|se,wo
+The lamps and the Levites set apart|se
+The Passover and the cloud|wo,ob
+The silver trumpets and the march|ob
+Complaining and the seventy elders|sn,le
+Miriam and Aaron oppose Moses|sn,le
+The twelve spies|fa
+Unbelief and forty years|sn,ju
+Laws for offerings|wo
+Korah's rebellion|sn,ju
+Aaron's staff buds|le
+Duties of priests and Levites|se
+Cleansing water|ho
+Water from the rock, Moses' sin|sn,ob
+The bronze serpent|sn,de
+Balak and Balaam|wa
+Balaam blesses Israel|pr
+Balaam's vision of a star|ph,pr
+Sin at Peor|sn,ho
+The second census|le
+Zelophehad's daughters and Joshua|fm,le
+Daily and Sabbath offerings|wo
+Feasts of the seventh month|wo
+Vows|ob
+War against Midian|wa
+Tribes east of the Jordan|un,ob
+The journey remembered|pv
+Boundaries of the land|pr
+Cities of refuge|me,lw
+Inheritance kept in the tribe|fm
+B:Deuteronomy
+Moses looks back|le
+Wandering in the wilderness|pv
+Victories east of the Jordan|wa,fa
+Keep God's word|ob,wo
+The Ten Commandments again|lw,cv
+Love the LORD with all your heart|lv,fm
+A holy people chosen in love|ho,lv
+Remember the LORD in plenty|pv,ob
+Not because of your righteousness|gr,sn
+New tablets and what God asks|lv,ob
+Love and obey|lv,ob
+One place of worship|wo
+False prophets|ho,wi
+Clean food and the tithe|ho,pv
+Release of debts and servants|me,pv
+The three feasts|wo
+Justice and the king|le,lw
+Priests and the prophet like Moses|ph,se
+Cities of refuge and witnesses|lw,me
+Rules for war|wa,fa
+Various laws|lw
+Laws for family life|fm,ho
+Purity in the camp|ho
+Marriage, divorce and fairness|ma,lw
+Justice and mercy|lw,me
+Firstfruits and thanksgiving|wo,pv
+Blessings and curses at Ebal|cv,ob
+Blessings for obedience|cv,ob
+The covenant renewed|cv
+Return and choose life|re,lv
+Joshua to lead, the Law read|le,ob
+The song of Moses|wo,ph
+Moses blesses the tribes|pr,fm
+Moses dies|le,hp

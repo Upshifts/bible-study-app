@@ -1,0 +1,122 @@
+B:Matthew
+The birth of Jesus, Immanuel|ph,pr
+The wise men worship|wo,mi
+John the Baptist and Jesus' baptism|re,wo
+Jesus tempted, the first disciples|wa,mi
+The Beatitudes, salt and light|ki,ho
+Prayer, treasure and worry|py,fa
+Ask, seek, knock; the wise builder|py,ob
+Jesus heals many|fa,me
+Jesus forgives and calls Matthew|fo,me
+The twelve sent out|mi
+John's question, come to Me and rest|fa,gr
+Lord of the Sabbath|wo,me
+The parables of the kingdom|ki
+Feeding five thousand, walking on water|pv,fa
+Clean hearts, the Canaanite woman's faith|ho,fa
+You are the Christ, take up your cross|fa,ob
+The transfiguration|wo,fa
+The greatest in the kingdom, forgiving seventy times seven|fo,un
+Marriage and the rich young man|ma,ob
+Workers in the vineyard|gr,se
+The triumphal entry|ki,wo
+The wedding feast, the greatest commandment|lv,ki
+Woe to the hypocrites|ho,sn
+Signs of the end|ph,hp
+The ten virgins and the talents|hp,se
+The Last Supper and Gethsemane|cv,py
+Jesus crucified|su,gr
+He is risen, go and make disciples|hp,mi
+B:Mark
+John prepares the way, Jesus heals|mi,me
+The paralysed man forgiven|fo,fa
+The twelve chosen|mi,fm
+The sower and the storm|ki,fa
+The demoniac and Jairus' daughter|de,fa
+The twelve sent, five thousand fed|mi,pv
+What defiles a person|ho
+Four thousand fed, Peter's confession|pv,fa
+The transfiguration, the boy healed|fa,wo
+Marriage, children and serving|ma,se
+The triumphal entry|ki,wo
+The greatest commandment, the widow's offering|lv,se
+Signs of the end|ph,hp
+Anointed at Bethany, the Last Supper|wo,cv
+The crucifixion|su,gr
+The resurrection|hp,mi
+B:Luke
+Gabriel's messages, Mary's song|pr,wo
+The birth of Jesus|wo,ph
+John the Baptist preaches|re
+The Spirit of the Lord is upon Me|mi,ph
+Fishers of men|mi,ob
+Love your enemies|lv,me
+The centurion's faith, the sinful woman forgiven|fa,fo
+The sower, the storm|ki,fa
+The twelve sent, take up your cross|mi,ob
+The good Samaritan, Martha and Mary|lv,se
+The Lord's Prayer|py
+Do not worry, be ready|fa,hp
+Repent, the narrow door|re
+The great banquet, counting the cost|ki,ob
+The lost sheep, coin and son|me,re
+The shrewd manager, the rich man and Lazarus|wi,ju
+Forgiveness and faith|fo,fa
+Persistent prayer, the rich ruler|py,ob
+Zacchaeus|me,re
+Authority questioned|le
+Signs of the end|ph,hp
+The Last Supper|cv,se
+The crucifixion|su,gr
+The road to Emmaus|hp,fa
+B:John
+The Word became flesh|wo,gr
+The wedding at Cana|ma,wo
+You must be born again|gr,lv
+The woman at the well|mi,gr
+The healing at the pool|me
+I am the bread of life|pv,fa
+Rivers of living water|gr,mi
+The light of the world|ho,fo
+The man born blind|fa,wo
+I am the good shepherd|le,lv
+Lazarus raised|hp,fa
+Anointed at Bethany, the triumphal entry|wo,ki
+Jesus washes their feet|se,lv
+I am the way, the truth and the life|fa,hp
+I am the vine|lv,ob
+The Spirit will guide you|pr,hp
+Jesus prays for His church|py,un
+Arrested and tried|su
+The crucifixion|su,gr
+The empty tomb|hp,wo
+Do you love Me?|lv,mi
+B:Acts
+The ascension|mi,pr
+Pentecost|mi,wo
+The lame man healed|fa,me
+Boldness in prayer|py,un
+Ananias and Sapphira|ho,ju
+Seven chosen to serve|se,le
+Stephen's speech and death|fa,su
+Philip and the Ethiopian|mi
+Saul's conversion|gr,mi
+Peter and Cornelius|mi,un
+The church at Antioch|mi,un
+Peter freed from prison|py,de
+Paul's first journey begins|mi
+Iconium and Lystra|mi,su
+The council at Jerusalem|un,gr
+Lydia and the Philippian jailer|mi,fa
+Thessalonica, Berea and Athens|mi
+Corinth, Priscilla and Aquila|mi,ma
+Ephesus|mi,wa
+Paul's farewell to the elders|le,se
+Paul goes to Jerusalem|ob,su
+Paul's testimony|mi
+Paul before the council|fa
+Paul before Felix|mi
+Paul appeals to Caesar|mi
+Paul before Agrippa|mi
+The shipwreck|fa,su
+Paul in Rome|mi,hp

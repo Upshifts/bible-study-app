@@ -1,0 +1,261 @@
+B:Joshua
+Be strong and courageous|fa,le
+Rahab hides the spies|fa,me
+Crossing the Jordan|fa,de
+Memorial stones|wo,fm
+Circumcision and the Commander|ho,wo
+The walls of Jericho fall|fa,wa
+Achan's sin|sn,ju
+Ai conquered|wa,re
+The Gibeonite deception|wi,cv
+The sun stands still|py,wa
+The northern kings defeated|wa
+The defeated kings|wa
+Land still to be taken|pr
+Caleb's inheritance|fa
+Judah's land|pr
+Ephraim's land|pr
+Manasseh's land|pr
+The rest of the land divided|pr,un
+Land for the other tribes|pr
+Cities of refuge|me
+Towns for the Levites, every promise kept|pr,pv
+The altar by the Jordan|un
+Joshua's farewell|ob,lv
+As for me and my house|fm,cv
+B:Judges
+The tribes fail to finish|ob,sn
+The cycle of sin and rescue|sn,me
+Othniel, Ehud and Shamgar|de,le
+Deborah and Barak|le,fa
+The song of Deborah|wo
+Gideon called|fa,le
+Gideon's three hundred|fa,wa
+Gideon's later years|sn,le
+Abimelech's evil reign|sn,ju
+Tola, Jair and Israel's cry|re
+Jephthah|le,ob
+Jephthah and Ephraim|un
+Samson's birth|pr,ho
+Samson's riddle and marriage|ma,sn
+Samson's revenge|wa
+Samson and Delilah|sn,ma
+Micah's idols|sn,wo
+The Danites and the idol|sn
+The Levite's concubine|sn,ju
+War against Benjamin|ju,un
+Wives for Benjamin|fm
+B:Ruth
+Naomi and Ruth return|lv,fa
+Ruth gleans in Boaz's field|pv,me
+Ruth at the threshing floor|ma,fa
+Boaz redeems and marries Ruth|ma,gr
+B:1 Samuel
+Hannah prays for a son|py,fa
+Hannah's song, Eli's sons|wo,sn
+The LORD calls Samuel|ob,ph
+The ark captured|ju,sn
+The ark in Philistia|ho,ju
+The ark returned|ho,wo
+Samuel's victory at Mizpah|re,de
+Israel asks for a king|le,sn
+Saul meets Samuel|le
+Saul anointed|le
+Saul rescues Jabesh|le,wa
+Samuel's farewell|re,ob
+Saul's rash offering|sn,ob
+Jonathan's faith|fa,wa
+Saul rejected|ob,sn
+David anointed|le,gr
+David and Goliath|fa,wa
+David and Jonathan|lv,un
+Saul tries to kill David|su
+Jonathan warns David|lv,cv
+David at Nob and Gath|su
+The cave of Adullam|le,su
+David saves Keilah|py,le
+David spares Saul|me,fa
+Abigail's wisdom|wi,ma
+David spares Saul again|me,fa
+David among the Philistines|su
+Saul and the medium|sn
+David leaves the Philistines|le
+David strengthens himself in God|fa,wa
+Saul dies|ju,su
+B:2 Samuel
+David hears of Saul's death|su
+David king over Judah|le
+Abner joins David|un,le
+Ish-bosheth murdered|sn
+David king over all Israel|le,ki
+The ark brought to Jerusalem|wo
+God's covenant with David|cv,ki
+David's victories|wa,ki
+Kindness to Mephibosheth|me,gr
+War with Ammon|wa
+David and Bathsheba|sn,ma
+Nathan's rebuke|re,fo
+Amnon and Tamar|sn,fm
+Absalom returns|fm,fo
+Absalom's revolt|sn,fm
+David flees|su,fa
+Two counsellors|wi
+Absalom dies|su,fm
+David returns|fo,un
+Sheba's revolt|un
+Famine and the Gibeonites|ju
+David's song of deliverance|wo,de
+David's last words and mighty men|le,ki
+David's census and altar|re,wo
+B:1 Kings
+Solomon made king|le
+Solomon secures the throne|le,ju
+Solomon asks for wisdom|wi,py
+Solomon's officials|le,pv
+Preparing to build the temple|wo
+Building the temple|wo
+Solomon's palace and the temple furnishings|wo
+The ark brought in, Solomon's prayer|wo,py
+God answers Solomon|cv,ob
+The queen of Sheba|wi,wo
+Solomon's wives turn his heart|sn,ma
+The kingdom divided|sn,le
+The man of God from Judah|ob
+Jeroboam's punishment|ju
+Kings of Judah and Israel|le
+More kings of Israel|sn
+Elijah fed by ravens|pv,fa
+Elijah on Mount Carmel|fa,wo
+Elijah's still small voice|su,hp
+Ahab and Ben-hadad|wa
+Naboth's vineyard|sn,ju
+Micaiah and Ahab's death|ph,ju
+B:2 Kings
+Elijah and Ahaziah|ju
+Elijah taken up|le,hp
+Moab rebels|wa
+The widow's oil, the Shunammite's son|pv,fa
+Naaman healed|fa,me
+The floating axe, the chariots of fire|fa,wa
+Famine ends in Samaria|pv
+The Shunammite's land restored|pv,me
+Jehu anointed|ju,le
+Jehu destroys Baal worship|ju
+Joash saved|de,fm
+Joash repairs the temple|wo,se
+Elisha's death|ph
+Amaziah of Judah|le
+Kings of Judah and Israel|le
+Ahaz's idolatry|sn
+Israel exiled to Assyria|ju,sn
+Hezekiah trusts the LORD|fa,le
+Hezekiah prays, Jerusalem saved|py,de
+Hezekiah's illness|py,me
+Manasseh's evil|sn
+The Book of the Law found|re,ob
+Josiah's reforms|re,wo
+Babylon rises|ju
+Jerusalem falls|ju,su
+B:1 Chronicles
+From Adam to Abraham|fm
+The family of Judah|fm
+The family of David|fm,ki
+Descendants of Judah and Simeon|fm,py
+The eastern tribes|fm
+The Levites|se,wo
+The other tribes|fm
+Benjamin's family|fm
+Those who returned|fm,se
+Saul's death|ju
+David's mighty men|le,un
+David's army grows|un
+Bringing the ark|wo,ho
+David's house and victories|ki
+The ark comes to Jerusalem|wo
+David's song of thanks|wo
+God's covenant with David|cv,ki
+David's victories|wa
+War with Ammon|wa
+Victories over the Philistines|wa
+The census and the altar|re,wo
+David prepares for the temple|wo,le
+The Levites' duties|se
+The priests' divisions|se
+The musicians|wo
+Gatekeepers and treasurers|se
+Army and leaders|le
+David's charge to Solomon|le,ob
+Gifts for the temple, David's prayer|wo,se
+B:2 Chronicles
+Solomon asks for wisdom|wi
+Preparing to build|wo
+Building the temple|wo
+The temple furnishings|wo
+The glory fills the temple|wo
+Solomon's prayer|py,wo
+Fire from heaven, If my people pray|py,re
+Solomon's achievements|le
+The queen of Sheba|wi
+The kingdom divided|sn,le
+Rehoboam strengthens Judah|le
+Shishak invades|ju,re
+Abijah's victory|fa,wa
+Asa's reforms|re,wo
+Asa's covenant|cv,re
+Asa's last years|sn
+Jehoshaphat|le,ob
+Micaiah's warning|ph
+Jehoshaphat appoints judges|le,lw
+The battle is the LORD's|fa,wo
+Jehoram's evil|sn
+Athaliah|sn
+Joash crowned|le,cv
+Joash repairs the temple|wo
+Amaziah|le,sn
+Uzziah's pride|sn,le
+Jotham|le
+Ahaz's wickedness|sn
+Hezekiah cleanses the temple|wo,re
+Hezekiah's Passover|wo,un
+Giving for the temple|se,pv
+Sennacherib defeated|fa,py
+Manasseh repents|re,me
+Josiah's reforms|re
+Josiah's Passover|wo
+Jerusalem falls, Cyrus' decree|ju,hp
+B:Ezra
+Cyrus lets the exiles return|pr,hp
+Those who returned|fm
+The altar and the temple foundation|wo
+Opposition to the building|su
+Building resumes|fa,se
+The temple completed|wo
+Ezra comes to Jerusalem|le,ob
+The journey with God's hand|py,fa
+Ezra's prayer of confession|re,py
+The people repent|re,ho
+B:Nehemiah
+Nehemiah prays for Jerusalem|py,le
+Nehemiah inspects the walls|le
+Rebuilding the walls|se,un
+Building with sword and trowel|wa,fa
+Nehemiah helps the poor|me,le
+The wall completed|fa
+Those who returned|fm
+Ezra reads the Law|ob,wo
+Confession and prayer|re,py
+The people's promise|cv
+Settling in Jerusalem|se
+Dedication of the wall|wo
+Nehemiah's final reforms|ho,le
+B:Esther
+Queen Vashti removed|ma,le
+Esther becomes queen|pv
+Haman's plot|sn
+For such a time as this|fa,le
+Esther goes to the king|fa,py
+Mordecai honoured|pv
+Haman hanged|ju,de
+The king's new decree|de
+The Jews' victory|de,wa
+Mordecai's greatness|le,pv

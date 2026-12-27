@@ -2987,3 +2987,44 @@ begin
     where secret_hash = public._notify_hash(p_secret); get diagnostics n = row_count;
   return jsonb_build_object('ok', n > 0);
 end $function$;
+
+
+-- ===== 8.4 Guided plans: answers shared in a Together group =====
+create table if not exists public.together_answers (
+  group_id uuid not null references public.together_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day_index int not null check (day_index between 0 and 2000),
+  q int not null check (q between 0 and 20),
+  body text not null check (char_length(body) between 1 and 2000),
+  updated_at timestamptz not null default now(),
+  primary key (group_id, user_id, day_index, q)
+);
+alter table public.together_answers enable row level security;
+revoke all on public.together_answers from anon, authenticated;
+
+create or replace function public.together_answer(p_group uuid, p_day int, p_q int, p_text text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); t text := left(trim(coalesce(p_text, '')), 2000);
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if p_day is null or p_day < 0 or p_day > 2000 or p_q is null or p_q < 0 or p_q > 20 then raise exception 'Bad request.'; end if;
+  if t = '' then delete from public.together_answers where group_id = p_group and user_id = uid and day_index = p_day and q = p_q;
+  else insert into public.together_answers (group_id, user_id, day_index, q, body) values (p_group, uid, p_day, p_q, t)
+    on conflict (group_id, user_id, day_index, q) do update set body = excluded.body, updated_at = now(); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.together_answers(p_group uuid, p_day int)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', a.user_id, 'me', a.user_id = uid,
+      'name', coalesce(pf.display_name, m.display_name, 'Member'), 'q', a.q, 'body', a.body, 'at', a.updated_at) order by a.q, a.updated_at)
+    from public.together_answers a join public.together_members m on m.group_id = a.group_id and m.user_id = a.user_id
+    left join public.profiles pf on pf.user_id = a.user_id
+    where a.group_id = p_group and a.day_index = p_day), '[]'::jsonb);
+end $$;
+revoke all on function public.together_answer(uuid, int, int, text), public.together_answers(uuid, int) from public, anon;
+grant execute on function public.together_answer(uuid, int, int, text), public.together_answers(uuid, int) to authenticated;
