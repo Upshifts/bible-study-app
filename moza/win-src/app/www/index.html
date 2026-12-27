@@ -412,6 +412,16 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 .rawbox .rt b.x{color:#c0392b;cursor:pointer;font-size:16px;padding:0 6px 0 0}
 .rawbox .rt tfoot td{font-weight:800;border-top:2px solid #e8710a}
 </style>
+<style>
+#pin-m{position:fixed;inset:0;z-index:9700;background:rgba(10,5,25,.6);display:none;align-items:center;justify-content:center;padding:18px}
+#pin-m .bx{background:var(--card);color:var(--tx);border-radius:22px;padding:22px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+#pin-m input{font-size:28px;letter-spacing:10px;text-align:center;margin:12px 0}
+#pin-m .er{color:#d6403f;min-height:20px;font-size:14px}
+#pin-m.sh .bx{animation:pinsh .35s}@keyframes pinsh{25%{transform:translateX(-10px)}50%{transform:translateX(10px)}75%{transform:translateX(-6px)}}
+.dupc{border:2px solid #e8a000;background:color-mix(in srgb,#e8a000 9%,var(--card));border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.dupc b.t{color:#b37800;display:block;font-size:15px}.dupc .it{border-top:1px solid color-mix(in srgb,#e8a000 30%,transparent);padding:8px 0;font-size:13.5px}
+.dupc button{width:auto;margin:6px 6px 0 0;padding:6px 11px;font-size:13px}
+</style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="hint" style="text-align:center">Connecting…</div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
 <div id="flm" class="mdl"><div class="mdc" id="flm-c"></div></div>
@@ -635,6 +645,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
  <div id="ex-cl"></div>
 </section>
 <section id="t-set" class="tab">
+ <div class="card adm" id="pin-card"><label style="margin-top:0">🔒 Settings PIN (this device)</label><div class="hint" id="pin-st"></div><div id="pin-f"></div></div>
  <div class="card adm" id="ab-card"><label style="margin-top:0">🏢 Branches in operation</label><div class="hint">Tick the branches that are open now. The others are locked: they are hidden from the branch list, left out of "All", and give no alerts. Nothing is deleted — tick a branch again to bring it back.</div><div id="ab-l" style="margin-top:8px"></div></div>
  <div class="card adm" id="au-card"><label style="margin-top:0">Users & logins</label>
   <div class="hint" id="au-me">Everyone signs in with the username and password you create here. You decide what each person can see and change.</div>
@@ -2070,7 +2081,7 @@ function loginOK(u,stay){try{if(stay)localStorage.setItem(K+"_sess",JSON.stringi
   if(ADM){DB.collection("presence").onSnapshot(function(s){PRES={};s.docs.forEach(function(d){PRES[d.id]=d.data()});usersUI()},function(){});DB.collection("logins").onSnapshot(function(s){LOGS=s.docs.map(function(d){return d.data()});usersUI()},function(){})}
   setInterval(beat,45000)}
  DB.doc("logins/"+uid()).set({u:u.id,name:u.name||u.u,ts:Date.now(),dev:devName()}).catch(function(){});beat();render();usersUI();show(firstTab())}
-function logout(){try{localStorage.removeItem(K+"_sess")}catch(e){}var go=function(){location.reload()};if(DB&&APPU)DB.doc("presence/"+APPU.id).set({id:APPU.id,name:ME,role:APPU.role,ts:0}).then(go,go);else go()}
+function logout(){try{localStorage.removeItem(K+"_sess");localStorage.removeItem(K+"_apin")}catch(e){}var go=function(){location.reload()};if(DB&&APPU)DB.doc("presence/"+APPU.id).set({id:APPU.id,name:ME,role:APPU.role,ts:0}).then(go,go);else go()}
 function loginInit(){window.__LOGIN=1;document.body.classList.add("lk");lgShow("load");setTimeout(function(){if(LGM=="load")lgShow("err")},12000);
  DB.collection("appusers").onSnapshot(function(s){AU={};s.docs.forEach(function(d){AU[d.id]=JSON.parse(JSON.stringify(d.data()))});
   if(APPU){var n=AU[APPU.id];if(!n||n.active===false||n.h!==APPU.h){logout();return}APPU=n;appApply(n);render();usersUI();return}
@@ -4200,6 +4211,57 @@ document.addEventListener("change",function(e){var b=e.target&&e.target.dataset&
  if(!L.length){e.target.checked=true;toast("Keep at least one branch open");return}S.px.actbr=L.length==BR.length?[]:L;S.px.ts=Date.now();save();ABSIG="";abLists();rr();toast("Branches in operation: "+L.join(", "))});
 var _rnAB=render;render=function(){try{abLists()}catch(e){}_rnAB.apply(this,arguments)};
 setTimeout(function(){try{abRender()}catch(e){}},800);
+
+
+/* ===== v1.4.197: Settings PIN (per device) for Settings and Edit prices · log · lock ===== */
+var PINK=K+"_apin",PINU=0,PINF={n:0,t:0};
+function pinGet(){try{return localStorage.getItem(PINK)||""}catch(e){return""}}
+function pinHash(p,cb){var str="moza|"+p+"|"+(K||"");try{crypto.subtle.digest("SHA-256",new TextEncoder().encode(str)).then(function(b){cb(Array.from(new Uint8Array(b)).map(function(x){return("0"+x.toString(16)).slice(-2)}).join(""))},function(){cb(pinH2(str))})}catch(e){cb(pinH2(str))}}
+function pinH2(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return"d"+(h>>>0).toString(16)}
+function pinNeed(){return!!pinGet()&&Date.now()-PINU>5*60000}
+function pinTouch(){if(PINU)PINU=Date.now()}
+function pinAsk(ok,title){var m=$("pin-m");if(m===NUL||!m){m=document.createElement("div");m.id="pin-m";document.body.appendChild(m)}
+ m.innerHTML='<div class="bx"><div style="font-size:40px">🔒</div><h3 style="margin:6px 0 2px">'+esc(title||"Enter your PIN")+'</h3><div class="hint">Settings and price editing are locked on this device.</div><input id="pin-i" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><div class="er" id="pin-e"></div><button class="go" id="pin-ok">Unlock</button><button class="alt" id="pin-no">Cancel</button><div class="hint" style="margin-top:8px">Forgot it? Sign out and sign in again with your username and password — that clears this device’s PIN.</div></div>';m.style.display="flex";
+ var i=$("pin-i");setTimeout(function(){i.focus()},60);
+ var go=function(){if(PINF.n>=5&&Date.now()-PINF.t<60000){$("pin-e").textContent="Too many tries. Wait a minute.";return}var v=i.value.trim();if(!v)return;pinHash(v,function(h){if(h===pinGet()){PINF.n=0;PINU=Date.now();m.style.display="none";try{ok&&ok()}catch(e){}}else{PINF.n++;PINF.t=Date.now();i.value="";$("pin-e").textContent="Wrong PIN"+(PINF.n>=3?" ("+(5-Math.min(5,PINF.n))+" tries left)":"");m.classList.remove("sh");void m.offsetWidth;m.classList.add("sh")}})};
+ $("pin-ok").onclick=go;i.onkeydown=function(e){if(e.key=="Enter")go()};$("pin-no").onclick=function(){m.style.display="none"}}
+function pinForm(){var st=$("pin-st"),f=$("pin-f");if(st===NUL||!st)return;var has=!!pinGet();
+ st.textContent=has?"A PIN is set. Settings and “Edit prices · log · lock” ask for it after 5 minutes, or when the app is left.":"No PIN yet. Set one so nobody can change prices or users if you leave this device open.";
+ f.innerHTML=(has?'<label>Current PIN</label><input id="pin-c" type="password" inputmode="numeric" maxlength="8">':'')+'<label>'+(has?"New PIN":"PIN")+' (4–8 digits)</label><input id="pin-n" type="password" inputmode="numeric" maxlength="8"><label>Type it again</label><input id="pin-n2" type="password" inputmode="numeric" maxlength="8"><button class="go" id="pin-sv">'+(has?"Change PIN":"Set PIN")+'</button>'+(has?'<div class="row"><button class="alt" id="pin-lk" style="margin:0">🔒 Lock now</button><button class="alt" id="pin-rm" style="margin:0">Remove PIN</button></div>':'')}
+document.addEventListener("click",function(e){var id=e.target&&e.target.id;
+ if(id=="pin-sv"){var n=$("pin-n").value.trim(),n2=$("pin-n2").value.trim(),save2=function(){if(!/^\d{4,8}$/.test(n)){toast("Use 4 to 8 digits");return}if(n!==n2){toast("The two PINs are not the same");return}pinHash(n,function(h){try{localStorage.setItem(PINK,h)}catch(er){}PINU=Date.now();pinForm();toast("🔒 PIN saved on this device")})};
+  if(pinGet()){pinHash($("pin-c").value.trim(),function(h){if(h!==pinGet()){toast("Current PIN is wrong");return}save2()})}else save2()}
+ if(id=="pin-rm"){pinHash(($("pin-c")||{}).value||"",function(h){if(h!==pinGet()){toast("Type your current PIN first");return}try{localStorage.removeItem(PINK)}catch(er){}pinForm();toast("PIN removed")})}
+ if(id=="pin-lk"){PINU=0;show("dash");toast("🔒 Locked")}},true);
+var _shPIN=show;show=function(t){if(t=="set"&&pinNeed()){var a=arguments,me=this;pinAsk(function(){_shPIN.apply(me,a);pinForm()});return}var r=_shPIN.apply(this,arguments);if(t=="set")pinForm();return r};
+(function(){var d=$("px-det");if(d===NUL||!d)return;d.addEventListener("toggle",function(){if(d.open&&pinNeed()){d.open=false;pinAsk(function(){d.open=true})}})})();
+document.addEventListener("visibilitychange",function(){if(document.hidden&&pinGet()){PINU=0;var d=$("px-det");if(d&&d!==NUL&&d.open)d.open=false;var st=document.getElementById("t-set");if(st&&st.classList.contains("on"))show("dash")}});
+["pointerdown","keydown"].forEach(function(ev){document.addEventListener(ev,function(e){var t=e.target;if(t&&t.closest&&(t.closest("#t-set")||t.closest("#px-det")))pinTouch()},true)});
+setInterval(function(){if(!pinGet()||!PINU)return;if(Date.now()-PINU>5*60000){PINU=0;var st=document.getElementById("t-set");if(st&&st.classList.contains("on"))show("dash");var d=$("px-det");if(d&&d!==NUL&&d.open)d.open=false}},20000);
+setTimeout(function(){try{pinForm()}catch(e){}},900);
+
+/* ===== v1.4.197: double-entry watch, running in the background ===== */
+function dwMin(t){var p=String(t||"").split(":");return(+p[0]||0)*60+(+p[1]||0)}
+function dwOK(){return(S.px&&S.px.dupok)||[]}
+function dwFind(){var out=[];if(!S||!S.entries||(CLOUD&&(!window.EOK||!window.RCOK)))return out;var ok=dwOK(),G={},sd=(function(){var d=new Date();d.setDate(d.getDate()-14);return ymd(d)})();
+ S.entries.forEach(function(e){if(e.date<sd||e.type=="open")return;var k=[e.br,e.type,e.date,String(e.det||"").trim().toLowerCase(),Math.round(nv(e.mzn)),nv(e.dwt).toFixed(2),nv(e.fwt).toFixed(2)].join("|");(G[k]=G[k]||[]).push(e)});
+ Object.keys(G).forEach(function(k){var L=G[k];if(L.length<2)return;L.sort(function(a,b){return a.id-b.id});for(var i=1;i<L.length;i++){var a=L[0],b=L[i];if(Math.abs(dwMin(a.ts)-dwMin(b.ts))>15)continue;var key="e"+a.id+"_"+b.id;if(ok.indexOf(key)>=0)continue;out.push({k:key,kind:"e",a:a,b:b})}});
+ var R={};(S.receipts||[]).forEach(function(r){if(!r.eid||r.kind)return;(R[r.eid]=R[r.eid]||[]).push(r)});Object.keys(R).forEach(function(id){var L=R[id];if(L.length<2)return;var sc=function(r){return(r.pays||[]).length*10+(r.sig?5:0)+(nv(r.paid)>0?1:0)};L.sort(function(a,b){return sc(b)-sc(a)||a.id-b.id});L.slice(1).forEach(function(b){var key="r"+L[0].id+"_"+b.id;if(ok.indexOf(key)<0)out.push({k:key,kind:"r",a:L[0],b:b})})});
+ return out.slice(0,12)}
+var DW=[];
+function dwRender(){var h=$("rl-host");if(h===NUL||!h)return;var old=document.getElementById("dw-card");if(old)old.remove();if(!ADM||!DW.length)return;var d=document.createElement("div");d.id="dw-card";d.className="dupc";
+ d.innerHTML='<b class="t">⚠ Possible double entr'+(DW.length>1?"ies":"y")+' ('+DW.length+')</b><div class="hint" style="margin:2px 0 4px">The app checks this all the time. Look at each one: delete the copy, or tap “Not a double”.</div>'+DW.map(function(x){var a=x.a,b=x.b;return'<div class="it">'+(x.kind=="e"?'<b>'+esc(a.det||a.type)+'</b> · '+esc(a.br)+' · '+dmy(a.date)+'<br>'+esc(a.type)+' · MZN '+f0(Math.abs(a.mzn))+(nv(a.fwt)?' · FWT '+f2(a.fwt):'')+' · at '+esc(a.ts||"")+' and '+esc(b.ts||""):'<b>Receipt '+esc(a.no||"")+' and '+esc(b.no||"")+'</b> are for the same entry · '+esc(a.from||"")+' · MZN '+f0(nv(a.paid)))+'<br><button class="alt" data-dwd="'+x.k+'">🗑 Delete the copy</button><button class="alt" data-dwk="'+x.k+'">Not a double</button></div>'}).join("");
+ var first=h.firstChild;h.insertBefore(d,first)}
+function dwRun(){try{DW=dwFind();dwRender()}catch(e){}}
+document.addEventListener("click",function(e){var dk=e.target.dataset&&e.target.dataset.dwk,dd=e.target.dataset&&e.target.dataset.dwd;if(!dk&&!dd)return;
+ if(dk){S.px.dupok=dwOK().concat([dk]).slice(-200);S.px.ts=Date.now();save();dwRun();toast("Marked as not a double");return}
+ var x=DW.filter(function(z){return z.k==dd})[0];if(!x)return;
+ if(x.kind=="e"){if(!confirm("Delete the copy?\n\n"+(x.b.det||x.b.type)+" · MZN "+f0(Math.abs(x.b.mzn))+" at "+(x.b.ts||"")+"\n\nThe first one ("+(x.a.ts||"")+") stays."))return;var bid=x.b.id;S.entries=S.entries.filter(function(q){return q.id!=bid});var rb=(S.receipts||[]).filter(function(r){return r.eid==bid});if(rb.length)S.receipts=S.receipts.filter(function(r){return r.eid!=bid})}
+ else{if(!confirm("Delete receipt "+(x.b.no||"")+"? Receipt "+(x.a.no||"")+" stays."))return;var rid=x.b.id;S.receipts=S.receipts.filter(function(r){return r.id!=rid})}
+ save();rr();setTimeout(dwRun,300);toast("Copy deleted")});
+var _rnDW=render;render=function(){_rnDW.apply(this,arguments);clearTimeout(window.__dwT);window.__dwT=setTimeout(dwRun,1500)};
+setInterval(dwRun,60000);
+window.dwFind=dwFind;window.pinNeed=pinNeed;
 
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
@@ -7099,7 +7161,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=196,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=197,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(){
  if(!(typeof APP!="undefined"&&APP&&window.appGet))return;
  var skip="";try{skip=localStorage.getItem("upd_skip")||""}catch(e){}
