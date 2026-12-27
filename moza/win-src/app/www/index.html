@@ -635,6 +635,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
  <div id="ex-cl"></div>
 </section>
 <section id="t-set" class="tab">
+ <div class="card adm" id="ab-card"><label style="margin-top:0">🏢 Branches in operation</label><div class="hint">Tick the branches that are open now. The others are locked: they are hidden from the branch list, left out of "All", and give no alerts. Nothing is deleted — tick a branch again to bring it back.</div><div id="ab-l" style="margin-top:8px"></div></div>
  <div class="card adm" id="au-card"><label style="margin-top:0">Users & logins</label>
   <div class="hint" id="au-me">Everyone signs in with the username and password you create here. You decide what each person can see and change.</div>
   <div id="au-on" style="margin:8px 0"></div><div id="au-l"></div>
@@ -762,7 +763,7 @@ function purity(dwt,wt){if(!dwt||!wt)return null;var r=S.mode=="diff"?dwt/(dwt-w
  var n=Math.floor((r>=10?r*100:r*1000)+1e-7);return{r:r,n:n,p:tr2((n-400)/15)}}
 function fwtOf(dwt,p){return Math.floor(p*dwt+1e-7)/100}
 function avg(f,d){return Math.abs(d)>0.005?f/d*100:0}
-function vis(){return S.entries.filter(function(e){return S.view=="All"||e.br==S.view})}
+function vis(){return S.entries.filter(function(e){return S.view=="All"?(ROLE=="staff"||brOn(e.br)):e.br==S.view})}
 
 /* ---------- period helpers & charts ---------- */
 function iso(d){return d.toISOString().slice(0,10)}
@@ -1133,7 +1134,10 @@ $("p-lock").onclick=function(){S.px.ts=PXT=Date.now();if(S.px.locked){S.px.locke
 /* ---------- cloud (shared database, roles) ---------- */
 var ME="",CW=null,CLOUD=false,DB=null,USR=null,UID=null,ROLE="local",MYBR=null,ADM=true,CANW=true,STAFF={},LOCAL=null,LAST={},Q=[],busy=false,SH={entries:{},receipts:{},plog:{},pieces:{},joins:{},customers:{},vehicles:{},employees:{},emppay:{},trips:{},tsh:{},tsig:{},suppliers:{},sinv:{},spay:{},bcast:{},px:""},dirty=null,rt=null;
 function cmsg(t){$("cloud").textContent=t}
-function visBR(){return ROLE=="pending"?[]:ROLE=="staff"&&MYBR?[MYBR]:BR}
+/* v1.4.196: branches in operation · the admin ticks which branches are open; the others are locked (hidden, not in "All", no alerts) */
+function actBR(){var a=S&&S.px&&S.px.actbr;if(!a||!a.length)return BR;var L=BR.filter(function(b){return a.indexOf(b)>=0});return L.length?L:BR}
+function brOn(b){var a=S&&S.px&&S.px.actbr;return!a||!a.length||a.indexOf(b)>=0||BR.indexOf(b)<0}
+function visBR(){return ROLE=="pending"?[]:ROLE=="staff"&&MYBR?[MYBR]:actBR()}
 function rr(){clearTimeout(rt);rt=setTimeout(render,80)}
 /* ===== v1.4.182 · safe sync: one pending write per document, a speed limit, a delete limit, and duplicate float receipts hidden instead of deleted in a loop ===== */
 var PEND={},WG={q:{},o:[],h:{},lw:{},t:[],qt:{},qz:{},br:0,tm:null,ui:0,fl:0,drop:0,log:[]};
@@ -2229,7 +2233,7 @@ function pyRender(){var el=$("py-top");if(!el)return;var SL=(S.suppliers||[]).sl
  var s=pySup(),T=pyTot(PYS);
  h+='<div style="display:flex;gap:8px"><select id="py-sel" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx)">'+SL.map(function(x){return'<option value="'+x.id+'"'+(x.id==PYS?" selected":"")+'>'+esc(x.name)+'</option>'}).join("")+'</select><button class="alt" id="py-ns" style="margin:0;width:auto;padding:10px 14px">＋</button><button class="alt" id="py-se" style="margin:0;width:auto;padding:10px 14px">✎</button></div>';
  h+='<div class="kgrid" style="margin-top:10px">'+xKt("Total owed · invoiced",f0(T.inv),T.n+" invoice"+(T.n==1?"":"s")+" · MZN",PAL[0],null,1)+xKt("Total paid",f0(T.paid),"MZN",PAL[1])+xKt("Balance due",f0(T.bal),T.open+" unpaid · MZN",T.bal>0.5?PAL[3]:PAL[1])+'</div>';
- h+='<div class="row" style="margin-top:8px"><button class="go" id="py-ai" style="margin:0">＋ Add invoice</button><button class="alt" id="py-ap" style="margin:0">💸 Pay</button></div><div class="row" style="margin-top:8px"><button class="alt" id="py-al" style="margin:0">🔗 Link past payments</button><button class="alt" id="py-st" style="margin:0">📄 Statement</button></div><button class="alt" id="py-ss">📤 Share statement</button>';
+ h+='<div class="row" style="margin-top:8px"><button class="go" id="py-ai" style="margin:0">＋ Add invoice</button><button class="alt" id="py-ap" style="margin:0">💸 Pay</button></div><div class="row" style="margin-top:8px"><button class="alt" id="py-al" style="margin:0">🔗 Link past payments</button><button class="alt" id="py-st" style="margin:0">📄 Statement</button></div><button class="alt" id="py-ss">📤 Share statement</button><button class="alt" id="py-dup">🔍 Check for double entries</button>';
  h+='<div class="seg" id="py-seg" style="margin-top:6px"><button data-f="open" class="'+(PYF=="open"?"on":"")+'">Unpaid</button><button data-f="all" class="'+(PYF=="all"?"on":"")+'">All invoices</button></div>';
  el.innerHTML=h;
  var L=pyInvs(PYS).filter(function(i){return PYF=="all"||pyStat(i).b>0.5}),r="";
@@ -2260,7 +2264,7 @@ function pyInvOpen(i){PYI=i?i.id:0;$("py-if").style.display="block";$("py-pf").s
 
 /* v1.4.134 one-time import of the six G4S invoices on the 11 Dec 2026 statement. Any invoice number that is already saved for G4S is skipped, so nothing is ever doubled. */
 var SEEDI=[["F0150242","2026-11-26","DTV CAHORA BASSA \u00b7 Dia 23 \u00b7 Nov 26",108535],["F0150243","2026-11-26","DTV CAHORA BASSA \u00b7 25 kg \u00b7 Dia 23 \u00b7 Nov 26",113233],["F0150739","2026-12-07","DTV CAHORA BASSA \u00b7 Dia 02 \u00b7 Dez 26",105403],["F0150740","2026-12-07","DTV CAHORA BASSA \u00b7 17 kg \u00b7 Dia 02 \u00b7 Dez 26",100705],["F0151064","2026-12-11","DTV CAHORA BASSA \u00b7 26 kg \u00b7 Dia 08 \u00b7 Dez 26",114799],["F0151066","2026-12-11","DTV CAHORA BASSA \u00b7 26 kg \u00b7 Dia 08 \u00b7 Dez 26",103837]],SEEDL=-1;
-function seedInv(){try{if(localStorage.getItem(K+"_seedI1"))return;if(!S.suppliers||!S.sinv)return;var g=S.suppliers.filter(function(x){return String(x.name).toLowerCase()=="g4s"})[0];if(!g){SEEDL=-1;return}
+function seedInv(){return;try{if(localStorage.getItem(K+"_seedI1"))return;if(!S.suppliers||!S.sinv)return;var g=S.suppliers.filter(function(x){return String(x.name).toLowerCase()=="g4s"})[0];if(!g){SEEDL=-1;return}
  var n=S.sinv.length;if(n!==SEEDL){SEEDL=n;return}
  if(typeof CLOUD!="undefined"&&CLOUD&&typeof CANW!="undefined"&&!CANW)return;
  var add=0;SEEDI.forEach(function(r){if(S.sinv.some(function(i){return i.sup==g.id&&String(i.no).toLowerCase()==r[0].toLowerCase()}))return;S.sinv.push({id:uid(),sup:g.id,no:r[0],date:r[1],due:"",from:"Maputo",to:"Chimoio",desc:r[2],amt:r[3]});add++});
@@ -2269,7 +2273,7 @@ setInterval(seedInv,3000);
 
 /* v1.4.134 the owner confirmed on 14 Dec 2026 that every G4S invoice before the 11 Dec statement is paid. Mark only these five as paid, and only if they still show a balance. */
 var SEEDP=["F0150204","F0150205","F0150206","F0150229","F0150230"],SEEDPL=-1;
-function seedPaid(){try{if(localStorage.getItem(K+"_seedP1"))return;if(!S.suppliers||!S.sinv||!S.spay)return;var g=S.suppliers.filter(function(x){return String(x.name).toLowerCase()=="g4s"})[0];if(!g){SEEDPL=-1;return}
+function seedPaid(){return;try{if(localStorage.getItem(K+"_seedP1"))return;if(!S.suppliers||!S.sinv||!S.spay)return;var g=S.suppliers.filter(function(x){return String(x.name).toLowerCase()=="g4s"})[0];if(!g){SEEDPL=-1;return}
  var n=S.sinv.length+S.spay.length;if(n!==SEEDPL){SEEDPL=n;return}
  if(typeof CLOUD!="undefined"&&CLOUD&&typeof CANW!="undefined"&&!CANW)return;
  var add=0,d=new Date(),ts=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
@@ -4165,6 +4169,37 @@ $("tray").addEventListener("click",function(){if(RAW.pcs.length)setTimeout(rawUI
 $("f-dwt").addEventListener("input",function(e){if(!RAW.pcs.length||TRAY.length>=RAW.pcs.length)return;var i=TRAY.length,p=RAW.pcs[i];if(!p)return;var v=num2($("f-dwt").value);if(Math.abs((p.sm||0)-v)<1e-9)return;p.sm=v;
  var inp=document.querySelector('[data-rs="'+i+'"]');if(inp&&document.activeElement!==inp)inp.value=v>0?v:"";var c=document.querySelector('[data-rl="'+i+'"]');if(c)c.innerHTML=rawLoss(p);var t=rawT(RAW),a=$("raw-ts"),b=$("raw-tl");if(a!==NUL&&a)a.textContent=t.sm>0?f2(t.sm):"";if(b!==NUL&&b)b.textContent=t.sm>0?f2(t.l):""});
 $("f-dwt").addEventListener("change",function(){if(RAW.pcs.length)rawUI()});
+
+
+/* ===== v1.4.195: payables · find and remove double entries (same supplier + same invoice number; payments recorded twice) ===== */
+function pyDup(apply){var out={inv:[],pay:[],amt:0,over:0};if(!S.sinv||!S.spay)return out;var G={};
+ S.sinv.forEach(function(i){var no=String(i.no||"").trim().toLowerCase().replace(/\s+/g,"");if(!no)return;(G[i.sup+"|"+no]=G[i.sup+"|"+no]||[]).push(i)});
+ var paidOf=function(id){var t=0;S.spay.forEach(function(p){if(p.inv==id)t+=nv(p.amt)});return t},mv={};
+ Object.keys(G).forEach(function(k){var L=G[k];if(L.length<2)return;L.sort(function(a,b){return paidOf(b.id)-paidOf(a.id)||(+a.id-+b.id)});var keep=L[0];L.slice(1).forEach(function(d){out.inv.push({no:d.no,date:d.date,amt:nv(d.amt),keep:keep.id,id:d.id});out.amt+=nv(d.amt);mv[d.id]=keep.id})});
+ /* payments: move payments of a removed copy to the kept invoice; the same payment twice (same invoice, amount, day, note, or the same Cash Book line) is kept once */
+ var P2=S.spay.map(function(p){return mv[p.inv]?Object.assign({},p,{inv:mv[p.inv],_mv:1}):p}),seen={},drop={};
+ P2.slice().sort(function(a,b){return(a._mv?1:0)-(b._mv?1:0)||(+a.id-+b.id)}).forEach(function(p){var k1=p.eid?"e|"+p.eid+"|"+p.inv:"p|"+p.inv+"|"+Math.round(nv(p.amt))+"|"+p.date+"|"+(p.note||"")+"|"+(p.own?1:0);
+  var auto=p.eid||p._mv||p.note=="Marked paid (earlier payment)";if(seen[k1]&&auto){drop[p.id]=1;out.pay.push({amt:nv(p.amt),date:p.date,note:p.note||(p.eid?"Cash Book link":"")})}else seen[k1]=1});
+ if(apply&&(out.inv.length||out.pay.length)){var gone={};out.inv.forEach(function(x){gone[x.id]=1});S.sinv=S.sinv.filter(function(i){return!gone[i.id]});
+  S.spay=P2.filter(function(p){return!drop[p.id]}).map(function(p){if(p._mv){var q=Object.assign({},p);delete q._mv;return q}return p});save()}
+ return out}
+function pyDupMsg(r){if(!r.inv.length&&!r.pay.length)return"✅ No double entries found in Payables.";var t="";if(r.inv.length)t+=r.inv.length+" invoice"+(r.inv.length>1?"s were":" was")+" entered twice ("+r.inv.map(function(x){return x.no}).join(", ")+"), adding "+f0(r.amt)+" MZN too much to the balance. ";if(r.pay.length)t+=r.pay.length+" payment"+(r.pay.length>1?"s were":" was")+" recorded twice. ";return t}
+var PYDC=0;function pyDupAuto(){if(PYDC||!ADM||!CANW||!S.sinv)return;if(CLOUD&&(!LAST.sinv||!LAST.spay||!window.EOK||!wgQuiet()))return;PYDC=1;var r=pyDup(false);if(!r.inv.length&&!r.pay.length)return;pyDup(true);try{pyRender()}catch(e){}toast("🧮 Payables: "+pyDupMsg(r)+" The extra copies were removed.")}
+setInterval(function(){try{pyDupAuto()}catch(e){}},5000);
+document.addEventListener("click",function(e){if(e.target&&e.target.id=="py-dup"){var r=pyDup(false);if(!r.inv.length&&!r.pay.length){toast(pyDupMsg(r));return}if(!confirm(pyDupMsg(r)+"\n\nRemove the extra copies? Payments on them are moved to the invoice that is kept."))return;pyDup(true);pyRender();toast("Done. "+pyDupMsg(r)+" Extra copies removed.")}});
+window.pyDup=pyDup;window.pyDupMsg=pyDupMsg;
+
+
+/* v1.4.196 branches in operation: settings + keeping the branch lists in step */
+var ABSIG="";
+function abRender(){var el=$("ab-l");if(el===NUL||!el)return;el.innerHTML=BR.map(function(b){return'<label style="display:flex;gap:10px;align-items:center;text-transform:none;font-size:16px;color:var(--tx);margin:6px 0;letter-spacing:0"><input type="checkbox" data-ab="'+esc(b)+'" style="width:auto;transform:scale(1.25)"'+(brOn(b)?" checked":"")+'> '+esc(b)+(b==HQ?" ★":"")+'</label>'}).join("")}
+function abLists(){var sig=JSON.stringify(actBR())+"|"+ROLE;if(sig==ABSIG)return;ABSIG=sig;var o=function(a){return a.map(function(b){return"<option>"+b+"</option>"}).join("")},br=visBR();
+ if(ROLE!="staff"&&ROLE!="pending"){if(S.view!="All"&&br.indexOf(S.view)<0)S.view="All";var x=$("br");if(x!==NUL&&x){x.innerHTML=(ROLE=="admin"||ROLE=="viewer"||ROLE=="manager"?"<option>All</option>":"")+o(br);x.value=S.view}}
+ ["f-br","q-br"].forEach(function(k){var e=$(k);if(e===NUL||!e)return;var v=e.value;e.innerHTML=o(br.length?br:BR);if(br.indexOf(v)>=0)e.value=v});abRender()}
+document.addEventListener("change",function(e){var b=e.target&&e.target.dataset&&e.target.dataset.ab;if(b==null)return;var L=[];document.querySelectorAll("[data-ab]").forEach(function(c){if(c.checked)L.push(c.dataset.ab)});
+ if(!L.length){e.target.checked=true;toast("Keep at least one branch open");return}S.px.actbr=L.length==BR.length?[]:L;S.px.ts=Date.now();save();ABSIG="";abLists();rr();toast("Branches in operation: "+L.join(", "))});
+var _rnAB=render;render=function(){try{abLists()}catch(e){}_rnAB.apply(this,arguments)};
+setTimeout(function(){try{abRender()}catch(e){}},800);
 
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
@@ -7064,7 +7099,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=194,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=196,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(){
  if(!(typeof APP!="undefined"&&APP&&window.appGet))return;
  var skip="";try{skip=localStorage.getItem("upd_skip")||""}catch(e){}
