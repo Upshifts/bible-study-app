@@ -477,6 +477,13 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
   <div class="row"><div><label>Date</label><input type="date" id="f-date"></div><div><label id="l-br">Branch</label><select id="f-br" style="width:100%;padding:10px"></select></div></div>
   <div id="tow"><label>To branch</label><select id="f-to" style="width:100%;padding:10px"></select></div>
   <label id="l-det">Details</label><input id="f-det" placeholder="e.g. Tindo">
+  <details id="fxbox" class="rawbox" style="border-color:color-mix(in srgb,#1f8f5a 55%,transparent);background:color-mix(in srgb,#1f8f5a 6%,var(--card))"><summary style="color:#17794b">💱 Dollars · buy $ or buy meticais</summary>
+   <div class="seg" id="fx-k" style="margin:6px 0"><button type="button" data-fk="B" class="on">Buy dollars (pay MZN)</button><button type="button" data-fk="S">Buy meticais (pay $)</button></div>
+   <div class="row"><div><label>US dollars ($)</label><input id="fx-u" type="number" inputmode="decimal" step="any" placeholder="e.g. 1000"></div><div><label>Rate (MZN per $1)</label><input id="fx-r" type="number" inputmode="decimal" step="any" placeholder="e.g. 63.90"></div></div>
+   <label id="fx-ml">MZN paid</label><input id="fx-m" type="number" inputmode="decimal" step="any" placeholder="worked out from $ × rate">
+   <div class="calc" id="fx-c">Enter the dollars and the rate.</div>
+   <button type="button" class="go" id="fx-sv">💾 Save dollar exchange</button>
+  </details>
   <div id="gold">
    <details id="raw" class="rawbox"><summary>🔥 Raw PZ · weigh before smelting</summary>
    <div id="raw-wait"></div>
@@ -3924,6 +3931,8 @@ rows=function(){var h="";R.pcs.forEach(function(p,i){var el=R.kind!="lab"&&R.kin
   var seg=h.slice(a,b),dt=new Date(d+"T00:00:00"),WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][dt.getDay()],lbl=dt.getDate()+" "+dt.toLocaleString("en",{month:"short"})+" "+dt.getFullYear(),isT=d==today();
   var bs=seg.match(/<button[\s\S]*?<\/button>/g)||[];
   var acts=bs.map(function(x){x=x.replace(/ style="[^"]*"/,"");
+   if(/data-usdt/.test(x))return x.replace(/>[\s\S]*<\/button>$/,'><b style="font-size:22px;line-height:24px;display:block">💵</b><span>USD '+(/USD on/.test(x)?"on":"off")+'</span></button>');
+   if(/data-fx/.test(x))return x.replace(/>[\s\S]*<\/button>$/,'><b style="font-size:22px;line-height:24px;display:block">💱</b><span>Buy / sell $</span></button>');
    var k=/data-jm/.test(x)?"jn":/data-img/.test(x)?"img":/data-sh/.test(x)?"sh":"pr";
    var lb=/Done picking/.test(x)?"Done":k=="jn"?"Join pieces":k=="img"?"Save image":k=="sh"?"Share":"Print";
    return x.replace(/>[\s\S]*<\/button>$/,">"+ic(k)+"<span>"+lb+"</span></button>")}).join("");
@@ -4292,6 +4301,21 @@ var _rsUS=reset;reset=function(){_rsUS.apply(this,arguments);try{$("f-usd").valu
 /* computer: Share = copy the picture and open WhatsApp, ready to paste (Ctrl+V) in the group */
 if(/Electron\//.test(navigator.userAgent)){var _shCv=shareCv;shareCv=function(cv,nm){try{cv.toBlob(function(b){try{navigator.clipboard.write([new ClipboardItem({"image/png":b})]).then(function(){toast("📋 Picture copied. WhatsApp is opening — open your group and press Ctrl+V, then Enter.");setTimeout(function(){try{window.open("whatsapp://send","_blank")}catch(e){}},400)},function(){_shCv(cv,nm)})}catch(e){_shCv(cv,nm)}},"image/png")}catch(e){_shCv(cv,nm)}}}
 setTimeout(function(){try{usdBody()}catch(e){}},700);
+
+
+/* ===== v1.4.201: buy dollars / buy meticais from Add entry, with a rate ===== */
+var FXK="B";
+function fxCalc(src){var u=num2($("fx-u").value),r=num2($("fx-r").value),m=num2($("fx-m").value);if(src!="m"&&u>0&&r>0){m=Math.round(u*r*100)/100;$("fx-m").value=m}else if(src=="m"&&u>0&&m>0){r=Math.round(m/u*10000)/10000;$("fx-r").value=r}
+ $("fx-ml").textContent=FXK=="B"?"MZN paid":"MZN received";$("fx-c").innerHTML=u>0&&m>0?(FXK=="B"?"You pay <b>MZN "+f0(m)+"</b> and get <b>$"+f2(u)+"</b>":"You pay <b>$"+f2(u)+"</b> and get <b>MZN "+f0(m)+"</b>")+" · rate "+f2(m/u)+" MZN per $":"Enter the dollars and the rate."}
+document.querySelectorAll("#fx-k [data-fk]").forEach(function(b){b.onclick=function(){FXK=b.dataset.fk;document.querySelectorAll("#fx-k [data-fk]").forEach(function(x){x.classList.toggle("on",x===b)});fxCalc()}});
+["fx-u","fx-r"].forEach(function(k){$(k).addEventListener("input",function(){fxCalc(k)})});$("fx-m").addEventListener("input",function(){fxCalc("m")});
+$("fx-sv").onclick=function(){var u=num2($("fx-u").value),m=num2($("fx-m").value);if(!(u>0)){toast("Enter the dollars");return}if(!(m>0)){toast("Enter the rate or the MZN");return}
+ var br=$("f-br").value||S.view||HQ,dt=$("f-date").value||today(),who=$("f-det").value.trim();
+ add("cash",dt,(FXK=="B"?"Bought $":"Sold $")+f2(u)+(who?" · "+who:""),0,0,0,FXK=="B"?-m:m,{br:br,usd:FXK=="B"?u:-u,ek:"fx",note:"US dollars @ "+f2(m/u)+" MZN"});
+ S.px.usdOn=true;S.px.ts=Date.now();save();["fx-u","fx-r","fx-m"].forEach(function(k){$(k).value=""});fxCalc();$("fxbox").open=false;try{usdBody()}catch(e){}rr();
+ toast((FXK=="B"?"💵 Bought $"+f2(u)+" for MZN "+f0(m):"💵 Sold $"+f2(u)+" for MZN "+f0(m))+" · saved in the Cash Book (USD column is on)")};
+var _sgFX=seg;seg=function(){_sgFX.apply(this,arguments);try{$("fxbox").style.display=(T=="buy"||T=="cash")?"":"none"}catch(e){}};
+setTimeout(function(){try{$("fxbox").style.display=(T=="buy"||T=="cash")?"":"none"}catch(e){}},600);
 
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
@@ -7191,7 +7215,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=199,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=201,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
