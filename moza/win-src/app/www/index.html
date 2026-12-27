@@ -453,7 +453,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
   <div class="row adm" style="margin-top:6px"><div><label>Kitco $/oz (optional)</label><input id="p-oz" type="number" inputmode="decimal" step="any"></div><div style="display:flex;align-items:flex-end"><button class="alt" id="p-conv" style="margin:0">→ per gram</button></div></div>
   <div class="row adm"><button class="alt" id="p-log">＋ Log price</button><button class="alt" id="p-lock">🔒 Lock price</button></div>
   <div id="p-hist"></div></details></div>
- <button type="button" class="alt" id="boss-b" style="margin:12px 0 0">📤 Daily snapshot · save &amp; send</button><div id="al-dash"></div>
+ <button type="button" class="alt" id="boss-b" style="margin:12px 0 0">📤 Daily snapshot · save &amp; send</button><button type="button" class="alt" id="upd-chk" onclick="updCheck(1)" style="margin:8px 0 0">🔄 Check for updates</button><div id="al-dash"></div>
  <div id="dstats"></div>
 </section>
 <section id="t-ledger" class="tab"></section>
@@ -651,6 +651,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
  <div id="ex-cl"></div>
 </section>
 <section id="t-set" class="tab">
+ <button type="button" class="alt" onclick="updCheck(1)" style="margin:0 0 10px">🔄 Check for updates</button>
  <div class="card adm" id="pin-card"><label style="margin-top:0">🔒 Settings PIN (this device)</label><div class="hint" id="pin-st"></div><div id="pin-f"></div></div>
  <div class="card adm" id="ab-card"><label style="margin-top:0">🏢 Branches in operation</label><div class="hint">Tick the branches that are open now. The others are locked: they are hidden from the branch list, left out of "All", and give no alerts. Nothing is deleted — tick a branch again to bring it back.</div><div id="ab-l" style="margin-top:8px"></div></div>
  <div class="card adm" id="au-card"><label style="margin-top:0">Users & logins</label>
@@ -7190,13 +7191,14 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=198,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
-function updCheck(){
- if(!(typeof APP!="undefined"&&APP&&window.appGet))return;
- var skip="";try{skip=localStorage.getItem("upd_skip")||""}catch(e){}
+var UPD_BUILD=199,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+function updCheck(man){
+ var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
+ if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
+ var skip="";try{skip=localStorage.getItem("upd_skip")||""}catch(e){}if(man){skip="";tt("🔄 Checking for updates…")}
  window.appGet(UPD_URL+"?t="+Date.now(),9000).then(function(t){
-  var j=JSON.parse(t);if(!j||!(j.build>UPD_BUILD)||String(j.build)==skip)return;
-  var and=/Android/i.test(navigator.userAgent),url=and?j.apk:j.win;if(!url)return;
+  var j=JSON.parse(t);if(!j||!(j.build>UPD_BUILD)){tt("✅ You have the latest version ("+vv+").");return}if(String(j.build)==skip)return;
+  var and=/Android/i.test(navigator.userAgent),url=and?j.apk:(j.win||"https://github.com/Upshifts/bible-study-app/releases/download/moza-windows/MozaBuying-Setup.exe");if(!url)return;
   var old=document.getElementById("upd-bar");if(old)old.remove();
   var d=document.createElement("div");d.id="upd-bar";
   d.style.cssText="position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:99999;background:#1c1033;color:#fff;border:1.5px solid #d9a441;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45);font:14px/1.35 system-ui,sans-serif";
@@ -7205,7 +7207,7 @@ function updCheck(){
   document.body.appendChild(d);
   document.getElementById("upd-go").onclick=function(){var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();d.remove()};
   document.getElementById("upd-no").onclick=function(){try{localStorage.setItem("upd_skip",String(j.build))}catch(e){}d.remove()};
- }).catch(function(){});
+ }).catch(function(){if(man)try{toast("⚠ Could not check. Check the internet and try again.")}catch(e){}});
 }
 setTimeout(updCheck,6000);setInterval(updCheck,4*3600*1000);
 </script><script>
