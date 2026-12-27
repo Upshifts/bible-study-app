@@ -3174,3 +3174,41 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.unschedule(jobid) from cron.job where jobname = 'plan-evening-reminders';
 select cron.schedule('plan-evening-reminders', '*/30 * * * *', $cron$ select net.http_post(url := 'https://tolqqpdhtrmthkprtazh.supabase.co/functions/v1/push', body := '{"cron":"plan-reminders"}'::jsonb, headers := '{"Content-Type":"application/json"}'::jsonb, timeout_milliseconds := 20000); $cron$);
+-- 8.6 Couples word challenge: each member's best score in a week's original-language word quiz, seen by the group
+create table if not exists public.word_scores (
+  group_id uuid not null references public.together_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  week text not null check (week ~ '^\d{4}-W\d{2}$'),
+  score int not null check (score between 0 and 100),
+  total int not null check (total between 1 and 100),
+  updated_at timestamptz not null default now(),
+  primary key (group_id, user_id, week)
+);
+alter table public.word_scores enable row level security;
+revoke all on public.word_scores from anon, authenticated;
+
+create or replace function public.word_score_set(p_group uuid, p_week text, p_score int, p_total int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if p_week !~ '^\d{4}-W\d{2}$' or p_total is null or p_total < 1 or p_total > 100 or p_score is null or p_score < 0 or p_score > p_total then raise exception 'Bad request.'; end if;
+  insert into public.word_scores (group_id, user_id, week, score, total) values (p_group, uid, p_week, p_score, p_total)
+    on conflict (group_id, user_id, week) do update set score = greatest(public.word_scores.score, excluded.score), total = excluded.total, updated_at = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.word_scores_week(p_group uuid, p_week text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('me', m.user_id = uid, 'name', coalesce(pf.display_name, m.display_name, 'Member'),
+      'score', s.score, 'total', s.total) order by s.score desc nulls last)
+    from public.together_members m left join public.word_scores s on s.group_id = m.group_id and s.user_id = m.user_id and s.week = p_week
+    left join public.profiles pf on pf.user_id = m.user_id
+    where m.group_id = p_group), '[]'::jsonb);
+end $$;
+revoke all on function public.word_score_set(uuid, text, int, int), public.word_scores_week(uuid, text) from public, anon;
+grant execute on function public.word_score_set(uuid, text, int, int), public.word_scores_week(uuid, text) to authenticated;
