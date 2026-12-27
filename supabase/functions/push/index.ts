@@ -4,6 +4,7 @@
 // only "something is new"; each phone then fetches the news itself with its private notification key.
 // Games with friends (8.3): after a move, join, resignation or win, the player asks this function to tell their friend.
 // The database decides who and writes the words (og_push_targets), and the phone shows it as a normal notification.
+// Reading plans together (8.5): "your turn", reminders to finish the day, and joins, worded by together_push_targets.
 // Needs the secret FCM_SERVICE_ACCOUNT: the Firebase service account JSON.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -79,6 +80,26 @@ Deno.serve(async (req) => {
         data: { t: "game", id: game },
         android: { priority: "high", ttl: "86400s", collapse_key: "game-" + game,
           notification: { tag: "game-" + game, icon: "ic_stat_verse", color: "#5b21b6", sound: "default" } } } }));
+      if (gone.length) await db.rpc("push_gone", { p_tokens: gone });
+      return json(200, { ok: true, sent, gone: gone.length });
+    } catch (e) { return json(500, { error: String((e as Error).message) }); }
+  }
+
+  // ---- reading plans together: "your turn", a reminder to finish, or someone joined (the database writes the words)
+  if (body.together !== undefined) {
+    const t = body.together || {}, group = String(t.group || ""), kind = String(t.kind || ""), day = Number(t.day);
+    if (!/^[0-9a-f-]{36}$/i.test(group) || !["done", "nudge", "joined"].includes(kind) || !Number.isInteger(day) || day < 0) return json(400, { error: "bad request" });
+    const { data, error } = await db.rpc("together_push_targets", { p_group: group, p_kind: kind, p_day: day });
+    if (error) return json(403, { error: error.message });
+    const list: string[] = ((data && data.tokens) || []).slice(0, 200);
+    if (!list.length) return json(200, { ok: true, sent: 0, limited: !!(data && data.limited) });
+    const title = String(data.title || "Upshifts Bible").slice(0, 60), text = String(data.body || "").slice(0, 180);
+    try {
+      const { sent, gone } = await sendAll(sa, list, (tk) => ({ message: { token: tk,
+        notification: { title, body: text },
+        data: { t: "plan", g: group, k: kind },
+        android: { priority: "high", ttl: "86400s", collapse_key: "plan-" + group,
+          notification: { tag: "plan-" + group, icon: "ic_stat_verse", color: "#5b21b6", sound: "default" } } } }));
       if (gone.length) await db.rpc("push_gone", { p_tokens: gone });
       return json(200, { ok: true, sent, gone: gone.length });
     } catch (e) { return json(500, { error: String((e as Error).message) }); }

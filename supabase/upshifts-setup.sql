@@ -3028,3 +3028,104 @@ begin
 end $$;
 revoke all on function public.together_answer(uuid, int, int, text), public.together_answers(uuid, int) from public, anon;
 grant execute on function public.together_answer(uuid, int, int, text), public.together_answers(uuid, int) to authenticated;
+
+
+-- ===== 8.5 Reading together in step =====
+alter table public.together_groups add column if not exists wait_start boolean not null default false;
+alter table public.together_groups add column if not exists lockstep boolean not null default false;
+
+create or replace function public._together_guided_defaults() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.plan_id in ('couples-125', 'family-365', 'kids-151', 'teens-180', 'church-365', 'leaders-180') and coalesce(new.kind, 'plan') <> 'prayer' then
+    new.wait_start := true; new.lockstep := true;
+  end if;
+  return new;
+end $$;
+drop trigger if exists together_guided_defaults on public.together_groups;
+create trigger together_guided_defaults before insert on public.together_groups for each row execute function public._together_guided_defaults();
+
+-- Day 1 begins the day the second person joins
+create or replace function public._together_start_on_join() returns trigger language plpgsql security definer set search_path = public as $$
+declare g public.together_groups;
+begin
+  select * into g from public.together_groups where id = new.group_id;
+  if g.wait_start and (select count(*) from public.together_members where group_id = new.group_id) >= 2 then
+    update public.together_groups set start_date = public._together_today(new.user_id), wait_start = false where id = new.group_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists together_start_on_join on public.together_members;
+create trigger together_start_on_join after insert on public.together_members for each row execute function public._together_start_on_join();
+
+-- groups already made on a guided plan
+update public.together_groups g set lockstep = true,
+  wait_start = (select count(*) from public.together_members m where m.group_id = g.id) < 2
+  where g.plan_id in ('couples-125', 'family-365', 'kids-151', 'teens-180', 'church-365', 'leaders-180') and coalesce(g.kind, 'plan') <> 'prayer';
+
+create or replace function public.together_state(p_group uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare g public.together_groups;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  select * into g from public.together_groups where id = p_group;
+  return jsonb_build_object('wait_start', g.wait_start, 'lockstep', g.lockstep, 'start_date', g.start_date, 'owner', g.owner,
+    'members', (select count(*) from public.together_members where group_id = p_group));
+end $$;
+
+create or replace function public.together_set_mode(p_group uuid, p_wait boolean, p_lockstep boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public._together_is_member(p_group, true) then raise exception 'Only the group leader can change this.'; end if;
+  update public.together_groups set
+    wait_start = case when p_wait is null then wait_start when p_wait = false then false
+                      else (select count(*) from public.together_members where group_id = p_group) < 2 end,
+    start_date = case when p_wait = false and wait_start then public._together_today(public._manna_uid()) else start_date end,
+    lockstep = coalesce(p_lockstep, lockstep)
+  where id = p_group;
+  return public.together_state(p_group);
+end $$;
+
+-- who to tell, and the words: the server writes them
+create table if not exists public.together_push_log (group_id uuid not null, user_id uuid not null, kind text not null, day_index int not null, at timestamptz not null default now());
+create index if not exists together_push_log_i on public.together_push_log (group_id, user_id, kind, at);
+alter table public.together_push_log enable row level security;
+revoke all on public.together_push_log from anon, authenticated;
+
+create or replace function public.together_push_targets(p_group uuid, p_kind text, p_day int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g public.together_groups; me text; title text; body text; toks jsonb; n int;
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if p_kind not in ('done', 'nudge', 'joined') or p_day is null or p_day < 0 then raise exception 'Bad request.'; end if;
+  select * into g from public.together_groups where id = p_group;
+  select coalesce(pf.display_name, m.display_name, 'Someone') into me from public.together_members m left join public.profiles pf on pf.user_id = m.user_id where m.group_id = p_group and m.user_id = uid;
+  -- limits: one "done" per day index, a reminder at most every 3 hours, one "joined"
+  select count(*) into n from public.together_push_log where group_id = p_group and user_id = uid and kind = p_kind and
+    ((p_kind = 'done' and day_index = p_day) or (p_kind = 'nudge' and at > now() - interval '3 hours') or p_kind = 'joined');
+  if n > 0 then return jsonb_build_object('tokens', '[]'::jsonb, 'limited', true); end if;
+  if p_kind = 'done' and not exists (select 1 from public.together_progress where group_id = p_group and user_id = uid and day_index = p_day) then
+    return jsonb_build_object('tokens', '[]'::jsonb); end if;
+  insert into public.together_push_log (group_id, user_id, kind, day_index) values (p_group, uid, p_kind, p_day);
+  delete from public.together_push_log where at < now() - interval '30 days';
+  if p_kind = 'joined' then title := g.name; body := me || ' joined. Day 1 starts today!';
+  elsif p_kind = 'done' then title := g.name; body := me || ' finished Day ' || (p_day + 1) || '. Your turn 🙏';
+  else title := 'Please finish Day ' || (p_day + 1); body := me || ' is waiting for you in ' || g.name || '. Read today’s chapters so you can go on together.'; end if;
+  -- everyone else; for done/nudge only those who have not finished that day
+  select coalesce(jsonb_agg(d.fcm_token), '[]'::jsonb) into toks from public.notify_devices d
+    join public.together_members m on m.user_id = d.user_id and m.group_id = p_group
+    where d.user_id <> uid and d.fcm_token is not null and coalesce((d.prefs->>'plans')::boolean, true)
+      and (p_kind = 'joined' or not exists (select 1 from public.together_progress p where p.group_id = p_group and p.user_id = d.user_id and p.day_index = p_day));
+  return jsonb_build_object('tokens', toks, 'title', title, 'body', body);
+end $$;
+
+create or replace function public.notify_prefs(p_secret text, p_prefs jsonb)
+ returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare n int;
+begin
+  update public.notify_devices set prefs = jsonb_build_object('chat', coalesce((p_prefs->>'chat')::boolean, true), 'joins', coalesce((p_prefs->>'joins')::boolean, true), 'prayers', coalesce((p_prefs->>'prayers')::boolean, true), 'games', coalesce((p_prefs->>'games')::boolean, true), 'plans', coalesce((p_prefs->>'plans')::boolean, true))
+    where secret_hash = public._notify_hash(p_secret); get diagnostics n = row_count;
+  return jsonb_build_object('ok', n > 0);
+end $function$;
+
+revoke all on function public.together_state(uuid), public.together_set_mode(uuid, boolean, boolean), public.together_push_targets(uuid, text, int) from public, anon;
+grant execute on function public.together_state(uuid), public.together_set_mode(uuid, boolean, boolean), public.together_push_targets(uuid, text, int) to authenticated;
