@@ -1,13 +1,13 @@
 {
- "web": 101,
- "bundle": "web-101.zip",
+ "web": 102,
+ "bundle": "web-102.zip",
  "bundleMB": 29,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.3",
+ "apkName": "8.4",
  "apkMB": 32,
- "notes": "• “Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed\n• Turn game notifications on or off in the Prayer Room’s notification settings",
+ "notes": "• Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders\n• Each day opens with a mind map of the readings and ends with questions and memory cards\n• For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife\n• Read together: invite your spouse or group, and see each other’s progress and answers",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.3"
+ "webName": "8.4"
 }

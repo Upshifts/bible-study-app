@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 102, n: '8.4', items: [["Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders", "plans"], ["Each day opens with a mind map of the readings and ends with questions and memory cards", "plans"], ["For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife", "plans"], ["Read together: invite your spouse or group, and see each other’s progress and answers", "plans"]] },
       { v: 101, n: '8.3', items: [["“Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed", "kingdom"], ["Turn game notifications on or off in the Prayer Room’s notification settings", "together"]] },
       { v: 100, n: '8.2', items: [["Games in the menu: a Games section, open from the start, with Kingdom Games, Play with friends, Biblical Chess, Daily Bible Word and Paul’s Journeys. Each one opens straight into that game", "kingdom"]] },
       { v: 99, n: '8.1', items: [["Today’s verse on your home screen: an Android widget with the verse of the day and today’s reading. Tap it to open the Bible right there", "phone"], ["Send the app to someone with no data: share Upshifts Bible from your phone with Quick Share, Bluetooth or WhatsApp", "phone"], ["New Android app (one-time reinstall): it has a new security key, so remove the old app and install the new one once. Sign in first and everything comes back", "phone"]] },
@@ -11360,8 +11361,298 @@
     };
     var rK = render; render = function () { var r = rK.apply(this, arguments); try { addSide(); } catch (e) {} return r; };
   })();
+  // 93. Guided plans (couples, families, kids, teens, church, leaders): each day opens with a mind map of the day's
+  // readings and closes with questions and memory cards. Chapter titles, themes, names and the Christ-and-church notes
+  // are stored data (guide.json, built by guided/build.py); every verse shown comes from the Bible text in the app.
+  // Couples and groups read together through an Upshifts Together group of the same plan, and see each other's answers.
+  (function () {
+    var GUIDE = null, GLOAD = false, SUMD = null;
+    var GV = (function () { try { var m = /[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || ''); return m ? m[1] : '1'; } catch (e) { return '1'; } })();
+    var loadGuide = function () {
+      if (GUIDE || GLOAD) return; GLOAD = true;
+      fetch('guide.json?v=' + GV).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { GUIDE = j; if (view === 'guide' || view === 'plans') render(); }).catch(function () { GLOAD = false; });
+      fetch('summaries.json?v=' + GV).then(function (r) { return r.json(); }).then(function (j) { SUMD = j; if (view === 'guide') render(); }).catch(function () {});
+    };
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var M = function () { return window.__manna; };
+    var signedIn = function () { try { return !!(M() && M().session && M().session()); } catch (e) { return false; } };
+    var rpc = function (fn, a) { return M().rpc(fn, a || {}); };
+    var guided = function (p) { return !!(p && p.guide); };
+
+    // the Guided category first in Discover
+    try { var oc = RPCAT; RPCAT = { guided: 'Guided: couples, families & church' }; Object.keys(oc).forEach(function (k) { RPCAT[k] = oc[k]; }); RPCOL.guided = ['#5b21b6', '#1d1240']; } catch (e) {}
+    try { if (SYNC_KEYS.indexOf('gdans') < 0) SYNC_KEYS.push('gdans'); if (GUARD.indexOf('gdans') < 0) GUARD.push('gdans'); } catch (e) {}
+
+    var GD0 = store.g('gdcur', null) || {};
+    var GD = { p: GD0.p || null, d: GD0.d || 0, open: -1, flip: {}, grp: null, grpAt: 0, dash: null, ans: {}, ansFor: '', busy: false, toQ: false };
+    var OTN = 39; // books 0..38 are the Old Testament
+    var bookIdx = function (b) { return BOOKS.indexOf(b); };
+    var title = function (b, c) { return (GUIDE && GUIDE.T[b] && GUIDE.T[b][c - 1]) || (b + ' ' + c); };
+    var tags = function (b, c) { var t = GUIDE && GUIDE.G[b] && GUIDE.G[b][c - 1]; return t ? t.split(',') : []; };
+    var names = function (b, c) { return (GUIDE && GUIDE.N[b] && GUIDE.N[b][c - 1]) || []; };
+    var plainV = function (b, c, v) { try { return String(plain(gv('KJV', b, c, v)) || '').replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+
+    // split a day into opening psalm, Old Testament, New Testament, closing psalm
+    var parts = function (p, d) {
+      var refs = p.days[d] || [], o = { open: null, ot: [], nt: [], close: null, all: [] };
+      refs.forEach(function (r, k) {
+        var us = runits(r) || []; if (!us.length) return;
+        var b = us[0].b, item = { r: r, k: k, b: b, chs: us.map(function (u) { return u.c; }).filter(function (c, i, a) { return a.indexOf(c) === i; }) };
+        o.all.push(item);
+        if (b === 'Psalms' && p.guide !== 'kids') { if (!o.open && k === 0) o.open = item; else if (k === refs.length - 1) o.close = item; else o.ot.push(item); }
+        else if (bookIdx(b) < OTN) o.ot.push(item); else o.nt.push(item);
+      });
+      return o;
+    };
+    var chaptersOf = function (items) { var L = []; items.forEach(function (it) { it.chs.forEach(function (c) { L.push({ b: it.b, c: c }); }); }); return L; };
+    var cref = function (x) { return x.b + ' ' + x.c; };
+    var fmtRef = function (r) { return String(r).replace(/-/g, '–'); };
+
+    // what the day is about: Christ-and-church link, focus chapters, main theme
+    var dayInfo = function (p, d) {
+      var P = parts(p, d), ot = chaptersOf(P.ot), nt = chaptersOf(P.nt), ps = chaptersOf([P.open, P.close].filter(Boolean));
+      var all = ot.concat(nt, ps), link = null;
+      [ot, nt, ps].some(function (L) { return L.some(function (x) { var c = GUIDE.C[cref(x)]; if (c) { link = { at: x, note: c[0], ref: c[1] }; return true; } return false; }); });
+      var pick = function (L) { if (!L.length) return null; var w = L.filter(function (x) { return GUIDE.C[cref(x)]; })[0]; return w || L[Math.floor(L.length / 2)]; };
+      var cnt = {}; all.forEach(function (x) { tags(x.b, x.c).forEach(function (t) { cnt[t] = (cnt[t] || 0) + (bookIdx(x.b) === bookIdx('Psalms') ? 0.5 : 1); }); });
+      var ranked = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || (a < b ? -1 : 1); });
+      var theme = ranked[d % Math.min(2, ranked.length || 1)] || 'lv';
+      return { P: P, ot: ot, nt: nt, ps: ps, all: all, link: link, otF: pick(ot), ntF: pick(nt), theme: theme, themes: ranked.slice(0, 3) };
+    };
+    var TAGNAME = { cr: 'Creation', cv: 'Covenant', pr: 'Promise', fa: 'Faith', ob: 'Obedience', sn: 'Sin', ju: 'Judgment', me: 'Mercy', fo: 'Forgiveness', wo: 'Worship', py: 'Prayer', lw: 'God’s law', ho: 'Holiness', de: 'Deliverance', wi: 'Wisdom', fm: 'Family', ma: 'Marriage', le: 'Leadership', su: 'Suffering', hp: 'Hope', ki: 'Kingdom', mi: 'Mission', lv: 'Love', gr: 'Grace', wa: 'Battle', pv: 'Provision', ph: 'Prophecy', re: 'Repentance', un: 'Unity', se: 'Service' };
+
+    // questions for the day
+    var questions = function (p, d, I) {
+      var A = GUIDE.Q[p.guide] || GUIDE.Q.couples, rot = function (L, s) { return L && L.length ? L[(d + (s || 0)) % L.length] : ''; };
+      if (p.guide === 'kids') { var L0 = A.story || []; return [0, 1, 2].map(function (i) { return { k: 'story', t: L0[(d + i * 2) % L0.length] }; }); }
+      var fill = function (s) {
+        var ps = I.P.open ? fmtRef(I.P.open.r) : 'today’s psalm', ps2 = I.P.close ? fmtRef(I.P.close.r) : ps;
+        return String(s || '').replace(/\{ot\}/g, I.otF ? title(I.otF.b, I.otF.c) : 'today’s reading').replace(/\{otr\}/g, I.otF ? cref(I.otF) : '')
+          .replace(/\{nt\}/g, I.ntF ? title(I.ntF.b, I.ntF.c) : 'today’s reading').replace(/\{ntr\}/g, I.ntF ? cref(I.ntF) : '')
+          .replace(/\{ps\}/g, ps).replace(/\{ps2\}/g, ps2).replace(/\{note\}/g, I.link ? I.link.note : '').replace(/\s\(\)/g, '');
+      };
+      var Q = [];
+      if (I.link && A.christ) Q.push({ k: 'christ', t: fill(rot(A.christ)), ref: I.link.ref });
+      else if (A.jesus && I.ntF) Q.push({ k: 'jesus', t: fill(rot(A.jesus)) });
+      if (A.learn && I.otF) Q.push({ k: 'learn', t: fill(rot(A.learn, 1)) });
+      var tg = A.tags && (A.tags[I.theme] || A.tags.lv);
+      if (tg) Q.push({ k: 'grow', t: tg[0], tag: I.theme });
+      if (A.kids) Q.push({ k: 'kids', t: rot(A.kids, 2) });
+      if (A.psalm && (I.P.open || I.P.close)) Q.push({ k: 'psalm', t: fill(rot(A.psalm, 3)) });
+      if (tg && tg[1]) Q.push({ k: 'do', t: tg[1], tag: I.theme });
+      return Q;
+    };
+    var PREF = ['ma', 'lv', 'cv', 'se', 'le', 'fo', 'gr'];
+    var lensFor = function (x) { var tg = tags(x.b, x.c); var t = PREF.filter(function (k) { return tg.indexOf(k) >= 0; })[0] || tg[0] || 'lv'; return t; };
+    var verseText = function (ref, max) { var u = runits(ref) || []; if (!u.length) return ''; var o = []; for (var v = u[0].v1; v <= Math.min(u[0].v2, u[0].v1 + (max || 3) - 1); v++) o.push(plainV(u[0].b, u[0].c, v)); return o.join(' ') + (u[0].v2 > u[0].v1 + (max || 3) - 1 ? ' …' : ''); };
+    var christSections = function (p, d, I) {
+      var L = GUIDE.L; if (!L || p.guide !== 'couples') return null;
+      var fill = function (s, x) { return String(s).replace(/\{t\}/g, x ? title(x.b, x.c) : '').replace(/\{r\}/g, x ? cref(x) : ''); };
+      var pickIn = function (L2) { if (!L2.length) return null; var w = L2.filter(function (x) { return GUIDE.C[cref(x)]; })[0]; if (w) return w; var m = L2.filter(function (x) { var t = tags(x.b, x.c); return t.indexOf('ma') >= 0 || t.indexOf('lv') >= 0 || t.indexOf('cv') >= 0; })[0]; return m || L2[(d * 7) % L2.length]; };
+      var S = [], P = I.P;
+      var add = function (key, label, items, psalm) {
+        var L2 = chaptersOf(items), x = pickIn(L2); if (!x) return;
+        var c = GUIDE.C[cref(x)], ln = psalm && !c ? L.psalm.map(function (s) { return fill(s, x); }) : L.lens[lensFor(x)].map(function (s) { return fill(s, x); });
+        S.push({ key: key, label: label, x: x, note: c ? c[0] : '', ref: c ? c[1] : '', pic: ln[0], hus: ln[1], wife: ln[2] });
+      };
+      add('open', 'In the opening psalm', P.open ? [P.open] : [], true);
+      add('ot', 'In the Old Testament', P.ot, false);
+      add('nt', 'In the New Testament', P.nt, false);
+      if (P.close) add('close', 'In the closing psalm', [P.close], false);
+      var f = L.found[d % L.found.length];
+      return { found: f, sections: S };
+    };
+    var QLABEL = { christ: 'Christ and the church', jesus: 'Jesus and His people', learn: 'What we learned', grow: 'Growing together', kids: 'For the children', psalm: 'Pray it together', do: 'This week', story: 'Talk about the story' };
+
+    // memory cards: a verse from today with one word to remember (from the Bible text in the app)
+    var KEYW = ['love', 'loved', 'grace', 'mercy', 'faith', 'believe', 'hope', 'peace', 'joy', 'light', 'life', 'truth', 'shepherd', 'salvation', 'righteousness', 'forgive', 'forgiven', 'covenant', 'blessed', 'strength', 'refuge', 'trust', 'glory', 'kingdom', 'heart', 'praise', 'wife', 'husband', 'church', 'bride', 'redeemer', 'word', 'spirit', 'holy', 'king', 'rock', 'fear'];
+    var cards = function (p, d, I) {
+      var srcs = []; if (I.P.open) srcs.push(I.P.open); if (I.ntF) srcs.push({ b: I.ntF.b, chs: [I.ntF.c] }); if (I.otF) srcs.push({ b: I.otF.b, chs: [I.otF.c] });
+      if (p.guide === 'kids') srcs = I.P.all.slice(0, 2);
+      var out = [], seen = {};
+      srcs.forEach(function (s, si) {
+        var best = null;
+        (s.chs || []).forEach(function (c) {
+          var n = vcnt(s.b, c), us = s.r ? (runits(s.r) || []).filter(function (u) { return u.c === c; })[0] : null, v1 = us ? us.v1 : 1, v2 = us ? us.v2 : n;
+          for (var v = v1; v <= v2; v++) {
+            var t = plainV(s.b, c, v), w = t.split(' ').length; if (w < 7 || w > 30) continue;
+            var lo = t.toLowerCase(), sc = 0; KEYW.forEach(function (k) { if (new RegExp('\\b' + k + '\\b').test(lo)) sc += 3; }); if (/\b(LORD|God|Jesus|Christ)\b/.test(t)) sc += 2; sc -= Math.abs(w - 16) / 6;
+            if (!best || sc > best.sc) best = { b: s.b, c: c, v: v, t: t, sc: sc };
+          }
+        });
+        if (best && !seen[best.b + best.c + best.v]) {
+          seen[best.b + best.c + best.v] = 1;
+          var ws = best.t.split(' '), lo2 = ws.map(function (x) { return x.toLowerCase().replace(/[^a-z']/g, ''); }), wi = -1;
+          KEYW.some(function (k) { var i = lo2.indexOf(k); if (i >= 0) { wi = i; return true; } return false; });
+          if (wi < 0) { var mx = 0; lo2.forEach(function (x, i) { if (x.length > mx && i > 0) { mx = x.length; wi = i; } }); }
+          var word = ws[wi].replace(/[^A-Za-z']/g, '');
+          out.push({ ref: best.b + ' ' + best.c + ':' + best.v, front: ws.map(function (x, i) { return i === wi ? x.replace(/[A-Za-z']+/, '_____') : x; }).join(' '), word: word, full: best.t });
+        }
+      });
+      return out.slice(0, 3);
+    };
+
+    // ---- the mind map
+    var COLS = { open: '#0f766e', ot: '#b45309', nt: '#5b21b6', close: '#0369a1' };
+    var branch = function (key, label, items, d) {
+      if (!items.length) return '';
+      var chs = chaptersOf(items), nm = [];
+      chs.forEach(function (x) { names(x.b, x.c).forEach(function (n) { if (nm.indexOf(n) < 0 && nm.length < 5) nm.push(n); }); });
+      var shown = chs.slice(0, 4).map(function (x) { return '<li><b>' + x.c + '</b> ' + e9(title(x.b, x.c)) + '</li>'; }).join('') + (chs.length > 4 ? '<li class="more">+ ' + (chs.length - 4) + ' more chapter' + (chs.length - 4 > 1 ? 's' : '') + '</li>' : '');
+      return '<button class="gdn gdn-' + key + (GD.open === key ? ' on' : '') + '" data-act="gdnode" data-k="' + key + '" style="--gc:' + COLS[key] + '"><small>' + label + '</small><strong>' + e9(items.map(function (i) { return fmtRef(i.r); }).join(', ')) + '</strong><ul>' + shown + '</ul>' +
+        (nm.length ? '<span class="gdnm">' + nm.map(function (n) { return '<i>' + e9(n) + '</i>'; }).join('') + '</span>' : '') + '</button>';
+    };
+    var summaryPanel = function (I) {
+      if (GD.open === -1 || !SUMD) return '';
+      var items = GD.open === 'open' ? [I.P.open] : GD.open === 'close' ? [I.P.close] : GD.open === 'ot' ? I.P.ot : I.P.nt; items = items.filter(Boolean);
+      return '<div class="gdsum" style="--gc:' + COLS[GD.open] + '">' + chaptersOf(items).map(function (x) { var s = SUMD.ch && SUMD.ch[x.b] && SUMD.ch[x.b][x.c - 1]; return '<p><b>' + e9(cref(x)) + ' · ' + e9(title(x.b, x.c)) + '</b>' + (s ? '<br>' + e9(s) : '') + '</p>'; }).join('') + '</div>';
+    };
+    var mapHtml = function (p, d, I) {
+      var head = I.link ? title(I.link.at.b, I.link.at.c) : I.otF ? title(I.otF.b, I.otF.c) : I.ntF ? title(I.ntF.b, I.ntF.c) : '';
+      var nch = I.all.length, mins = Math.max(1, Math.round(((p.stats && p.stats.minutes) || 10)));
+      return '<div class="gdmap" id="gdmap"><svg class="gdlines" aria-hidden="true"></svg>' +
+        branch('open', 'Open with a psalm', I.P.open ? [I.P.open] : [], d) + branch('ot', p.guide === 'kids' ? 'The story' : 'Old Testament', I.P.ot, d) +
+        '<div class="gdc"><small>Day ' + (d + 1) + ' of ' + p.days.length + '</small><b>' + e9(head) + '</b><span>' + nch + ' chapter' + (nch === 1 ? '' : 's') + ' · about ' + mins + ' min</span>' +
+        (I.themes.length ? '<em>' + I.themes.map(function (t) { return TAGNAME[t] || t; }).join(' · ') + '</em>' : '') + '</div>' +
+        branch('nt', 'New Testament', I.P.nt, d) + branch('close', 'Close with a psalm', I.P.close ? [I.P.close] : [], d) + '</div>' + summaryPanel(I) +
+        '<p class="gdtip">Tap a branch for a summary of each chapter.</p>';
+    };
+    var drawLines = function () {
+      var m = document.getElementById('gdmap'); if (!m) return; var svg = m.querySelector('.gdlines'), c = m.querySelector('.gdc'); if (!svg || !c) return;
+      var R = m.getBoundingClientRect(), cr = c.getBoundingClientRect(), cx = cr.left - R.left + cr.width / 2, cy = cr.top - R.top + cr.height / 2, h = '';
+      svg.setAttribute('width', R.width); svg.setAttribute('height', R.height); svg.setAttribute('viewBox', '0 0 ' + R.width + ' ' + R.height);
+      m.querySelectorAll('.gdn').forEach(function (n) {
+        var r = n.getBoundingClientRect(), x = r.left - R.left + r.width / 2, y = r.top - R.top + r.height / 2;
+        h += '<path d="M' + cx + ' ' + cy + ' C ' + cx + ' ' + ((cy + y) / 2) + ', ' + x + ' ' + ((cy + y) / 2) + ', ' + x + ' ' + y + '" stroke="' + getComputedStyle(n).getPropertyValue('--gc') + '" />';
+      });
+      svg.innerHTML = h;
+    };
+    addEventListener('resize', function () { if (view === 'guide') drawLines(); });
+
+    // ---- reading together (a Together group of this plan)
+    var findGroup = function (p, force) {
+      if (!signedIn() || !p) return Promise.resolve(null);
+      if (!force && GD.grp !== null && GD.grp.plan === p.id && Date.now() - GD.grpAt < 60000) return Promise.resolve(GD.grp.g);
+      return rpc('together_my_groups').then(function (L) {
+        var g = (L || []).filter(function (x) { return x.plan_id === p.id && x.kind !== 'prayer'; })[0] || null;
+        GD.grp = { plan: p.id, g: g }; GD.grpAt = Date.now();
+        if (!g) { GD.dash = null; return null; }
+        return rpc('together_dashboard', { p_group: g.id }).then(function (ds) { GD.dash = ds; return g; });
+      }).catch(function () { GD.grp = { plan: p.id, g: null }; GD.grpAt = Date.now(); return null; });
+    };
+    var gdayIndex = function () { // the plan day shown here, in the group's own day numbering (same plan, same day index)
+      return GD.d;
+    };
+    var loadAns = function (g) {
+      var key = g.id + ':' + GD.d; if (GD.ansFor === key) return Promise.resolve();
+      return rpc('together_answers', { p_group: g.id, p_day: gdayIndex() }).then(function (L) { GD.ans = {}; (L || []).forEach(function (a) { (GD.ans[a.q] = GD.ans[a.q] || []).push(a); }); GD.ansFor = key; }).catch(function () {});
+    };
+    var localAns = function (p, d) { var A = store.g('gdans', {}) || {}; return (A[p.id] && A[p.id][d]) || {}; };
+    var saveLocal = function (p, d, q, t) { var A = store.g('gdans', {}) || {}; A[p.id] = A[p.id] || {}; A[p.id][d] = A[p.id][d] || {}; if (t) A[p.id][d][q] = t; else delete A[p.id][d][q]; store.s('gdans', A); };
+    var togetherHtml = function (p) {
+      var aud = p.guide, word = aud === 'couples' ? 'your spouse' : aud === 'family' || aud === 'kids' ? 'your family' : aud === 'leaders' ? 'your leaders' : 'your group';
+      if (!signedIn()) return '<div class="gdtg"><p>Sign in to read this plan with ' + word + ' on your phones and see each other’s answers.</p><button class="btn" data-act="upacct">Sign in</button></div>';
+      var g = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null;
+      if (!g) return '<div class="gdtg"><p><b>Read together.</b> Invite ' + word + ' with a code: you both see the same day, each other’s progress and answers.</p><button class="btn pri" data-act="gdlink">' + ic('plus', 16) + ' Read with ' + word + '</button></div>';
+      var ds = GD.dash, me = ds && ds.me, mem = (ds && ds.members) || [], others = mem.filter(function (m) { return m.user_id !== me; });
+      var doneD = function (m) { return (m.days || []).indexOf(GD.d) >= 0; };
+      return '<div class="gdtg on"><p><b>' + e9(g.name) + '</b> · ' + (others.length ? others.map(function (m) { return e9(m.name || 'Member') + (doneD(m) ? ' ✓ finished this day' : m.reading_now ? ' · reading now' : ' · not yet'); }).join(', ') : 'Waiting for ' + word + ' to join') + '</p>' +
+        (others.length ? '' : '<button class="btn sm" data-act="gdinvite">Send the invitation</button>') + '</div>';
+    };
+
+    // ---- the page
+    var page = function () {
+      var p = GD.p && getPlan(GD.p); if (!p || !guided(p)) return '<p class="mute">This plan is not available.</p>';
+      if (!GUIDE) { loadGuide(); return '<p class="mute">Getting the day ready…</p>'; }
+      var d = Math.max(0, Math.min(p.days.length - 1, GD.d)), I = dayInfo(p, d), S2 = RP.plans[p.id], done = !!(S2 && S2.done[d]);
+      var Q = questions(p, d, I), C = cards(p, d, I), la = localAns(p, d), g = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null;
+      var CS = christSections(p, d, I); if (CS) Q = Q.filter(function (q) { return q.k !== 'christ' && q.k !== 'jesus'; });
+      var ansBox = function (qi, ph) {
+        var mine = g ? ((GD.ans[qi] || []).filter(function (a) { return a.me; })[0] || {}).body || la[qi] || '' : la[qi] || '';
+        var theirs = g ? (GD.ans[qi] || []).filter(function (a) { return !a.me; }) : [];
+        return '<textarea data-gdq="' + qi + '" rows="2" maxlength="2000" placeholder="' + e9(ph) + '">' + e9(mine) + '</textarea>' + theirs.map(function (a) { return '<div class="gdtheirs"><b>' + e9(a.name) + '</b><p>' + e9(a.body) + '</p></div>'; }).join('');
+      };
+      var csh = CS ? '<h3 class="gdh" id="gdcc">Christ and the church in today’s reading</h3><div class="gdfound"><p>' + e9(verseText(CS.found, 4)) + '</p><b>' + e9(fmtRef(CS.found)) + '</b></div>' +
+        '<p class="gdlede">Marriage was made to show Christ and His bride. Find it in each part of today’s reading.</p>' +
+        CS.sections.map(function (sx, i) {
+          return '<div class="gdcs gdcs-' + sx.key + '" style="--gc:' + COLS[sx.key] + '"><small>' + sx.label + ' · ' + e9(cref(sx.x)) + '</small>' +
+            (sx.note ? '<p class="gdnote">' + e9(sx.note) + '</p><blockquote class="gdv">' + e9(verseText(sx.ref, 3)) + ' <b>' + e9(fmtRef(sx.ref)) + '</b></blockquote>' : '') +
+            '<p>' + e9(sx.pic) + '</p><div class="gdhw"><p><b>Husband</b> ' + e9(sx.hus.replace(/^Husband:\s*/, '')) + '</p><p><b>Wife</b> ' + e9(sx.wife.replace(/^Wife:\s*/, '')) + '</p></div>' +
+            ansBox(10 + i, 'Where did you see it? (both of you can answer)') + '</div>';
+        }).join('') : '';
+      var kidsStory = p.guide === 'kids' && p.kids && p.kids[d];
+      var reads = I.P.all.map(function (it) { var dn = itemDone(p.id, d, it.k); return '<button class="gdread' + (dn ? ' dn' : '') + '" data-act="rpread" data-p="' + p.id + '" data-d="' + d + '" data-k="' + it.k + '" data-g="1">' + (dn ? ic('check', 16) : '<i></i>') + '<span>' + e9(fmtRef(it.r)) + '</span><small>' + e9(title(it.b, it.chs[0])) + (it.chs.length > 1 ? ' …' : '') + '</small></button>'; }).join('');
+      var qh = Q.map(function (q, i) {
+        var mine = g ? ((GD.ans[i] || []).filter(function (a) { return a.me; })[0] || {}).body || la[i] || '' : la[i] || '';
+        var theirs = g ? (GD.ans[i] || []).filter(function (a) { return !a.me; }) : [];
+        var ref = q.ref ? '<blockquote class="gdv">' + (function () { var u = runits(q.ref) || []; var t = u.length ? (function () { var o = []; for (var v = u[0].v1; v <= Math.min(u[0].v2, u[0].v1 + 2); v++) o.push(plainV(u[0].b, u[0].c, v)); return o.join(' '); })() : ''; return e9(t) + (u.length && u[0].v2 > u[0].v1 + 2 ? ' …' : ''); })() + ' <b>' + e9(fmtRef(q.ref)) + '</b></blockquote>' : '';
+        return '<div class="gdq gdq-' + q.k + '"><small>' + (QLABEL[q.k] || '') + (q.tag ? ' · ' + (TAGNAME[q.tag] || '') : '') + '</small><p>' + e9(q.t) + '</p>' + ref +
+          '<textarea data-gdq="' + i + '" rows="2" maxlength="2000" placeholder="' + (g ? 'Your answer (your group sees it)' : 'Write your answer…') + '">' + e9(mine) + '</textarea>' +
+          theirs.map(function (a) { return '<div class="gdtheirs"><b>' + e9(a.name) + '</b><p>' + e9(a.body) + '</p></div>'; }).join('') + '</div>';
+      }).join('');
+      var A = GUIDE.Q[p.guide] || {};
+      var ch = C.map(function (c, i) { var f = GD.flip[i]; return '<button class="gdcard' + (f ? ' f' : '') + '" data-act="gdflip" data-i="' + i + '"><span class="gdcf">' + e9(f ? c.full : c.front) + '</span><b>' + e9(c.ref) + '</b><small>' + (f ? 'The missing word: ' + e9(c.word) : 'Say the missing word, then tap') + '</small></button>'; }).join('');
+      return '<section class="gd">' + SX.head(p.title, 'Day ' + (d + 1)) +
+        '<div class="gdnav">' + (d ? '<button class="btn sm" data-act="gdday" data-d="' + (d - 1) + '">' + ic('back', 15) + ' Day ' + d + '</button>' : '<i></i>') + '<span>' + (done ? '✓ Day ' + (d + 1) + ' done' : 'Day ' + (d + 1) + ' of ' + p.days.length) + '</span>' + (d + 1 < p.days.length ? '<button class="btn sm" data-act="gdday" data-d="' + (d + 1) + '">Day ' + (d + 2) + ' ' + ic('cr', 15) + '</button>' : '<i></i>') + '</div>' +
+        togetherHtml(p) + mapHtml(p, d, I) +
+        '<h3 class="gdh">Today’s reading</h3><div class="gdreads">' + reads + '</div>' +
+        (kidsStory ? '<button class="btn" data-act="gdkids" data-id="' + e9(kidsStory) + '">' + ic('book', 16) + ' Read the story in Kids Bible</button> ' : '') +
+        '<button class="btn pri gdgo" data-act="rpread" data-p="' + p.id + '" data-d="' + d + '" data-g="1">' + (done ? 'Read again' : 'Start reading') + '</button>' +
+        '<span id="gdq"></span>' + csh + '<h3 class="gdh">' + (p.guide === 'couples' ? 'Talk together' : p.guide === 'kids' ? 'Talk about it' : 'Questions') + '</h3>' + qh +
+        (C.length ? '<h3 class="gdh">' + e9(A.card || 'Memory cards') + '</h3><div class="gdcards">' + ch + '</div>' : '') +
+        '<div class="gdend">' + (done ? '<p class="phok">' + ic('check', 16) + ' Day ' + (d + 1) + ' is done</p>' + (d + 1 < p.days.length ? '<button class="btn pri" data-act="gdday" data-d="' + (d + 1) + '">Go to day ' + (d + 2) + '</button>' : '') : '<button class="btn pri" data-act="gddone">Mark day ' + (d + 1) + ' done</button>') + '</div></section>';
+    };
+
+    var openGuide = function (pid, d, toQ) {
+      GD.p = pid; GD.d = d; GD.open = -1; GD.flip = {}; GD.toQ = !!toQ; GD.ansFor = ''; loadGuide(); store.s('gdcur', { p: pid, d: d }); view = 'guide'; side = false; sv(); render();
+      var p = getPlan(pid); findGroup(p, true).then(function (g) { if (g) return loadAns(g); }).then(function () { if (view === 'guide' && GD.p === pid) render(); });
+    };
+    var saveT = {};
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (!t || !t.dataset || t.dataset.gdq == null || view !== 'guide') return;
+      var p = getPlan(GD.p), q = +t.dataset.gdq, val = t.value, d = GD.d; if (!p) return;
+      clearTimeout(saveT[q]); saveT[q] = setTimeout(function () {
+        saveLocal(p, d, q, val.trim());
+        var g = GD.grp && GD.grp.plan === p.id ? GD.grp.g : null;
+        if (g) rpc('together_answer', { p_group: g.id, p_day: d, p_q: q, p_text: val }).then(function () { var L = GD.ans[q] = (GD.ans[q] || []).filter(function (a) { return !a.me; }); if (val.trim()) L.unshift({ me: true, body: val.trim(), q: q }); }).catch(function () { toast('Saved on this phone. It will reach your group when you are online.'); });
+      }, 900);
+    });
+    var r0 = render; render = function () {
+      var r = r0.apply(this, arguments);
+      if (view === 'guide') {
+        if (GD.p && GD.grp === null && signedIn()) { var pg = getPlan(GD.p); if (pg) findGroup(pg).then(function (g) { if (g) return loadAns(g); }).then(function () { if (view === 'guide') render(); }); }
+        SX.page('guide', '<div class="gdw">' + page() + '</div>');
+        requestAnimationFrame(drawLines);
+        if (GD.toQ) { GD.toQ = false; setTimeout(function () { var q = document.getElementById('gdq'); if (q) q.scrollIntoView({ block: 'start' }); }, 60); }
+      }
+      // on a guided plan's page: a button for the day guide
+      if (view === 'plans' && PV.open) { var p = getPlan(PV.open); if (guided(p)) { loadGuide(); var t = document.querySelector('.rptoday'); if (t && !t.querySelector('[data-act="gdopen"]')) { var pr = prog(p), nd = pr ? (pr.next == null ? p.days.length - 1 : pr.next) : 0; var b = document.createElement('button'); b.className = 'btn gdopen'; b.dataset.act = 'gdopen'; b.dataset.p = p.id; b.dataset.d = nd; b.innerHTML = ic('spark', 16) + ' Day guide: mind map and questions'; t.appendChild(b); } } }
+      return r;
+    };
+    var a0 = act; act = function (k, d) {
+      d = d || {};
+      if (k === 'rpread' && !d.g && d.k == null) { var p0 = getPlan(d.p); if (guided(p0)) { openGuide(p0.id, +d.d || 0); return; } }
+      if (k === 'rpstart') { var r = a0.apply(this, arguments); var p1 = getPlan(d.p); if (guided(p1) && RP.plans[p1.id]) openGuide(p1.id, 0); return r; }
+      if (k === 'rpfinish') { var pf = RPR && getPlan(RPR.p), dd = RPR ? RPR.d : 0; var r2 = a0.apply(this, arguments); if (guided(pf)) openGuide(pf.id, dd, true); return r2; }
+      if (k === 'gdopen') { openGuide(d.p, +d.d || 0); return; }
+      if (k === 'gdday') { var p2 = getPlan(GD.p); if (!p2) return; var nd2 = Math.max(0, Math.min(p2.days.length - 1, +d.d)); openGuide(p2.id, nd2); window.scrollTo(0, 0); var m0 = document.getElementById('main'); if (m0) m0.scrollTop = 0; return; }
+      if (k === 'gdnode') { GD.open = GD.open === d.k ? -1 : d.k; render(); return; }
+      if (k === 'gdflip') { GD.flip[d.i] = !GD.flip[d.i]; render(); return; }
+      if (k === 'gddone') { var p3 = getPlan(GD.p); if (!p3) return; if (!RP.plans[p3.id]) { RP.plans[p3.id] = { start: day(), items: {}, done: {} }; rpsv(); } setDay(p3.id, GD.d, true); toast('Day ' + (GD.d + 1) + ' done. Well done!'); render(); return; }
+      if (k === 'gdkids') { a0.call(this, 'kidsstories', {}); return act('ksopen', { id: d.id }); }
+      if (k === 'gdlink') {
+        var p4 = getPlan(GD.p); if (!p4) return;
+        var S4 = RP.plans[p4.id]; var nm = p4.guide === 'couples' ? 'Our Bible journey' : p4.guide === 'family' || p4.guide === 'kids' ? 'Our family Bible time' : p4.title;
+        if (window.__tgStart) window.__tgStart({ name: nm, desc: p4.title, plan: p4.id, start: (S4 && S4.start) || day() }); GD.grp = null; return;
+      }
+      if (k === 'gdinvite') { var g = GD.grp && GD.grp.g; if (g) return act('tgopen', { g: g.id }); return; }
+      return a0.apply(this, arguments);
+    };
+    window.__guide = { open: openGuide, info: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? dayInfo(p, d) : null; }, questions: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? questions(p, d, dayInfo(p, d)) : null; }, cards: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? cards(p, d, dayInfo(p, d)) : null; }, ready: function () { return !!GUIDE; }, load: loadGuide, plan: function (id) { return getPlan(id); }, christ: function (id, d) { var p = getPlan(id); return GUIDE && p ? christSections(p, d, dayInfo(p, d)) : null; }, done: function (id, d) { var S = RP.plans[id]; return !!(S && S.done[d]); } };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone' || v0 === 'guide') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();
