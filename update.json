@@ -1,13 +1,13 @@
 {
- "web": 103,
- "bundle": "web-103.zip",
- "bundleMB": 29,
+ "web": 104,
+ "bundle": "web-104.zip",
+ "bundleMB": 36,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.5",
+ "apkName": "8.6",
  "apkMB": 32,
- "notes": "• Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished\n• When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day\n• Fixed: adding a cover picture to a Together group on Android",
+ "notes": "• Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English\n• “Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament\n• Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages\n• Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games\n• A new Study home, with everything for studying in one place",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.5"
+ "webName": "8.6"
 }

@@ -1867,7 +1867,7 @@
       row('Strong\'s dictionary', 'James Strong, Exhaustive Concordance (1890). Public domain.', '14,197 entries (Hebrew H1–H8674, Greek G1–G5624): word, transliteration, definition, KJV renderings, derivation.', 'Strong\'s is a 19th-century concordance dictionary, not a modern lexicon. Its derivations are sometimes disputed. The short glosses and part-of-speech labels in this app\'s copy come from an added source that the app does not name, so treat them as a guide.') +
       row('Hebrew Bible with morphology', 'Hebrew text with word-by-word morphology codes in the format of the Open Scripture Hebrew Bible (Westminster Leningrad Codex: public domain; OSHB morphology: CC BY 4.0, openscriptures.org).', 'Old Testament: every word with its Strong\'s number, prefixes, part of speech, stem, form, person, gender and number.', 'Hebrew verse numbers sometimes differ from English; the app maps between them. Aramaic sections use the same codes.') +
       row('Other English versions', 'ASV, WEB (public domain), NET, Geneva, Bishops\', Coverdale, as installed in your library.', 'Full verses for comparison.', 'Not tagged with Strong\'s numbers, so the lab shows the whole verse and does not guess which English word matches.') +
-      '</tbody></table></div><h3>Not available yet</h3><ul class="wzul"><li><b>Greek morphology</b> (tense, voice, mood, case for each New Testament word). The app has no Greek parsing data, so the lab shows Greek part of speech only. A tagged Greek text, such as the CC BY-SA MorphGNT edition of the SBL Greek New Testament, can be added later.</li><li><b>Septuagint</b> (the Greek Old Testament). Not included, so Hebrew–Greek links are shown only where the KJV uses the same English word.</li><li><b>Audio pronunciation.</b> No reliable recordings are included; the transliteration and, where Strong\'s gives one, the phonetic spelling are shown instead.</li><li><b>Modern lexicons</b> (BDAG, HALOT, BDB). These are copyrighted and are not copied here. Use the links on each word to open them where you have access.</li></ul><h3>External tools linked from each word</h3><p class="wzhint">Bible Hub, Blue Letter Bible and STEP Bible (Tyndale House, Cambridge). Each link opens that site\'s page for the word you are studying.</p></section>';
+      '</tbody></table></div><h3>Added in version 8.6</h3><ul class="wzul"><li><b>Greek New Testament with grammar</b> (tense, voice, mood, case for each word) and the Hebrew Old Testament word by word: STEPBible.org, Tyndale House, Cambridge (TAGNT and TAHOT, with the TBESG and TBESH brief lexicons), CC BY 4.0.</li><li><b>Septuagint</b> (the Greek Old Testament): H. B. Swete’s edition (public domain), digital text from the LXX-Swete-1930 project. Used for the Old Testament quotations in the New.</li></ul><h3>Not available yet</h3><ul class="wzul"><li><b>Audio pronunciation.</b> No reliable recordings are included; the transliteration and, where Strong\'s gives one, the phonetic spelling are shown instead.</li><li><b>Modern lexicons</b> (BDAG, HALOT, BDB). These are copyrighted and are not copied here. Use the links on each word to open them where you have access.</li></ul><h3>External tools linked from each word</h3><p class="wzhint">Bible Hub, Blue Letter Bible and STEP Bible (Tyndale House, Cambridge). Each link opens that site\'s page for the word you are studying.</p></section>';
   }
   function wzLinks(k) { var n = +k.slice(1), H = k[0] === 'H'; return '<div class="wzlinks"><a href="https://biblehub.com/' + (H ? 'hebrew' : 'greek') + '/' + n + '.htm" target="_blank" rel="noopener">Bible Hub: ' + k + '</a><a href="https://www.blueletterbible.org/lexicon/' + k.toLowerCase() + '/kjv/' + (H ? 'wlc' : 'tr') + '/0-1/" target="_blank" rel="noopener">Blue Letter Bible: ' + k + '</a><a href="https://www.stepbible.org/?q=strong=' + k[0] + ('000' + n).slice(-4) + '" target="_blank" rel="noopener">STEP Bible: ' + k + '</a></div>'; }
 
@@ -2003,7 +2003,7 @@
     return '<article class="wzrep" id="wzrep"><h2>Word study: ' + esc(e[1] || k) + ' (' + k + ')</h2><p class="dim">' + wzLang(k) + ' · prepared ' + new Date().toLocaleDateString() + '</p>' +
       sec(1, 'Word', '<p><span class="' + (k[0] === 'H' ? 'hebw' : 'grk') + ' big">' + esc(e[0] || '') + '</span> · ' + esc(e[1] || '') + (wzPhon(k) ? ' · pronounced ' + esc(wzPhon(k)) : '') + ' · Strong\'s ' + k + (wzPos(k) ? ' · ' + esc(wzPos(k)) : '') + '</p>') +
       sec(2, 'Definition (Strong\'s)', p(e[3])) + sec(3, 'Root and derivation', p((e[5] || '') + (r !== k ? ' Source word: ' + r + ' ' + wzTr(r) + '.' : ''))) +
-      sec(4, 'Morphology', stems && stems.length ? p('Stems in the Hebrew Bible: ' + stems.map(function (s) { return s + ' ' + hs.stems[s]; }).join(', ') + '.') : p(k[0] === 'G' ? 'Greek parsing data is not available in this app.' : 'No verbal stems recorded.')) +
+      sec(4, 'Morphology', stems && stems.length ? p('Stems in the Hebrew Bible: ' + stems.map(function (s) { return s + ' ' + hs.stems[s]; }).join(', ') + '.') : p(k[0] === 'G' ? 'See the Greek forms on the Grammar step.' : 'No verbal stems recorded.')) +
       sec(5, 'Semantic range: how the KJV translates it', p(R.map(function (x) { return '“' + x[0] + '” ' + x[1] + '×'; }).join(', ')) + p(rec.n.range)) +
       sec(6, 'Frequency', p((o ? o.n : 0) + ' occurrences in ' + L.length + ' verses across ' + Object.keys(bc).length + ' books. Most in: ' + Object.keys(bc).sort(function (a, b) { return bc[b] - bc[a]; }).slice(0, 5).map(function (b) { return b + ' (' + bc[b] + ')'; }).join(', ') + '.')) +
       sec(7, 'Meaning in context', ex.length ? '<ul>' + ex.map(function (x) { return '<li><b>' + esc(x) + '</b>: ' + esc(rec.cm[x].mean) + (rec.cm[x].use ? ' <i>(' + esc(rec.cm[x].use) + ')</i>' : '') + '</li>'; }).join('') + '</ul>' : '') +
@@ -2128,7 +2128,7 @@
     'Rules:\n1. Ground every claim in the data below or in what the tools return. Quote or cite the verses you rely on (Book Chapter:Verse). Never cite a verse you have not seen in the data or a tool result.\n' +
     '2. Usage decides meaning. Do not derive meaning from the root or etymology, do not load every possible sense into one verse, and do not make the word say more than its context says.\n' +
     '3. Keep the layers distinct and label them when it matters: what the text explicitly says; a strong textual conclusion; interpretation; theological application.\n' +
-    '4. The app has Hebrew morphology but no Greek morphology. If you discuss a Greek form, say that the form is not in the app\'s data and must be checked in a Greek text. Do not overstate tense or aspect (no "the aorist means once for all").\n' +
+    '4. The app has Hebrew and Greek morphology. Do not overstate tense or aspect (no "the aorist means once for all").\n' +
     '5. You may use standard, widely accepted lexical scholarship, but say so ("lexicons generally note…") and never present a disputed or popular claim as settled. Do not invent lexicon quotations, statistics or sources. No Septuagint data is in the app; if relevant, say so.\n' +
     '6. If the evidence does not settle the question, say that plainly. If the student\'s notes go beyond the evidence, say so kindly and show what the text does support.\n' +
     '7. Be clear and reasonably concise. Use short paragraphs or bullet points. Plain markdown only (bold, bullets).';
@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 104, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
       { v: 103, n: '8.5', items: [["Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished", "plans"], ["When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day", "plans"], ["Fixed: adding a cover picture to a Together group on Android", "together"]] },
       { v: 102, n: '8.4', items: [["Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders", "plans"], ["Each day opens with a mind map of the readings and ends with questions and memory cards", "plans"], ["For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife", "plans"], ["Read together: invite your spouse or group, and see each other’s progress and answers", "plans"]] },
       { v: 101, n: '8.3', items: [["“Your move” notifications: when a friend joins your game, moves, resigns or wins in Biblical Chess or Kingdom Eights, your phone tells you, even when the app is closed", "kingdom"], ["Turn game notifications on or off in the Prayer Room’s notification settings", "together"]] },
@@ -11708,8 +11709,662 @@
     window.__guide = { open: openGuide, info: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? dayInfo(p, d) : null; }, questions: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? questions(p, d, dayInfo(p, d)) : null; }, cards: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? cards(p, d, dayInfo(p, d)) : null; }, ready: function () { return !!GUIDE; }, load: loadGuide, plan: function (id) { return getPlan(id); }, christ: function (id, d) { var p = getPlan(id); return GUIDE && p ? christSections(p, d, dayInfo(p, d)) : null; }, done: function (id, d) { var S = RP.plans[id]; return !!(S && S.done[d]); } };
   })();
 
+  // 94. The original languages, word by word. Greek New Testament and Hebrew Old Testament from STEPBible.org (Tyndale
+  // House, CC BY 4.0): every word with its original form, transliteration, the English it renders in this verse,
+  // its Strong's number and its grammar (orig/NN.json, one file a book, loaded when needed; orig/lex.json the brief
+  // dictionary). The grammar is explained in plain English; the notes on what a form usually conveys are kept modest.
+  (function () {
+    var OV = (function () { try { var m = /[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || ''); return m ? m[1] : '1'; } catch (e) { return '1'; } })();
+    var BOOKD = {}, LOADING = {}, LEXO = null, LEXL = false;
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var bookNo = function (b) { var i = BOOKS.indexOf(b); return i < 0 ? null : (i < 9 ? '0' : '') + (i + 1); };
+    var loadBook = function (b, then) {
+      if (BOOKD[b]) return then && then(BOOKD[b]); var n = bookNo(b); if (!n) return;
+      (LOADING[b] = LOADING[b] || []).push(then || function () {}); if (LOADING[b].length > 1) return;
+      fetch('orig/' + n + '.json?v=' + OV).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+        var keys = Object.keys(BOOKD); if (keys.length > 3) delete BOOKD[keys[0]]; BOOKD[b] = j; var L = LOADING[b]; delete LOADING[b]; L.forEach(function (f) { try { f(j); } catch (e) {} });
+      }).catch(function () { delete LOADING[b]; });
+    };
+    var loadLex = function (then) { if (LEXO) return then && then(LEXO); if (LEXL) return; LEXL = true; fetch('orig/lex.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { LEXO = j.w; LEXL = false; if (then) then(LEXO); }).catch(function () { LEXL = false; }); };
+    var words = function (b, c, v) { var d = BOOKD[b]; return d && d.v[c + ':' + v] || null; };
+    var isHeb = function (b) { return BOOKS.indexOf(b) < 39; };
+
+    // ---- Greek grammar (Robinson codes, as in STEPBible's TAGNT)
+    var GT = { P: 'present', I: 'imperfect', F: 'future', A: 'aorist', R: 'perfect', L: 'pluperfect' };
+    var GV = { A: 'active', M: 'middle', P: 'passive', E: 'middle or passive', D: 'middle', O: 'passive', N: 'middle or passive', Q: 'active' };
+    var GM = { I: 'indicative', S: 'subjunctive', O: 'optative', M: 'imperative', N: 'infinitive', P: 'participle', R: 'participle' };
+    var GC = { N: 'nominative', G: 'genitive', D: 'dative', A: 'accusative', V: 'vocative' };
+    var GNUM = { S: 'singular', P: 'plural' }, GG = { M: 'masculine', F: 'feminine', N: 'neuter' };
+    var CASEN = { N: 'the subject, the one who acts or is described', G: '“of”: belonging, source or description', D: '“to, for, with or by”', A: 'the object, the one the action is done to', V: 'someone spoken to directly' };
+    var GPOS = { N: 'Noun', A: 'Adjective', T: 'Article (“the”)', P: 'Personal pronoun', R: 'Relative pronoun (“who, which”)', C: 'Reciprocal pronoun (“one another”)', D: 'Demonstrative pronoun (“this, that”)', K: 'Correlative pronoun', I: 'Interrogative pronoun (“who? what?”)', X: 'Indefinite pronoun (“someone, anything”)', Q: 'Correlative or interrogative', F: 'Reflexive pronoun (“himself”)', S: 'Possessive pronoun (“my, your”)' };
+    var GSIMPLE = { ADV: 'Adverb', CONJ: 'Conjunction (joins words or ideas)', PREP: 'Preposition', PRT: 'Particle', 'PRT-N': 'Particle of negation (“not”)', 'PRT-I': 'Interrogative particle', INJ: 'Interjection', COND: 'Conditional (“if”)', HEB: 'Hebrew word (written in Greek letters)', ARAM: 'Aramaic word', ARAMAIC: 'Aramaic word' };
+    var greek = function (code) {
+      code = String(code || '').trim(); var o = { lines: [], note: '' };
+      var base = code.replace(/-(ATT|ABB|C|S|P|T|L|I|LI|K|N|G|ARAM|HEB)$/, '');
+      if (GSIMPLE[base]) { o.lines.push(GSIMPLE[base]); return o; }
+      var m = /^V-(2?)([PIFARL])([AMPEDONQ])([ISOMNPR])(?:-(\d)([SP])|-([NGDAV])([SP])([MFN]))?/.exec(base);
+      if (m) {
+        var t = m[2], vo = m[3], mo = m[4];
+        o.lines.push('Verb: ' + (m[1] ? 'second ' : '') + GT[t] + ' ' + GV[vo] + ' ' + GM[mo] + (m[5] ? ', ' + ['', 'first', 'second', 'third'][+m[5]] + ' person ' + GNUM[m[6]] : m[7] ? ', ' + GC[m[7]] + ' ' + GNUM[m[8]] + ' ' + GG[m[9]] : ''));
+        var n = [];
+        if (mo === 'M') n.push(t === 'P' ? 'A present command: usually pictures the action as ongoing or habitual, “keep on…”.' : t === 'A' ? 'An aorist command: pictures the action as a whole, “do it”.' : 'A command.');
+        else if (mo === 'I') n.push({ P: 'Present: happening now, or true in general.', I: 'Imperfect: an ongoing or repeated action in the past, “was doing, kept doing”.', F: 'Future: something that will happen.', A: 'Aorist: the action told as a simple whole, usually in the past.', R: 'Perfect: a completed action whose result still stands.', L: 'Pluperfect: an action completed in the past whose result stood at that time.' }[t]);
+        else if (mo === 'S') n.push('Subjunctive: a possible or intended action, often “that… might”, “let us…” or “whoever…”.');
+        else if (mo === 'O') n.push('Optative: a wish or a distant possibility, “may it be…”.');
+        else if (mo === 'N') n.push('Infinitive: “to…”, the action named as an idea.');
+        else if (mo === 'P' || mo === 'R') n.push(t === 'A' ? 'Aorist participle: usually an action that happens before or together with the main verb, “having done”.' : t === 'R' ? 'Perfect participle: a completed action with a lasting result, “having been…”.' : 'Present participle: an action going on at the same time as the main verb, “doing”.');
+        if (vo === 'M' || vo === 'D') n.push('Middle voice: the subject acts with personal involvement, for itself or on itself.');
+        else if (vo === 'P' || vo === 'O') n.push('Passive voice: the subject receives the action.');
+        o.note = n.join(' ');
+        return o;
+      }
+      m = /^([NATPRCDKIXQFS])-(?:(\d)?([NGDAV])?([SP])([MFN])?|(\d)([SP])?)/.exec(base);
+      if (m) {
+        var pos = GPOS[m[1]] || 'Word';
+        var cs = m[3], parts = [cs ? GC[cs] : '', m[4] ? GNUM[m[4]] : '', m[5] ? GG[m[5]] : ''].filter(Boolean);
+        var per = m[2] || m[6]; if (per) parts.unshift(['', 'first', 'second', 'third'][+per] + ' person');
+        o.lines.push(pos + (parts.length ? ': ' + parts.join(' ') : ''));
+        if (cs) o.note = 'The ' + GC[cs] + ' case: ' + CASEN[cs] + '.';
+        if (/-P$/.test(code)) o.lines.push('A name');
+        return o;
+      }
+      o.lines.push(code); return o;
+    };
+
+    // ---- Hebrew grammar (Open Scripture Hebrew Bible codes, as in STEPBible's TAHOT)
+    var HSTEM = { q: ['Qal', 'the simple stem'], N: ['Niphal', 'usually passive or reflexive (“was …ed”, “…ed himself”)'], p: ['Piel', 'often intensive or causing a state'], P: ['Pual', 'the passive of the Piel'], h: ['Hiphil', 'usually causative: makes something happen'], H: ['Hophal', 'the passive of the Hiphil: was made to…'], t: ['Hithpael', 'reflexive or reciprocal: oneself, one another'], o: ['Polel', 'similar to the Piel'], O: ['Polal', 'passive of the Polel'], r: ['Hithpolel', 'reflexive, like the Hithpael'], m: ['Poel', 'similar to the Piel'], M: ['Poal', 'passive of the Poel'], k: ['Palel', ''], K: ['Pulal', ''], Q: ['Qal passive', 'the passive of the simple stem'], l: ['Pilpel', 'repeated or intensive action'], L: ['Polpal', ''], f: ['Hithpalpel', ''], D: ['Nithpael', ''], j: ['Pealal', ''], i: ['Pilel', ''], u: ['Hothpaal', ''], c: ['Tiphil', ''], v: ['Hishtaphel', ''], w: ['Nithpalel', ''], y: ['Nithpoel', ''], z: ['Hithpoel', ''] };
+    var HTYPE = { p: ['perfect', 'A completed action, or one viewed as a whole.'], q: ['sequential perfect', '“and he will…”: carries on a future, a promise or instructions.'], i: ['imperfect', 'An ongoing, repeated or future action: “does, will do, would do”.'], w: ['sequential imperfect', 'The story-telling form, “and then he…”: moves the narrative forward.'], h: ['cohortative', '“Let me… / let us…”: a resolve or wish.'], j: ['jussive', '“Let him… / may he…”: a wish or mild command.'], v: ['imperative', 'A command.'], r: ['participle', 'An ongoing action or state: “doing, one who does”.'], s: ['passive participle', 'A state that results from an action: “done, blessed, written”.'], a: ['infinitive absolute', 'Often used to strengthen the main verb: “surely, certainly”.'], c: ['infinitive construct', '“To do / when doing”.'] };
+    var HPER = { 1: 'first person', 2: 'second person', 3: 'third person' }, HG = { m: 'masculine', f: 'feminine', b: 'both genders', c: 'common' }, HN = { s: 'singular', p: 'plural', d: 'dual (a pair)' }, HSTATE = { a: 'absolute', c: 'construct', d: 'determined' };
+    var HPOS = { A: 'Adjective', C: 'Conjunction', D: 'Adverb', N: 'Noun', P: 'Pronoun', R: 'Preposition', S: 'Suffix', T: 'Particle', V: 'Verb' };
+    var HPART = { a: 'affirmation', d: 'the definite article (“the”)', e: 'exhortation', i: 'interrogative (a question)', j: 'interjection', m: 'demonstrative', n: 'negative (“not”)', o: 'marks the direct object', r: 'relative (“who, which”)' };
+    var hebSeg = function (s) {
+      var p = s[0], r = s.slice(1);
+      if (p === 'V') {
+        var st = HSTEM[r[0]] || [r[0], ''], ty = HTYPE[r[1]] || [r[1], ''], rest = r.slice(2), bits = [];
+        if (/^[123]/.test(rest)) { bits.push(HPER[rest[0]]); rest = rest.slice(1); }
+        if (rest[0] && HG[rest[0]]) bits.push(HG[rest[0]]); if (rest[1] && HN[rest[1]]) bits.push(HN[rest[1]]);
+        return { t: 'Verb: ' + st[0] + ' ' + ty[0] + (bits.length ? ', ' + bits.join(' ') : ''), note: [ty[1], st[1] && st[0] !== 'Qal' ? st[0] + ' stem: ' + st[1] + '.' : ''].filter(Boolean).join(' ') };
+      }
+      if (p === 'N' || p === 'A') {
+        var kind = p === 'N' ? ({ c: 'Noun', g: 'Noun (people or nation)', p: 'Proper name', x: 'Noun' }[r[0]] || 'Noun') : ({ a: 'Adjective', c: 'Number', g: 'Adjective (people or nation)', o: 'Ordinal number' }[r[0]] || 'Adjective');
+        var b2 = []; if (r[1] && HG[r[1]]) b2.push(HG[r[1]]); if (r[2] && HN[r[2]]) b2.push(HN[r[2]]); if (r[3] && HSTATE[r[3]]) b2.push(HSTATE[r[3]]);
+        return { t: kind + (b2.length ? ': ' + b2.join(' ') : ''), note: r[3] === 'c' ? 'Construct state: joined to the next word, usually “… of …”.' : '' };
+      }
+      if (p === 'P') { var pk = { d: 'Demonstrative pronoun', f: 'Indefinite pronoun', i: 'Interrogative pronoun', p: 'Personal pronoun', r: 'Relative pronoun' }[r[0]] || 'Pronoun', b3 = []; if (HPER[r[1]]) b3.push(HPER[r[1]]); if (HG[r[2]]) b3.push(HG[r[2]]); if (HN[r[3]]) b3.push(HN[r[3]]); return { t: pk + (b3.length ? ': ' + b3.join(' ') : '') }; }
+      if (p === 'S') { if (r[0] === 'p') { var b4 = []; if (HPER[r[1]]) b4.push(HPER[r[1]]); if (HG[r[2]]) b4.push(HG[r[2]]); if (HN[r[3]]) b4.push(HN[r[3]]); return { t: 'Attached pronoun: ' + b4.join(' ') + ' (“his, her, their, my…”)' }; } return { t: { d: 'Ending that means “toward”', h: 'Added ending (for emphasis or sound)', n: 'Added ending (for emphasis or sound)' }[r[0]] || 'Suffix' }; }
+      if (p === 'T') return { t: 'Particle: ' + (HPART[r[0]] || 'particle') };
+      if (p === 'R') return { t: r[0] === 'd' ? 'Preposition with “the”' : 'Preposition (“in, to, from, with…”)' };
+      if (p === 'C') return { t: 'Conjunction (“and, but, or…”)' };
+      if (p === 'D') return { t: 'Adverb' };
+      return { t: HPOS[p] || s };
+    };
+    var hebrew = function (code) {
+      code = String(code || '').trim(); var o = { lines: [], note: '' }; if (!code) return o;
+      var lang = code[0] === 'A' ? 'Aramaic' : 'Hebrew', segs = code.slice(1).split('/').filter(Boolean), notes = [];
+      segs.forEach(function (s) { var x = hebSeg(s); o.lines.push(x.t); if (x.note) notes.push(x.note); });
+      if (lang === 'Aramaic') o.lines.unshift('Aramaic');
+      o.note = notes.join(' ');
+      return o;
+    };
+    var grammar = function (b, code) { return isHeb(b) ? hebrew(code) : greek(code); };
+
+    // ---- the word panel: this word as it stands in this verse
+    var GO = Object.assign({ on: false }, store.g('origw', {})), HI = null;
+    var verseBlock = function (k) {
+      var b = cur.b, c = cur.c, v = cur.v; if (!b || !v) return '';
+      var W = words(b, c, v);
+      if (!W) { loadBook(b, function () { if (drawer && dtab === 'w' && typeof dr === 'function') dr(); }); return '<div class="olcard"><small>In ' + e9(b + ' ' + c + ':' + v) + '</small><p class="mute">Loading the ' + (isHeb(b) ? 'Hebrew' : 'Greek') + '…</p></div>'; }
+      var hits = W.map(function (w, i) { return { w: w, i: i }; }).filter(function (x) { return x.w[3] === k; });
+      if (HI && HI.ref === b + ' ' + c + ':' + v) { var h0 = hits.filter(function (x) { return x.i === HI.i; }); if (h0.length) hits = h0; }
+      if (!hits.length) return '';
+      loadLex(function () { if (drawer && dtab === 'w' && typeof dr === 'function' && !document.querySelector('.olcard .ollem')) dr(); });
+      var L = LEXO && LEXO[k];
+      return hits.slice(0, 3).map(function (x) {
+        var w = x.w, g = grammar(b, w[4]);
+        return '<div class="olcard"><small>In ' + e9(b + ' ' + c + ':' + v) + (w[5] === 't' ? ' · in the text the KJV was translated from' : '') + '</small>' +
+          '<div class="olw1"><span class="' + (isHeb(b) ? 'hebw' : 'grk') + '" lang="' + (isHeb(b) ? 'he' : 'el') + '"' + (isHeb(b) ? ' dir="rtl"' : '') + '>' + e9(w[0]) + '</span><span class="oltr">' + e9(w[1]) + '</span></div>' +
+          '<p class="olgl">Here: “' + e9(w[2].replace(/[<>]/g, '')) + '”' + (L ? '<span class="ollem"> · from <b class="' + (isHeb(b) ? 'hebw' : 'grk') + '">' + e9(L[0]) + '</b> ' + e9(L[1]) + ', “' + e9(L[3]) + '”</span>' : '') + '</p>' +
+          '<ul class="olgr">' + g.lines.map(function (t) { return '<li>' + e9(t) + '</li>'; }).join('') + '</ul>' + (g.note ? '<p class="olnote">' + e9(g.note) + '</p>' : '') + '</div>';
+      }).join('');
+    };
+    if (typeof wordHtml === 'function') { var wordHtml0 = wordHtml; wordHtml = function (k) { var h = wordHtml0(k); try { if (view === 'read' || view === 'analyze') { var vb = verseBlock((k || 'H430').toUpperCase()); if (vb) h = vb + h; } } catch (e) {} return h; }; }
+
+    // ---- the reader: original words under each verse
+    var olRow = function (b, c, v) {
+      var W = words(b, c, v); if (!W) return '';
+      var heb = isHeb(b);
+      return '<div class="olrow' + (heb ? ' he' : '') + '"' + (heb ? ' dir="rtl"' : '') + '>' + W.map(function (w, i) {
+        return '<button class="olw' + (w[5] === 't' ? ' tr' : '') + '" data-act="olw" data-s="' + e9(w[3]) + '" data-r="' + e9(b + ' ' + c + ':' + v) + '" data-i="' + i + '"><b' + (heb ? ' class="hebw" lang="he"' : ' class="grk" lang="el"') + '>' + e9(w[0]) + '</b><small dir="ltr">' + e9(w[1]) + '</small><i dir="ltr">' + e9(w[2].replace(/[<>]/g, '')) + '</i></button>';
+      }).join('') + '</div>';
+    };
+    var paint = function () {
+      if (view !== 'read' || !GO.on || !cur || !cur.b) return;
+      var b = cur.b, c = cur.c;
+      if (!BOOKD[b]) { loadBook(b, function () { if (view === 'read') paint(); }); return; }
+      var pane = document.querySelector('#rd .pane') || document.getElementById('rd'); if (!pane) return;
+      pane.querySelectorAll('.vs[data-vk]').forEach(function (el) {
+        if (el.querySelector('.olrow')) return;
+        var ref = String(el.dataset.vk).split('|').pop(), m = /^(.+) (\d+):(\d+)$/.exec(ref); if (!m || m[1] !== b || +m[2] !== +c) return;
+        var h = olRow(b, c, +m[3]); if (h) el.insertAdjacentHTML('beforeend', h);
+      });
+    };
+    var rh0 = readHtml; readHtml = function () {
+      var h = rh0.apply(this, arguments); if (!cur || !KJV[cur.b]) return h;
+      var btn = '<button class="olbtn' + (GO.on ? ' on' : '') + '" data-act="oltog" aria-pressed="' + GO.on + '">' + (isHeb(cur.b) ? 'א' : 'α') + ' Original words</button>';
+      return h.indexOf('</header>') > 0 && h.indexOf('class="chead"') > 0 ? h.replace('</header>', btn + '</header>') : h;
+    };
+    var r0 = render; render = function () { var r = r0.apply(this, arguments); try { if (view === 'read' && GO.on) requestAnimationFrame(paint); } catch (e) {} return r; };
+    var a0 = act; act = function (k, d) {
+      d = d || {};
+      if (k === 'oltog') { GO.on = !GO.on; store.s('origw', { on: GO.on }); if (GO.on && !store.g('olseen', 0)) { store.s('olseen', 1); toast('Tap any original word to see what it means and how it is used'); } render(); return; }
+      if (k === 'olw') { var m = /^(.+) (\d+):(\d+)$/.exec(d.r || ''); if (!m) return; cur.b = m[1]; cur.c = +m[2]; cur.v = +m[3]; HI = { ref: d.r, i: +d.i }; if (d.s) { lexKey = d.s; drawer = true; dtab = 'w'; } render(); return; }
+      return a0.apply(this, arguments);
+    };
+    window.__orig = { load: loadBook, words: words, greek: greek, hebrew: hebrew, lex: function (k) { return LEXO && LEXO[k]; }, loadLex: loadLex, on: function () { return GO.on; } };
+  })();
+
+  // 95. Study the Bible more deeply: notes on the original language for every chapter (grammar, words English hides, names,
+  // idioms, Old Testament quotations with the Greek Old Testament, sentence flow), the 5-step passage study, the word
+  // tracker, the language games (letters, first 100 words, Word Detective, Verse Rebuild, the couples word challenge),
+  // one Study home and short first-use tours. Data: orig/study.json and orig/names.json (built from STEPBible.org data,
+  // CC BY 4.0, and Swete's Septuagint, public domain). Every verse shown comes from the Bible text in the app.
+  (function () {
+    var OV = (function () { try { var m = /[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || ''); return m ? m[1] : '1'; } catch (e) { return '1'; } })();
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var OR = window.__orig;
+    var ST = null, NM = null, STL = false, NML = false;
+    var rer = function () { try { render(); } catch (e) {} };
+    var loadST = function (then) { if (ST) return then && then(ST); if (STL) { if (then) setTimeout(function () { loadST(then); }, 300); return; } STL = true; fetch('orig/study.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { ST = j; STL = false; if (then) then(ST); }).catch(function () { STL = false; }); };
+    var loadNM = function (then) { if (NM) return then && then(NM); if (NML) { if (then) setTimeout(function () { loadNM(then); }, 300); return; } NML = true; fetch('orig/names.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { NM = j; NML = false; if (then) then(NM); }).catch(function () { NML = false; }); };
+    var isHeb = function (b) { return BOOKS.indexOf(b) < 39; };
+    var pr = function (r) { var m = /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(r || ''); return m ? { b: m[1], c: +m[2], v: +m[3], z: +(m[4] || m[3]) } : null; };
+    var kt = function (b, c, v) { try { return gv('KJV', b, c, v) || ''; } catch (e) { return ''; } };
+    var kp = function (b, c, v) { return plain(kt(b, c, v)).replace(/[{}¶]/g, '').replace(/\s+/g, ' ').trim(); };
+    var nverses = function (b, c) { try { return (KJV[b] && KJV[b][c] && KJV[b][c].length) || 0; } catch (e) { return 0; } };
+    // tagged English words of a verse: [[word, ['G25', ...]], ...]
+    var tw = function (b, c, v) { var o = [], re = /([^\s{}]+)((?:\{[HG]\d+[a-zA-Z]?\})+)/g, t = kt(b, c, v), m; while ((m = re.exec(t))) o.push([m[1].replace(/[^A-Za-z']/g, ''), m[2].match(/[HG]\d+[a-zA-Z]?/g)]); return o; };
+    var hl = function (b, c, v, s) { // a verse with the English words for Strong's s highlighted
+      var t = kt(b, c, v); if (!t) return '';
+      return e9(t).replace(/([^\s{}]+)((?:\{[HG]\d+[a-zA-Z]?\})+)/g, function (m, w, g) { return g.indexOf('{' + s + '}') >= 0 ? '<mark>' + w + '</mark>' : w; }).replace(/\{[^}]*\}/g, '').replace(/[¶]/g, '');
+    };
+    var glossFix = function (g) { return String(g || '').replace('[Obj.]', 'marks the direct object').replace(/[<>]/g, ''); };
+    var store2 = function (k, d) { var v = store.g(k, d); return v && typeof v === 'object' ? v : d; };
+    try { ['pstudy', 'lnprog'].forEach(function (k) { if (GUARD.indexOf(k) < 0) GUARD.push(k); if (SYNC_KEYS.indexOf(k) < 0) SYNC_KEYS.push(k); }); if (SYNC_KEYS.indexOf('tourseen') < 0) SYNC_KEYS.push('tourseen'); } catch (e) {}
+    var guest = function () { try { return ACC.state === 'guest' || ACC.state === 'noprofile'; } catch (e) { return false; } };
+    var needAcct = function (what) { return '<div class="dsacct"><p>Create a free Upshifts account to ' + what + '. Reading the Bible stays open to everyone.</p><button class="dsb pri" data-act="upacct">Create an account or sign in</button></div>'; };
+    var head = function (small, title) { return SX.head(small, title) + (FROMKG ? '<button class="dsb kgb" data-act="kgback">' + ic('cl', 16) + ' Kingdom Games</button>' : ''); };
+    var back = function (to, label) { return '<button class="dsback" data-act="' + to + '">' + ic('cl', 16) + ' ' + e9(label) + '</button>'; };
+    var shuffle = function (a, seed) { a = a.slice(); var s = seed || Math.random() * 1e9 | 0; var rnd = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor((seed != null ? rnd() : Math.random()) * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    var ow = function (w, he) { return '<span class="' + (he ? 'hebw' : 'grk') + '" lang="' + (he ? 'he' : 'el') + '"' + (he ? ' dir="rtl"' : '') + '>' + e9(w) + '</span>'; };
+
+    // ---------- first-use tours: three short tips, shown once for each tool
+    var TOURS = {
+      orig: ['Each verse now shows its Hebrew or Greek words, with how they sound and what they mean here.', 'Tap a word to see its grammar explained in plain English and its dictionary meaning.', 'Tap “Original words” again to hide them. Your choice is remembered.'],
+      pstudy: ['Work through five short steps. Each one uses tools already in the app.', 'Write your answers in the boxes. They are saved as you type.', 'You can come back any time: your place and notes stay.'],
+      langs: ['Start with the letters: a few at a time, with practice and a quick quiz.', 'The first 100 words cover a large share of the Bible’s words. Cards you miss come back sooner.', 'Word Detective, Verse Rebuild and the couples challenge use the words in real verses.'],
+      wtrack: ['See where one Hebrew or Greek word appears across the Bible.', 'Tap a book to see it chapter by chapter, then a chapter to read the verses.', 'Search by English word, or tap a word in the reader and choose “Track this word”.'],
+      shome: ['Everything for studying the Bible starts here.', 'Choose Read, Study a passage, Word study or Learn the languages.', 'The smaller tools below go deeper when you are ready.'],
+      notes: ['At the end of every chapter you can open notes on the original language.', 'They show commands and completed actions, words English hides, names, idioms and quotations.', 'Tap any word to study it.']
+    };
+    var TR = { k: null, i: 0 };
+    var tourHtml = function () { if (!TR.k) return ''; var t = TOURS[TR.k], i = TR.i; return '<div class="dstour" role="dialog" aria-label="Tips"><div class="dstcard"><small>Tip ' + (i + 1) + ' of ' + t.length + '</small><p>' + e9(t[i]) + '</p><div class="dsrow"><button class="dsb" data-act="dstourx">Skip</button><button class="dsb pri" data-act="dstourn">' + (i < t.length - 1 ? 'Next' : 'Got it') + '</button></div></div></div>'; };
+    var tour = function (k) { var s = store2('tourseen', {}); if (s[k] || TR.k) return; TR.k = k; TR.i = 0; paintTour(); };
+    var paintTour = function () { var o = document.getElementById('dstourw'); if (!o) { o = document.createElement('div'); o.id = 'dstourw'; document.body.appendChild(o); } o.innerHTML = tourHtml(); };
+    var endTour = function () { var s = store2('tourseen', {}); s[TR.k] = 1; store.s('tourseen', s); TR.k = null; paintTour(); };
+
+    // ---------- chapter notes on the original language
+    var notable = function (b, w) { // a word whose form is worth pointing out: returns a short label or ''
+      var m = w[4] || '';
+      if (isHeb(b)) {
+        if (/V[a-zA-Z]v/.test(m)) return 'Command';
+        if (/V[a-zA-Z]a/.test(m)) return 'Emphasis';
+        return '';
+      }
+      if (/^V-2?[PA][AMPEDONQ]M/.test(m)) return 'Command';
+      if (/^V-2?R[AMPEDONQ][IP]/.test(m)) return 'Done, and it stands';
+      return '';
+    };
+    var STOP = ' the and of to that in he shall unto for i his a lord they be is him not them it with all thou thy was which my me said but ye their have will are from as were this when there upon so by then had an on or us at what our out you up if no man men into her she we come came one before also hath now went go do did let make made may might even shalt thee things thing day days unto who whom every any these those against over yea saying say saith been being am art again any';
+    var stem = function (w) { w = w.toLowerCase().replace(/'s$/, ''); if (w.length > 5) w = w.replace(/(eth|est|ing|edst)$/, ''); if (w.length > 4) w = w.replace(/(ed|es|s)$/, ''); return w.replace(/e$/, ''); };
+    var sameEnglish = function (b, c) {
+      var n = nverses(b, c), map = {};
+      for (var v = 1; v <= n; v++) tw(b, c, v).forEach(function (x) {
+        var w = x[0].toLowerCase(); if (w.length < 3 || STOP.indexOf(' ' + w + ' ') >= 0) return;
+        var s = stem(x[0]), k = x[1][0]; (map[s] = map[s] || { w: x[0], s: {} }); (map[s].s[k] = map[s].s[k] || []).push(v);
+      });
+      return Object.keys(map).map(function (s) { return map[s]; }).filter(function (x) { return Object.keys(x.s).length > 1; }).slice(0, 8);
+    };
+    var notesBody = function (b, c) {
+      var he = isHeb(b), out = [], lex = function (k) { return OR.lex(k); };
+      if (!ST || !NM || !OR.words(b, c, 1) || !lex(he ? 'H430' : 'G2316')) return '<p class="mute">Loading the notes…</p>';
+      // grammar worth seeing
+      var gr = [], n = nverses(b, c);
+      for (var v = 1; v <= n; v++) (OR.words(b, c, v) || []).forEach(function (w, i) { var lb = notable(b, w); if (lb) gr.push({ v: v, i: i, w: w, lb: lb }); });
+      if (gr.length) {
+        var gx = he ? (gr.filter(function (x) { return x.lb === 'Emphasis'; }).concat(gr.filter(function (x) { return x.lb !== 'Emphasis'; }))) : gr;
+        out.push('<section class="dsn"><h4>' + (he ? 'Commands and emphasis' : 'Commands, and things done that still stand') + '</h4><p class="mute">' + (he ? 'Commands, and verbs doubled for emphasis (often translated “surely”).' : 'Commands, and the perfect tense: an action completed whose result remains.') + '</p><div class="dsgrid">' +
+          gx.slice(0, 14).map(function (x) { var g = (he ? OR.hebrew : OR.greek)(x.w[4]); return '<button class="dsgw" data-act="olw" data-s="' + e9(x.w[3]) + '" data-r="' + e9(b + ' ' + c + ':' + x.v) + '" data-i="' + x.i + '"><small>' + e9(x.lb) + ' · ' + c + ':' + x.v + '</small>' + ow(x.w[0], he) + '<i>' + e9(x.w[1]) + ' · “' + e9(glossFix(x.w[2])) + '”</i><em>' + e9(g.note || g.lines.join('; ')) + '</em></button>'; }).join('') +
+          '</div>' + (gx.length > 14 ? '<p class="mute">' + (gx.length - 14) + ' more in this chapter: turn on Original words to see them all.</p>' : '') + '</section>');
+      }
+      // one English word, several originals
+      var se = sameEnglish(b, c).filter(function (x) { var L = Object.keys(x.s).map(lex).filter(Boolean); return L.length > 1 && L[0][0] !== L[1][0]; });
+      if (se.length) out.push('<section class="dsn"><h4>Same English word, different ' + (he ? 'Hebrew' : 'Greek') + '</h4>' + se.map(function (x) {
+        return '<div class="dssame"><b>“' + e9(x.w.toLowerCase()) + '”</b>' + Object.keys(x.s).map(function (k) { var L = lex(k); if (!L) return ''; return '<button class="dschip" data-act="olw" data-s="' + k + '" data-r="' + e9(b + ' ' + c + ':' + x.s[k][0]) + '" data-i="-1">' + ow(L[0], he) + ' <i>' + e9(L[1]) + '</i> · ' + e9(L[3]) + ' <small>(v. ' + x.s[k].slice(0, 4).join(', ') + ')</small></button>'; }).join('') + '</div>';
+      }).join('') + '</section>');
+      // names
+      var seen = {}, nm = [];
+      for (var v2 = 1; v2 <= n; v2++) tw(b, c, v2).forEach(function (x) { x[1].forEach(function (k) { if (NM[k] && !seen[k]) { seen[k] = 1; nm.push([k, x[0], v2]); } }); });
+      if (nm.length) out.push('<section class="dsn"><h4>Names and what they mean</h4><div class="dsnames">' + nm.slice(0, 16).map(function (x) { var N = NM[x[0]]; return '<button data-act="olw" data-s="' + x[0] + '" data-r="' + e9(b + ' ' + c + ':' + x[2]) + '" data-i="-1"><b>' + e9(N[0]) + '</b><span>“' + e9(N[1]) + '”</span></button>'; }).join('') + '</div><p class="mute small">Name meanings come from traditional Bible dictionaries; a few are uncertain.</p></section>');
+      // idioms, quotations, sentence flow
+      var idi = ST.idioms.filter(function (x) { var p = pr(x.r); return p && p.b === b && p.c === c; });
+      if (idi.length) out.push('<section class="dsn"><h4>Phrases that mean more than they say</h4>' + idi.map(idiomCard).join('') + '</section>');
+      var qs = ST.quotes.filter(function (q) { var a = pr(q.n), o = pr(q.o); return (a && a.b === b && a.c === c) || (o && o.b === b && o.c === c); });
+      if (qs.length) out.push('<section class="dsn"><h4>' + (he ? 'Quoted in the New Testament' : 'Quoting the Old Testament') + '</h4>' + qs.map(function (q) { return '<button class="dsrowb" data-act="otnt" data-n="' + e9(q.n) + '"><b>' + e9(q.n) + '</b> quotes <b>' + e9(q.o) + '</b><span>See the Hebrew, the Greek Old Testament and the Greek New Testament side by side</span></button>'; }).join('') + '</section>');
+      var fl = ST.flows.filter(function (f) { var p = pr(f.r); return p && p.b === b && p.c === c; });
+      if (fl.length) out.push('<section class="dsn"><h4>See the shape of the sentence</h4>' + fl.map(function (f) { return '<button class="dsrowb" data-act="flows" data-r="' + e9(f.r) + '"><b>' + e9(f.r) + '</b><span>' + e9(f.h) + '</span></button>'; }).join('') + '</section>');
+      out.push('<div class="dsrow wrap"><button class="dsb pri" data-act="pstudy" data-r="' + e9(b + ' ' + c) + '">Study this chapter in 5 steps</button><button class="dsb" data-act="oltog">' + (OR.on() ? 'Hide' : 'Show') + ' original words</button></div>');
+      return out.join('') || '<p class="mute">No notes for this chapter yet.</p>';
+    };
+    var NOPEN = {};
+    var paintNotes = function () {
+      if (view !== 'read' || !cur || !cur.b || !KJV[cur.b]) return;
+      var b = cur.b, c = cur.c, key = b + ' ' + c, vs = document.querySelectorAll('.vs[data-vk]'); if (!vs.length) return;
+      var last = vs[vs.length - 1], host = last.parentNode, ex = document.getElementById('dsnotes');
+      if (ex && ex.dataset.k === key) return; if (ex) ex.remove();
+      var d = document.createElement('details'); d.id = 'dsnotes'; d.className = 'dsnotes'; d.dataset.k = key; if (NOPEN[key]) d.open = true;
+      d.innerHTML = '<summary><span>' + (isHeb(b) ? 'א' : 'α') + '</span><b>Go deeper in the ' + (isHeb(b) ? 'Hebrew' : 'Greek') + '</b><small>Grammar, hidden words, names, idioms and quotations in ' + e9(b === 'Psalms' ? 'Psalm ' + c : key) + '</small></summary><div class="dsnb"></div>';
+      host.insertBefore(d, last.nextSibling);
+      var fill = function () { var x = document.getElementById('dsnotes'); if (!x || x.dataset.k !== key || !x.open) return; x.querySelector('.dsnb').innerHTML = notesBody(b, c); };
+      d.addEventListener('toggle', function () { NOPEN[key] = d.open; if (!d.open) return; tour('notes'); fill(); loadST(fill); loadNM(fill); OR.load(b, fill); OR.loadLex(fill); });
+      if (d.open) { fill(); loadST(fill); loadNM(fill); OR.load(b, fill); OR.loadLex(fill); }
+    };
+    // in the Original words row, mark commands and lasting results
+    var markRow = function () {
+      if (view !== 'read' || !OR.on() || !cur) return;
+      document.querySelectorAll('.olrow .olw:not([data-dm])').forEach(function (bt) {
+        bt.dataset.dm = '1'; var m = /^(.+) (\d+):(\d+)$/.exec(bt.dataset.r || ''); if (!m) return; var W = OR.words(m[1], +m[2], +m[3]); var w = W && W[+bt.dataset.i]; if (!w) return;
+        var lb = notable(m[1], w); if (lb) { bt.classList.add('dsmark'); bt.title = lb; }
+      });
+    };
+    var idiomCard = function (x) { var p = pr(x.r); return '<article class="dsidi"><div class="dsit">' + ow(x.o, x.he) + '<i>' + e9(x.t) + '</i></div><p><b>KJV:</b> “' + e9(x.k) + '” · <b>Literally:</b> “' + e9(x.l) + '”</p><p>' + e9(x.n) + '</p><button class="lnk" data-act="dsread" data-r="' + e9(x.r) + '">' + e9(x.r) + '</button></article>'; };
+
+    // ---------- the word panel: name meaning, why the word matters, track it
+    if (typeof wordHtml === 'function') {
+      var wh0 = wordHtml; wordHtml = function (k) {
+        var h = wh0(k); try {
+          k = (k || '').toUpperCase(); var add = '';
+          if (NM && NM[k]) add += '<p class="dsname"><b>' + e9(NM[k][0]) + '</b> means “' + e9(NM[k][1]) + '”' + (NM[k][2] && /\d/.test(NM[k][2]) && !/^[HG]\d/.test(NM[k][2]) ? ' (see ' + e9(NM[k][2]) + ')' : '') + '.</p>'; else if (!NM) loadNM(function () { if (drawer && dtab === 'w') rer(); });
+          if (ST && ST.kw[k]) add += '<p class="dskw">' + e9(ST.kw[k][0]) + '</p>'; else if (!ST) loadST(function () { if (drawer && dtab === 'w') rer(); });
+          add += '<div class="dsrow wrap"><button class="dsb" data-act="wtrack" data-s="' + e9(k) + '">Track this word through the Bible</button></div>';
+          var i = h.indexOf('</div>', h.indexOf('olcard')); h = h.indexOf('olcard') >= 0 && i > 0 ? h.slice(0, i) + add + h.slice(i) : add + h;
+          if (h.indexOf('olcard') >= 0) setTimeout(function () { tour('orig'); }, 400);
+        } catch (e) {} return h;
+      };
+    }
+
+    // ---------- 9. the word tracker
+    var WT = { s: null, b: null, q: '', idx: null };
+    var count = function (s) { // counts per book and chapter, from the KJV's tags
+      var res = { all: 0, b: {} };
+      BOOKS.forEach(function (b) { if (!KJV[b]) return; var ch = KJV[b], bt = { n: 0, c: {} }; Object.keys(ch).forEach(function (c) { var arr = ch[c] || [], cn = 0; for (var v = 0; v < arr.length; v++) { var t = arr[v]; if (t && t.indexOf('{' + s + '}') >= 0) { var m = t.split('{' + s + '}').length - 1; cn += m; } } if (cn) { bt.c[c] = cn; bt.n += cn; } }); if (bt.n) { res.b[b] = bt; res.all += bt.n; } });
+      return res;
+    };
+    var englishIndex = function () { if (WT.idx) return WT.idx; var I = {}; BOOKS.forEach(function (b) { var ch = KJV[b]; if (!ch) return; Object.keys(ch).forEach(function (c) { (ch[c] || []).forEach(function (t) { if (!t) return; var re = /([^\s{}]+)((?:\{[HG]\d+[a-zA-Z]?\})+)/g, m; while ((m = re.exec(t))) { var w = stem(m[1].replace(/[^A-Za-z]/g, '')); if (w.length < 3) continue; var k = m[2].match(/[HG]\d+[a-zA-Z]?/)[0], o = I[w] = I[w] || {}; o[k] = (o[k] || 0) + 1; } }); }); }); WT.idx = I; return I; };
+    var CNT = {};
+    var trackHtml = function () {
+      var h = head('Study', 'Track a word') + '<p class="dslede">Follow one Hebrew or Greek word through the Bible. Type an English word, or choose one below.</p>' +
+        '<form class="dsfind" data-dsfind="1"><input id="wtq" type="search" placeholder="For example: love, grace, mercy, word" value="' + e9(WT.q) + '" aria-label="English word"><button class="dsb pri">Find</button></form>';
+      if (WT.q && !WT.s) {
+        var I = englishIndex(), o = I[stem(WT.q)] || {}, ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 8);
+        h += ks.length ? '<h3 class="dsh3">“' + e9(WT.q) + '” translates these words</h3><div class="dslist">' + ks.map(function (k) { var L = OR.lex(k); return '<button class="dsrowb" data-act="wtrack" data-s="' + k + '">' + (L ? ow(L[0], k[0] === 'H') + ' <i>' + e9(L[1]) + '</i> · ' + e9(L[3]) : k) + '<span>' + o[k] + ' times as “' + e9(WT.q) + '” · ' + (k[0] === 'H' ? 'Hebrew' : 'Greek') + '</span></button>'; }).join('') + '</div>' : '<p class="mute">No Hebrew or Greek word was found for “' + e9(WT.q) + '”. Try another English word.</p>';
+        if (!OR.lex('G2316')) OR.loadLex(rer);
+      }
+      if (!WT.s) { if (ST) h += '<h3 class="dsh3">Words worth following</h3><div class="dschips">' + Object.keys(ST.kw).map(function (k) { var x = ST.kw[k]; return '<button class="dschip" data-act="wtrack" data-s="' + k + '">' + ow(x[1], k[0] === 'H') + ' <i>' + e9(x[2]) + '</i></button>'; }).join('') + '</div>'; else loadST(rer); return h; }
+      var s = WT.s, L = OR.lex(s), he = s[0] === 'H'; if (!L) OR.loadLex(rer);
+      var R = CNT[s] = CNT[s] || count(s), bs = BOOKS.filter(function (b) { return R.b[b]; }), mx = Math.max.apply(null, [1].concat(bs.map(function (b) { return R.b[b].n; })));
+      h += '<section class="dswt"><div class="dswh">' + (L ? ow(L[0], he) + '<div><b>' + e9(L[1]) + '</b> · ' + e9(L[3]) + '<small>' + e9(s) + ' · ' + (he ? 'Hebrew' : 'Greek') + '</small></div>' : '<b>' + e9(s) + '</b>') + '<button class="dsb" data-act="wtrack" data-s="">Another word</button></div>' +
+        (ST && ST.kw[s] ? '<p class="dskw">' + e9(ST.kw[s][0]) + '</p>' : '') +
+        '<p>Translated in the King James Version <b>' + R.all + '</b> times, in <b>' + bs.length + '</b> books.</p>' +
+        '<div class="dsbars" role="list">' + BOOKS.map(function (b, i) { var n = R.b[b] ? R.b[b].n : 0; return '<button role="listitem" class="dsbar' + (WT.b === b ? ' on' : '') + (i === 39 ? ' nt' : '') + '" data-act="wtbook" data-b="' + e9(b) + '"' + (n ? '' : ' disabled') + ' title="' + e9(b) + ': ' + n + '" aria-label="' + e9(b) + ': ' + n + '"><i style="height:' + (n ? Math.max(6, Math.round(100 * n / mx)) : 2) + '%"></i></button>'; }).join('') + '</div><div class="dsbarl"><span>Genesis</span><span>Matthew</span><span>Revelation</span></div>';
+      if (WT.b && R.b[WT.b]) {
+        var bc = R.b[WT.b].c, cs = Object.keys(KJV[WT.b]).map(Number).sort(function (a, b) { return a - b; }), cm = Math.max.apply(null, cs.map(function (c) { return bc[c] || 0; }));
+        h += '<h3 class="dsh3">' + e9(WT.b) + ': ' + R.b[WT.b].n + ' times</h3><div class="dsline">' + cs.map(function (c) { var n = bc[c] || 0; return '<button class="dsdot' + (n ? '' : ' z') + '" data-act="wtch" data-c="' + c + '"' + (n ? '' : ' disabled') + ' style="--n:' + (n ? 0.35 + 0.65 * n / cm : 0) + '" aria-label="Chapter ' + c + ': ' + n + '"><span>' + c + '</span></button>'; }).join('') + '</div>';
+        if (WT.c && bc[WT.c]) { var vv = []; for (var v = 1; v <= nverses(WT.b, WT.c); v++) if (kt(WT.b, WT.c, v).indexOf('{' + s + '}') >= 0) vv.push(v); h += '<div class="dsverses">' + vv.map(function (v) { return '<button class="dsvq" data-act="dsread" data-r="' + e9(WT.b + ' ' + WT.c + ':' + v) + '"><b>' + WT.c + ':' + v + '</b> ' + hl(WT.b, WT.c, v, s) + '</button>'; }).join('') + '</div>'; }
+      }
+      return h + '</section>';
+    };
+
+    // ---------- 10. sentence flow
+    var FL = { r: null };
+    var flowsHtml = function () {
+      if (!ST) { loadST(rer); return head('Study', 'Sentence flow') + '<p class="mute">Loading…</p>'; }
+      var f = ST.flows.filter(function (x) { return x.r === FL.r; })[0];
+      var h = head('Study', 'Sentence flow') + '<p class="dslede">Long sentences are easier to follow when you see the main line and the phrases that hang from it. The main statements sit at the left; each step in shows a phrase that explains the one above it.</p>';
+      h += '<div class="dschips">' + ST.flows.map(function (x) { return '<button class="dschip' + (f === x ? ' on' : '') + '" data-act="flows" data-r="' + e9(x.r) + '">' + e9(x.r) + '</button>'; }).join('') + '</div>';
+      if (!f) return h;
+      return h + '<section class="dsflow"><h2>' + e9(f.h) + '</h2><p class="mute">' + e9(f.r) + ' · King James Version</p>' + f.l.map(function (l) { return '<p class="dsfl" style="--d:' + l[0] + '"><span>' + e9(l[1]) + '</span></p>'; }).join('') + '<div class="dsrow"><button class="dsb" data-act="dsread" data-r="' + e9(f.r.replace(/-\d+$/, '')) + '">Read it in the Bible</button></div></section>';
+    };
+
+    // ---------- 7. the Old Testament in the New
+    var QT = { n: null };
+    var otntHtml = function () {
+      if (!ST) { loadST(rer); return head('Study', 'The Old Testament in the New') + '<p class="mute">Loading…</p>'; }
+      var q = ST.quotes.filter(function (x) { return x.n === QT.n; })[0];
+      var h = head('Study', 'The Old Testament in the New') + '<p class="dslede">When the apostles quote the Old Testament, compare three things: the Hebrew, the Greek translation of the Old Testament that many of them used (the Septuagint), and the New Testament wording.</p>';
+      if (!q) return h + '<div class="dslist">' + ST.quotes.map(function (x) { return '<button class="dsrowb" data-act="otnt" data-n="' + e9(x.n) + '"><b>' + e9(x.n) + '</b> quotes ' + e9(x.o) + '<span>' + e9((kp.apply(null, (function (p) { return [p.b, p.c, p.v]; })(pr(x.n))) || '').slice(0, 110)) + '…</span></button>'; }).join('') + '</div>';
+      var a = pr(q.n), o = pr(q.o), chips = function (W, he) { return '<div class="olrow' + (he ? ' he' : '') + '"' + (he ? ' dir="rtl"' : '') + '>' + W.map(function (w) { return '<span class="olw"><b class="' + (he ? 'hebw' : 'grk') + '">' + e9(w[0]) + '</b><small dir="ltr">' + e9(w[1]) + '</small><i dir="ltr">' + e9(glossFix(w[2])) + '</i></span>'; }).join('') + '</div>'; };
+      h += back('otnt', 'All quotations') + '<section class="dsq"><h2>' + e9(q.n) + ' and ' + e9(q.o) + '</h2>' + (q.m ? '<p class="dskw">' + e9(q.m) + '</p>' : '') +
+        '<h3 class="dsh3">' + e9(q.o) + ' in Hebrew</h3><blockquote class="sxq"><p>' + e9(kp(o.b, o.c, o.v)) + '</p><cite>' + e9(q.o) + ' · KJV</cite></blockquote>' + chips(q.h, true) +
+        '<h3 class="dsh3">The Greek Old Testament</h3>' + (q.x ? '<p class="grk dslxx" lang="el">' + e9(q.x.t) + '</p><p class="mute small">Septuagint, Swete’s edition, ' + e9(o.b) + ' ' + e9(q.x.r) + (q.x.r !== o.c + ':' + o.v ? ' in its own numbering' : '') + '.</p>' : '<p class="mute">Here the New Testament wording does not follow the Greek Old Testament closely, so it is not shown.</p>') +
+        '<h3 class="dsh3">' + e9(q.n) + ' in Greek</h3><blockquote class="sxq"><p>' + e9(kp(a.b, a.c, a.v)) + '</p><cite>' + e9(q.n) + ' · KJV</cite></blockquote>' + chips(q.g, false) +
+        '<div class="dsrow wrap"><button class="dsb" data-act="dsread" data-r="' + e9(q.o) + '">Read ' + e9(q.o) + '</button><button class="dsb" data-act="dsread" data-r="' + e9(q.n) + '">Read ' + e9(q.n) + '</button></div></section>';
+      return h;
+    };
+
+    // ---------- 5 and 6. idioms, and names
+    var NMQ = { q: '' };
+    var idiomsHtml = function () { if (!ST) { loadST(rer); return head('Study', 'Hebrew phrases and idioms') + '<p class="mute">Loading…</p>'; } return head('Study', 'Phrases and idioms') + '<p class="dslede">Some phrases mean more than the English words show. Here is what they literally said, and what they meant.</p>' + ST.idioms.map(idiomCard).join(''); };
+    var namesHtml = function () {
+      if (!NM) { loadNM(rer); return head('Study', 'Names and their meanings') + '<p class="mute">Loading…</p>'; }
+      var q = NMQ.q.trim().toLowerCase(), ks = Object.keys(NM).filter(function (k) { return !q || NM[k][0].toLowerCase().indexOf(q) === 0; });
+      var pick = q ? ks : ['G2424', 'H3091', 'G1695', 'H85', 'H3327', 'H3290', 'H3478', 'H4872', 'H1008', 'H1035', 'G4074', 'G921', 'H6439', 'H5146', 'H3130', 'H3063'].filter(function (k) { return NM[k]; });
+      return head('Study', 'Names and their meanings') + '<p class="dslede">Many Bible names carry a meaning, and sometimes the story explains it. Search ' + Object.keys(NM).length.toLocaleString('en') + ' people and places.</p>' +
+        '<form class="dsfind" data-dsnm="1"><input id="nmq" type="search" placeholder="Search a name, such as Samuel" value="' + e9(NMQ.q) + '" aria-label="Name"><button class="dsb pri">Search</button></form>' +
+        '<div class="dsnames big">' + pick.slice(0, 60).map(function (k) { var N = NM[k]; return '<button data-act="wsopen" data-k="' + k + '"><b>' + e9(N[0]) + '</b><span>“' + e9(N[1]) + '”</span><small>' + (k[0] === 'H' ? 'Hebrew' : 'Greek') + (N[2] && !/^[HG]\d/.test(N[2]) ? ' · ' + e9(N[2]) : '') + '</small></button>'; }).join('') + '</div>' + (q && !ks.length ? '<p class="mute">No name starts with “' + e9(NMQ.q) + '”.</p>' : '') +
+        '<p class="mute small">Name meanings come from traditional Bible dictionaries; a few are uncertain.</p>';
+    };
+
+    // ---------- 8. study a passage in five steps
+    var PS = { r: null, step: 0 };
+    var PSTEPS = ['Look closely', 'The original words', 'Context and cross-references', 'Christ in the passage', 'Live it'];
+    var PQ = [
+      ['Who is speaking, and to whom? Who is acting?', 'What happens, or what is being said? Put it in one sentence.', 'Which words or ideas repeat?', 'What surprised you, or what question do you have?'],
+      ['Which original word here helps you understand the passage better, and why?'],
+      ['How does this fit with what comes before and after?', 'What do the cross-references add?'],
+      ['What does this show about who God is?', 'How does it point to Jesus: his life, his death, his rising, his return?', 'What does it show about his church, his bride?'],
+      ['Is there a promise to trust, a command to obey, a sin to turn from, or an example to follow?', 'What one thing will you do this week?', 'Write a short prayer from this passage.']
+    ];
+    var psRange = function () { var m = /^(.+) (\d+)(?::(\d+)(?:-(\d+))?)?$/.exec(PS.r || ''); if (!m || !KJV[m[1]]) return null; var n = nverses(m[1], +m[2]); var a = +(m[3] || 1), z = +(m[4] || (m[3] ? m[3] : n)); return { b: m[1], c: +m[2], a: Math.max(1, a), z: Math.min(n, z) }; };
+    var psKey = function () { var R = psRange(); return R ? R.b + ' ' + R.c + ':' + R.a + '-' + R.z : ''; };
+    var psNotes = function () { return store2('pstudy', {})[psKey()] || {}; };
+    var psSave = function (q, t) { if (guest()) return; var all = store2('pstudy', {}), k = psKey(), o = all[k] || {}; o[q] = t; o.at = Date.now(); o.step = PS.step; all[k] = o; store.s('pstudy', all); };
+    var GUIDEJ = null, GUIDEL = false; var loadGuideJ = function () { if (GUIDEJ || GUIDEL) return; GUIDEL = true; fetch('guide.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { GUIDEJ = j; if (view === 'pstudy') rer(); }).catch(function () { GUIDEL = false; }); };
+    var SUMJ = null, SUML = false; var loadSum = function () { if (SUMJ || SUML) return; SUML = true; fetch('summaries.json?v=' + OV).then(function (r) { return r.json(); }).then(function (j) { SUMJ = j; if (view === 'pstudy') rer(); }).catch(function () { SUML = false; }); };
+    var psHtml = function () {
+      var R = psRange();
+      var h = head('Study', 'Study a passage');
+      if (!R) {
+        var c0 = cur && cur.b ? cur.b + ' ' + cur.c : 'John 1';
+        var rec = Object.keys(store2('pstudy', {})).slice(-5).reverse();
+        return h + '<p class="dslede">Five short steps that help you see what a passage says, what it meant, and what it means for your life.</p><form class="dsfind" data-dsps="1"><input id="psq" placeholder="A chapter or verses, such as John 15 or Romans 8:1-11" value="' + e9(c0) + '" aria-label="Passage"><button class="dsb pri">Start</button></form>' +
+          '<ol class="dssteps">' + PSTEPS.map(function (s) { return '<li>' + e9(s) + '</li>'; }).join('') + '</ol>' +
+          (rec.length ? '<h3 class="dsh3">Continue</h3><div class="dslist">' + rec.map(function (k) { return '<button class="dsrowb" data-act="pstudy" data-r="' + e9(k) + '"><b>' + e9(k) + '</b><span>Step ' + ((store2('pstudy', {})[k].step || 0) + 1) + ' of 5</span></button>'; }).join('') + '</div>' : '');
+      }
+      var N = psNotes(), st = PS.step, he = isHeb(R.b), body = '';
+      var qs = function (i) { return PQ[i].map(function (q, j) { var k = i + '.' + j; return '<label class="dspq"><span>' + e9(q) + '</span><textarea data-psq="' + k + '" rows="3"' + (guest() ? ' disabled placeholder="Create an account to save your answers"' : '') + '>' + e9(N[k] || '') + '</textarea></label>'; }).join(''); };
+      var verses = function () { var o = []; for (var v = R.a; v <= R.z; v++) o.push('<p><sup>' + v + '</sup> ' + e9(kp(R.b, R.c, v)) + '</p>'); return '<div class="dspass">' + o.join('') + '</div>'; };
+      if (st === 0) {
+        var cnt = {}; for (var v = R.a; v <= R.z; v++) tw(R.b, R.c, v).forEach(function (x) { var w = x[0].toLowerCase(); if (w.length < 4 || STOP.indexOf(' ' + w + ' ') >= 0) return; var s = stem(w); (cnt[s] = cnt[s] || { w: w, n: 0 }).n++; });
+        var rep = Object.keys(cnt).map(function (k) { return cnt[k]; }).filter(function (x) { return x.n > 1; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 10);
+        body = '<p>Read the passage slowly, twice if you can. Notice the details.</p>' + verses() + (rep.length ? '<p class="dsrep"><b>Words that repeat:</b> ' + rep.map(function (x) { return e9(x.w) + ' <small>×' + x.n + '</small>'; }).join(', ') + '</p>' : '') + qs(0);
+      } else if (st === 1) {
+        if (!OR.words(R.b, R.c, R.a)) OR.load(R.b, rer); if (!OR.lex('G2316')) OR.loadLex(rer); if (!ST) loadST(rer);
+        var top = {}; if (ST) ST.first[he ? 'he' : 'gr'].w.forEach(function (x) { top[x[0]] = 1; });
+        var picks = [], seen = {}, gram = [];
+        for (var v2 = R.a; v2 <= R.z; v2++) (OR.words(R.b, R.c, v2) || []).forEach(function (w, i) { var L = OR.lex(w[3]); if (L && !seen[w[3]] && !top[w[3]] && /:(V|N-[MFN]|N|A)$|:N-[MFN]$/.test(L[2])) { seen[w[3]] = 1; picks.push({ v: v2, i: i, w: w, L: L }); } var lb = notable(R.b, w); if (lb) gram.push({ v: v2, i: i, w: w, lb: lb }); });
+        body = '<p>These are the less common ' + (he ? 'Hebrew' : 'Greek') + ' words in the passage. Tap one to see its meaning and how it is used here.</p>' + (picks.length ? '<div class="dsgrid">' + picks.slice(0, 12).map(function (x) { return '<button class="dsgw" data-act="olw" data-s="' + e9(x.w[3]) + '" data-r="' + e9(R.b + ' ' + R.c + ':' + x.v) + '" data-i="' + x.i + '"><small>v. ' + x.v + '</small>' + ow(x.w[0], he) + '<i>' + e9(x.w[1]) + ' · “' + e9(glossFix(x.w[2])) + '”</i><em>' + e9(x.L[3]) + '</em></button>'; }).join('') + '</div>' : '<p class="mute">Loading the ' + (he ? 'Hebrew' : 'Greek') + '…</p>') +
+          (gram.length ? '<h3 class="dsh3">Grammar worth noticing</h3><div class="dsgrid">' + gram.slice(0, 8).map(function (x) { var g = (he ? OR.hebrew : OR.greek)(x.w[4]); return '<button class="dsgw" data-act="olw" data-s="' + e9(x.w[3]) + '" data-r="' + e9(R.b + ' ' + R.c + ':' + x.v) + '" data-i="' + x.i + '"><small>' + e9(x.lb) + ' · v. ' + x.v + '</small>' + ow(x.w[0], he) + '<i>' + e9(x.w[1]) + '</i><em>' + e9(g.note) + '</em></button>'; }).join('') + '</div>' : '') + qs(1);
+      } else if (st === 2) {
+        loadSum(); var bs = SUMJ && SUMJ.intro && SUMJ.intro[R.b], cs = SUMJ && SUMJ.ch && SUMJ.ch[R.b] && SUMJ.ch[R.b][R.c - 1];
+        var prevC = R.c > 1 ? R.b + ' ' + (R.c - 1) : '', nextC = KJV[R.b][R.c + 1] ? R.b + ' ' + (R.c + 1) : '';
+        body = (bs ? '<div class="dsctx"><h3 class="dsh3">The book of ' + e9(R.b) + '</h3><p>' + e9(bs.s || '') + '</p>' + (bs.a ? '<p class="mute small"><b>Written by:</b> ' + e9(bs.a) + '</p>' : '') + (bs.d ? '<p class="mute small"><b>When:</b> ' + e9(bs.d) + '</p>' : '') + '</div>' : '') +
+          (cs ? '<div class="dsctx"><h3 class="dsh3">This chapter</h3><p>' + e9(typeof cs === 'string' ? cs : (cs.s || cs.t || '')) + '</p></div>' : '') +
+          '<div class="dsrow wrap">' + (prevC ? '<button class="dsb" data-act="dsread" data-r="' + e9(prevC + ':1') + '">Read ' + e9(prevC) + ' (before)</button>' : '') + (nextC ? '<button class="dsb" data-act="dsread" data-r="' + e9(nextC + ':1') + '">Read ' + e9(nextC) + ' (after)</button>' : '') + '</div>' +
+          (typeof window.XRHTML === 'function' ? window.XRHTML(R.b + ' ' + R.c + ':' + R.a) : '') + qs(2);
+      } else if (st === 3) {
+        loadGuideJ(); loadST(); var ch = GUIDEJ && GUIDEJ.C && GUIDEJ.C[R.b + ' ' + R.c];
+        var qq = ST ? ST.quotes.filter(function (q) { var a = pr(q.n), o = pr(q.o); return (a && a.b === R.b && a.c === R.c) || (o && o.b === R.b && o.c === R.c); }) : [];
+        body = '<p>All Scripture points to Christ (Luke 24:27). Look for him here.</p>' + (ch ? '<div class="dsctx"><p>' + e9(ch[0]) + '</p>' + SX.quote(ch[1], null) + '</div>' : '') +
+          qq.map(function (q) { var a = pr(q.n); return '<div class="dsctx"><p><b>' + e9(q.n) + '</b> quotes <b>' + e9(q.o) + '</b>.</p>' + SX.quote(q.n, null) + '<button class="lnk" data-act="otnt" data-n="' + e9(q.n) + '">Compare the Hebrew and Greek</button></div>'; }).join('') +
+          SX.quote('Ephesians 5:25', null) + qs(3);
+      } else {
+        body = qs(4) + '<div class="dsrow wrap"><button class="dsb pri" data-act="psdone">I have finished</button><button class="dsb" data-act="psshare">Share my notes</button></div>';
+      }
+      return h + '<div class="dspsh"><b>' + e9(psKey()) + '</b><button class="lnk" data-act="pstudy" data-r="">Change passage</button></div><nav class="dsdots" aria-label="Steps">' + PSTEPS.map(function (s, i) { return '<button class="' + (i === st ? 'on' : i < st ? 'done' : '') + '" data-act="psstep" data-i="' + i + '" aria-label="Step ' + (i + 1) + ': ' + e9(s) + '"><span>' + (i + 1) + '</span></button>'; }).join('') + '</nav>' +
+        '<section class="dscard"><small>Step ' + (st + 1) + ' of 5</small><h2>' + e9(PSTEPS[st]) + '</h2>' + body + '</section>' +
+        '<nav class="dsrow"><button class="dsb" data-act="psstep" data-i="' + (st - 1) + '"' + (st ? '' : ' disabled') + '>Back</button>' + (st < 4 ? '<button class="dsb pri" data-act="psstep" data-i="' + (st + 1) + '">Next step</button>' : '') + '</nav>';
+    };
+
+    // ---------- 11-15. learn the languages
+    var LN = { t: 'hub', L: 'he', les: 0, ph: 'learn', i: 0, q: null, s: null };
+    var prog = function () { var p = store2('lnprog', {}); p.let = p.let || {}; p.srs = p.srs || {}; p.best = p.best || {}; return p; };
+    var saveProg = function (p) { if (!guest()) store.s('lnprog', p); };
+    var today = function () { var d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+    var lessons = function (L) { var A = ST.letters[L], o = []; for (var i = 0; i < A.length; i += 4) o.push(A.slice(i, i + 4)); if (L === 'he' && o.length > 1 && o[o.length - 1].length < 3) { var t = o.pop(); o[o.length - 1] = o[o.length - 1].concat(t); } return o; };
+    var letterKey = function (x) { return x[0]; };
+    var lettersHtml = function () {
+      var L = LN.L, he = L === 'he', P = prog(), LS = lessons(L), les = LS[LN.les] || LS[0];
+      var badge = function (x) { return (P.let[letterKey(x)] || 0) >= 3; };
+      if (LN.ph === 'list') return back('langs', 'Learn the languages') + '<h2>' + (he ? 'The Hebrew letters' : 'The Greek letters') + '</h2><p class="dslede">' + (he ? 'Hebrew is read from right to left. It has 22 letters, all consonants; the vowels are small marks added above and below.' : 'Greek has 24 letters. Many look like English letters, and some sound different.') + '</p>' +
+        '<div class="dsles">' + LS.map(function (g, i) { var got = g.filter(badge).length; return '<button class="dslesb' + (got === g.length ? ' done' : '') + '" data-act="lnles" data-i="' + i + '"><span class="' + (he ? 'hebw' : 'grk') + '">' + g.map(function (x) { return x[0].split(' ').pop(); }).join(' ') + '</span><b>Lesson ' + (i + 1) + '</b><small>' + got + ' of ' + g.length + ' badges</small></button>'; }).join('') + '</div>' +
+        '<h3 class="dsh3">Your badges</h3><div class="dsbadges">' + ST.letters[L].map(function (x) { return '<span class="' + (badge(x) ? 'on' : '') + '" title="' + e9(x[1]) + '"><b class="' + (he ? 'hebw' : 'grk') + '">' + e9(x[0].split(' ').pop()) + '</b></span>'; }).join('') + '</div>';
+      if (LN.ph === 'learn') {
+        var x = les[LN.i], ex = x[3];
+        return back('lnlist', 'All lessons') + '<section class="dscard dslet"><small>Lesson ' + (LN.les + 1) + ' · letter ' + (LN.i + 1) + ' of ' + les.length + '</small><div class="dsbig ' + (he ? 'hebw' : 'grk') + '">' + e9(x[0]) + '</div><h2>' + e9(x[1]) + '</h2><p>Sounds like: <b>' + e9(x[2]) + '</b></p>' +
+          (ex ? '<p class="dsex">As in ' + ow(ex[1], he) + ' <i>' + e9(ex[2]) + '</i>, “' + e9(ex[3]) + '”</p>' : '') + ('speechSynthesis' in window ? '<button class="dsb" data-act="lnsay" data-t="' + e9(x[1]) + '">▶ Hear the name</button>' : '') +
+          '<p class="mute small">Trace the letter with your finger:</p><div class="dstrace"><span class="' + (he ? 'hebw' : 'grk') + '">' + e9(x[0].split(' ').pop()) + '</span><canvas id="dscan" width="300" height="220" aria-label="Tracing area"></canvas></div><button class="lnk" data-act="lnclear">Clear</button>' +
+          '<div class="dsrow"><button class="dsb" data-act="lnstep" data-d="-1"' + (LN.i ? '' : ' disabled') + '>Back</button><button class="dsb pri" data-act="lnstep" data-d="1">' + (LN.i < les.length - 1 ? 'Next letter' : 'Take the quiz') + '</button></div></section>';
+      }
+      // quiz
+      var q = LN.q; if (!q) return '';
+      if (q.i >= q.items.length) { var pass = q.right >= q.items.length - 1; return back('lnlist', 'All lessons') + '<section class="dscard"><h2>' + q.right + ' out of ' + q.items.length + '</h2><p>' + (pass ? 'Well done. Letters you got right three times earn their badge.' : 'Good practice. Go through the letters again and try once more.') + '</p><div class="dsrow wrap"><button class="dsb" data-act="lnles" data-i="' + LN.les + '">Learn these letters again</button><button class="dsb pri" data-act="lnquiz">Try the quiz again</button>' + (LN.les < LS.length - 1 ? '<button class="dsb" data-act="lnles" data-i="' + (LN.les + 1) + '">Next lesson</button>' : '') + '</div></section>'; }
+      var it = q.items[q.i];
+      return back('lnlist', 'All lessons') + '<section class="dscard"><small>Question ' + (q.i + 1) + ' of ' + q.items.length + '</small>' + (it.k === 'name' ? '<div class="dsbig ' + (he ? 'hebw' : 'grk') + '">' + e9(it.x[0]) + '</div><h2>What is this letter called?</h2>' : '<h2>Which letter is ' + e9(it.x[1]) + '?</h2><p>Sounds like: ' + e9(it.x[2]) + '</p>') +
+        '<div class="dsopts">' + it.o.map(function (y, i) { var cls = q.ans == null ? '' : y === it.x ? ' ok' : i === q.ans ? ' no' : ''; return '<button class="dsopt' + cls + (it.k === 'name' ? '' : ' ' + (he ? 'hebw' : 'grk') + ' big') + '" data-act="lnans" data-i="' + i + '"' + (q.ans != null ? ' disabled' : '') + '>' + e9(it.k === 'name' ? y[1] : y[0]) + '</button>'; }).join('') + '</div>' + (q.ans != null ? '<div class="dsrow"><button class="dsb pri" data-act="lnnext">Next</button></div>' : '') + '</section>';
+    };
+    var makeQuiz = function () { var L = LN.L, les = lessons(L)[LN.les], all = ST.letters[L], items = []; les.forEach(function (x) { ['name', 'pick'].forEach(function (k) { var o = shuffle([x].concat(shuffle(all.filter(function (y) { return y !== x && y[1].indexOf('Final') < 0 === (x[1].indexOf('Final') < 0); })).slice(0, 3))); items.push({ x: x, k: k, o: o }); }); }); LN.q = { items: shuffle(items).slice(0, 8), i: 0, right: 0, ans: null }; };
+    // 12. first 100 words with spaced review
+    var BOX = [0, 1, 3, 7, 16, 35];
+    var deckDue = function (L) { var P = prog(), W = ST.first[L].w, t = today(), due = [], fresh = []; W.forEach(function (x) { var s = P.srs[x[0]]; if (!s) fresh.push(x); else if (s.d <= t && s.b < 5) due.push(x); }); return { due: due, fresh: fresh, learned: W.filter(function (x) { var s = P.srs[x[0]]; return s && s.b >= 2; }) }; };
+    var firstHtml = function () {
+      var L = LN.L, he = L === 'he', F = ST.first[L], D = deckDue(L), s = LN.s;
+      var cov = 0; D.learned.forEach(function (x) { cov += x[4]; });
+      if (!s) return back('langs', 'Learn the languages') + '<h2>The first 100 ' + (he ? 'Hebrew' : 'Greek') + ' words</h2><p class="dslede">These 100 words make up ' + F.cover + '% of all the words in the ' + (he ? 'Hebrew Old Testament' : 'Greek New Testament') + ' (not counting names). Each card shows a real verse where the word is used.</p>' +
+        '<div class="dsstat"><div><b>' + D.learned.length + '</b><small>words learned</small></div><div><b>' + (Math.round(1000 * cov / F.total) / 10) + '%</b><small>of the ' + (he ? 'Old' : 'New') + ' Testament’s words</small></div><div><b>' + D.due.length + '</b><small>to review today</small></div></div>' +
+        (guest() ? needAcct('keep your progress') : '') +
+        '<div class="dsrow wrap"><button class="dsb pri" data-act="lnfstart">' + (D.due.length ? 'Review ' + Math.min(10, D.due.length) + ' cards' : D.fresh.length ? 'Learn ' + Math.min(10, D.fresh.length) + ' new words' : 'Practise again') + '</button></div>' +
+        '<h3 class="dsh3">All 100 words</h3><div class="dswl">' + F.w.map(function (x, i) { var st2 = prog().srs[x[0]]; return '<button data-act="wsopen" data-k="' + x[0] + '" class="' + (st2 && st2.b >= 2 ? 'on' : '') + '"><small>' + (i + 1) + '</small>' + ow(x[1], he) + '<i>' + e9(glossFix(x[3])) + '</i></button>'; }).join('') + '</div>';
+      if (s.i >= s.cards.length) return back('lnfirst', 'The first 100 words') + '<section class="dscard"><h2>Done for now</h2><p>You knew ' + s.right + ' of ' + s.cards.length + '. Cards you did not know come back sooner.</p><div class="dsrow"><button class="dsb pri" data-act="lnfirst">Back to the words</button></div></section>';
+      var x = s.cards[s.i], r = pr(x[5][(s.i + x[4]) % x[5].length]) || pr(x[5][0]);
+      return back('lnfirst', 'The first 100 words') + '<section class="dscard dsfc"><small>Card ' + (s.i + 1) + ' of ' + s.cards.length + ' · used ' + x[4].toLocaleString('en') + ' times</small><div class="dsbig ' + (he ? 'hebw' : 'grk') + '">' + e9(x[1]) + '</div><p class="dstr">' + e9(x[2]) + '</p>' +
+        (s.flip ? '<h2>' + e9(glossFix(x[3])) + '</h2>' + (r ? '<blockquote class="sxq"><p>' + hl(r.b, r.c, r.v, x[0]) + '</p><cite>' + e9(r.b + ' ' + r.c + ':' + r.v) + ' · KJV</cite></blockquote>' : '') + '<div class="dsrow"><button class="dsb" data-act="lnfgrade" data-g="0">Not yet</button><button class="dsb pri" data-act="lnfgrade" data-g="1">I knew it</button></div>' : '<div class="dsrow"><button class="dsb pri" data-act="lnfflip">Show the meaning</button></div>') + '</section>';
+    };
+    // 13. word detective
+    var REFIDX = {};
+    var refsFor = function (s) { if (REFIDX[s]) return REFIDX[s]; var o = []; BOOKS.forEach(function (b) { var ch = KJV[b]; if (!ch) return; Object.keys(ch).forEach(function (c) { (ch[c] || []).forEach(function (t, i) { if (t && t.indexOf('{' + s + '}') >= 0 && o.length < 300) o.push([b, +c, i + 1]); }); }); }); return (REFIDX[s] = o); };
+    var detRound = function () {
+      var L = LN.L, ks = Object.keys(ST.kw).filter(function (k) { return k[0] === (L === 'he' ? 'H' : 'G'); }), items = [];
+      shuffle(ks).slice(0, 8).forEach(function (k) { var rs = refsFor(k).filter(function (r) { return kp(r[0], r[1], r[2]).length < 220; }); if (!rs.length) return; var r = rs[Math.random() * rs.length | 0]; items.push({ k: k, r: r, o: shuffle([k].concat(shuffle(ks.filter(function (y) { return y !== k && ST.kw[y][3] !== ST.kw[k][3]; })).slice(0, 3))) }); });
+      LN.d = { items: items, i: 0, right: 0, ans: null };
+    };
+    var detHtml = function () {
+      var d = LN.d, he = LN.L === 'he'; if (!d) return '';
+      var top = back('langs', 'Learn the languages') + '<h2>Word Detective</h2>';
+      if (d.i >= d.items.length) { var P = prog(); var bk = 'det' + LN.L; if ((P.best[bk] || 0) < d.right) { P.best[bk] = d.right; saveProg(P); } return top + '<section class="dscard"><h2>' + d.right + ' out of ' + d.items.length + '</h2><p>Your best: ' + Math.max(d.right, prog().best[bk] || 0) + '</p><div class="dsrow wrap"><button class="dsb pri" data-act="lndet" data-l="' + LN.L + '">Play again</button><button class="dsb" data-act="lndet" data-l="' + (he ? 'gr' : 'he') + '">Play in ' + (he ? 'Greek' : 'Hebrew') + '</button></div></section>'; }
+      var it = d.items[d.i], r = it.r;
+      if (!OR.words(r[0], r[1], r[2])) OR.load(r[0], rer);
+      var W = OR.words(r[0], r[1], r[2]) || [], w = W.filter(function (x) { return x[3] === it.k; })[0], g = w ? (he ? OR.hebrew : OR.greek)(w[4]) : null;
+      return top + '<section class="dscard"><small>Case ' + (d.i + 1) + ' of ' + d.items.length + ' · ' + e9(r[0] + ' ' + r[1] + ':' + r[2]) + '</small><blockquote class="sxq"><p>' + hl(r[0], r[1], r[2], it.k) + '</p></blockquote><h3 class="dsh3">Which ' + (he ? 'Hebrew' : 'Greek') + ' word is behind the marked English?</h3>' +
+        '<div class="dsopts">' + it.o.map(function (k, i) { var x = ST.kw[k], cls = d.ans == null ? '' : k === it.k ? ' ok' : i === d.ans ? ' no' : ''; return '<button class="dsopt' + cls + '" data-act="lndans" data-i="' + i + '"' + (d.ans != null ? ' disabled' : '') + '>' + ow(x[1], he) + ' <i>' + e9(x[2]) + '</i>' + (d.ans != null ? ' · ' + e9(x[3]) : '') + '</button>'; }).join('') + '</div>' +
+        (d.ans != null ? '<div class="dsexp"><p><b>' + (it.o[d.ans] === it.k ? 'Right.' : 'Not this time.') + '</b> ' + e9(ST.kw[it.k][0]) + '</p>' + (w ? '<p>In this verse: ' + ow(w[0], he) + ' <i>' + e9(w[1]) + '</i>, ' + e9(g.lines.join('; ').toLowerCase()) + '. ' + e9(g.note) + '</p>' : '') + '<div class="dsrow"><button class="dsb pri" data-act="lndnext">Next case</button></div></div>' : '') + '</section>';
+    };
+    // 15. verse rebuild
+    var rbNew = function () { var rs = ST.rebuild, r = pr(rs[Math.random() * rs.length | 0]); var t = kp(r.b, r.c, r.v), ws = t.split(' '), ch = [], n = Math.max(4, Math.min(8, Math.round(ws.length / 3))), per = Math.ceil(ws.length / n); for (var i = 0; i < ws.length; i += per) ch.push(ws.slice(i, i + per).join(' ')); LN.rb = { r: r, ch: ch, o: shuffle(ch.map(function (x, i) { return i; })), got: [], miss: 0, bad: null }; if (!OR.words(r.b, r.c, r.v)) OR.load(r.b, rer); };
+    var rbHtml = function () {
+      var s = LN.rb; if (!s) return ''; var done = s.got.length === s.ch.length, he = isHeb(s.r.b), W = OR.words(s.r.b, s.r.c, s.r.v);
+      return back('langs', 'Learn the languages') + '<h2>Verse Rebuild</h2><section class="dscard"><small>' + e9(s.r.b + ' ' + s.r.c + ':' + s.r.v) + '</small><p class="dsrbt">' + s.got.map(function (i) { return e9(s.ch[i]); }).join(' ') + (done ? '' : ' <span class="dscaret">…</span>') + '</p>' +
+        (done ? '<p><b>Well done!</b> ' + (s.miss ? s.miss + ' wrong tap' + (s.miss > 1 ? 's' : '') + '.' : 'No mistakes.') + '</p>' + (W ? '<h3 class="dsh3">The same verse in ' + (he ? 'Hebrew' : 'Greek') + '</h3><div class="olrow' + (he ? ' he' : '') + '"' + (he ? ' dir="rtl"' : '') + '>' + W.map(function (w) { return '<span class="olw"><b class="' + (he ? 'hebw' : 'grk') + '">' + e9(w[0]) + '</b><small dir="ltr">' + e9(w[1]) + '</small><i dir="ltr">' + e9(glossFix(w[2])) + '</i></span>'; }).join('') + '</div>' : '') + '<div class="dsrow wrap"><button class="dsb pri" data-act="lnrb">Another verse</button><button class="dsb" data-act="dsread" data-r="' + e9(s.r.b + ' ' + s.r.c + ':' + s.r.v) + '">Read it in context</button></div>'
+          : '<p class="mute">Tap the pieces in the right order.</p><div class="dspieces">' + s.o.map(function (i) { return s.got.indexOf(i) >= 0 ? '' : '<button class="dspiece' + (s.bad === i ? ' no' : '') + '" data-act="lnrbp" data-i="' + i + '">' + e9(s.ch[i]) + '</button>'; }).join('') + '</div>') + '</section>';
+    };
+    // 14. couples word challenge
+    var weekId = function () { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); var w1 = new Date(d.getFullYear(), 0, 4); var wk = 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7); return d.getFullYear() + '-W' + (wk < 10 ? '0' : '') + wk; };
+    var CC = { groups: null, g: null, q: null, board: null, err: '' };
+    var mn = function () { return window.__manna; };
+    var ccLoad = function () { var m = mn(); if (!m || !m.session || !m.session()) { CC.groups = []; return; } CC.groups = null; m.rpc('together_my_groups', {}).then(function (g) { CC.groups = (g || []).filter(function (x) { return x.kind !== 'prayer'; }); if (!CC.g && CC.groups.length) CC.g = CC.groups[0].id; ccBoard(); rer(); }, function () { CC.groups = []; CC.err = 'Your groups could not be loaded. Check your connection.'; rer(); }); };
+    var ccBoard = function () { var m = mn(); if (!CC.g || !m) return; m.rpc('word_scores_week', { p_group: CC.g, p_week: weekId() }).then(function (r) { CC.board = r || []; rer(); }, function () { CC.board = null; }); };
+    var ccQuiz = function () { var seed = 0, k = (CC.g || '') + weekId(); for (var i = 0; i < k.length; i++) seed = (seed * 31 + k.charCodeAt(i)) & 0x7fffffff; var pool = ST.first.gr.w.slice(10, 100).concat(ST.first.he.w.slice(10, 100)); var pick = shuffle(pool, seed).slice(0, 10); CC.q = { items: pick.map(function (x, j) { var same = pool.filter(function (y) { return y[0][0] === x[0][0] && y !== x && glossFix(y[3]) !== glossFix(x[3]); }); return { x: x, o: shuffle([x].concat(shuffle(same, seed + j).slice(0, 3)), seed + j * 7) }; }), i: 0, right: 0, ans: null }; };
+    var ccHtml = function () {
+      var top = back('langs', 'Learn the languages') + '<h2>Couples word challenge</h2><p class="dslede">Each week you both get the same 10 Hebrew and Greek words. Whoever gets more right this week picks the next date night.</p>';
+      var m = mn(); if (!m || !m.session || !m.session()) return top + needAcct('play with your husband or wife');
+      if (CC.groups === null) return top + '<p class="mute">Loading your groups…</p>';
+      if (!CC.groups.length) return top + '<div class="dscard"><p>Start a reading group together first, such as the couples plan, then come back. You will both play the same words.</p><button class="dsb pri" data-act="together">Open Upshifts Together</button></div>';
+      var q = CC.q, gsel = CC.groups.length > 1 ? '<label class="dsgsel">Play with <select data-ccg="1">' + CC.groups.map(function (g) { return '<option value="' + e9(g.id) + '"' + (g.id === CC.g ? ' selected' : '') + '>' + e9(g.name) + '</option>'; }).join('') + '</select></label>' : '<p class="mute">Playing with: <b>' + e9(CC.groups[0].name) + '</b></p>';
+      var board = CC.board ? '<div class="dsboard">' + CC.board.map(function (r) { return '<div class="' + (r.me ? 'me' : '') + '"><b>' + e9(r.me ? 'You' : r.name) + '</b><span>' + (r.score == null ? 'not played yet' : r.score + ' of ' + r.total) + '</span></div>'; }).join('') + '</div>' : '';
+      if (!q) return top + gsel + '<h3 class="dsh3">This week (' + weekId() + ')</h3>' + board + '<div class="dsrow"><button class="dsb pri" data-act="ccstart">Play this week’s words</button></div>';
+      if (q.i >= q.items.length) return top + '<section class="dscard"><h2>' + q.right + ' out of ' + q.items.length + '</h2><p>' + (CC.err ? e9(CC.err) : 'Your score is saved. Your best score this week counts.') + '</p>' + board + '<div class="dsrow wrap"><button class="dsb" data-act="ccstart">Play again</button><button class="dsb pri" data-act="ccback">See the scores</button></div></section>';
+      var it = q.items[q.i], he = it.x[0][0] === 'H';
+      return top + '<section class="dscard"><small>Word ' + (q.i + 1) + ' of ' + q.items.length + '</small><div class="dsbig ' + (he ? 'hebw' : 'grk') + '">' + e9(it.x[1]) + '</div><p class="dstr">' + e9(it.x[2]) + '</p><h3 class="dsh3">What does it mean?</h3><div class="dsopts">' + it.o.map(function (y, i) { var cls = q.ans == null ? '' : y === it.x ? ' ok' : i === q.ans ? ' no' : ''; return '<button class="dsopt' + cls + '" data-act="ccans" data-i="' + i + '"' + (q.ans != null ? ' disabled' : '') + '>' + e9(glossFix(y[3])) + '</button>'; }).join('') + '</div>' + (q.ans != null ? '<div class="dsrow"><button class="dsb pri" data-act="ccnext">Next</button></div>' : '') + '</section>';
+    };
+    var langsHtml = function () {
+      if (!ST) { loadST(rer); return head('Learn', 'Learn Hebrew and Greek') + '<p class="mute">Loading…</p>'; }
+      var b = '';
+      if (LN.t === 'letters') b = lettersHtml(); else if (LN.t === 'first') b = firstHtml(); else if (LN.t === 'det') b = detHtml(); else if (LN.t === 'rb') b = rbHtml(); else if (LN.t === 'cc') b = ccHtml();
+      if (b) return head('Learn', 'Learn Hebrew and Greek') + '<div class="dsln">' + b + '</div>';
+      var P = prog(), cnt = function (L) { return ST.letters[L].filter(function (x) { return (P.let[x[0]] || 0) >= 3; }).length; }, lw = function (L) { return ST.first[L].w.filter(function (x) { var s = P.srs[x[0]]; return s && s.b >= 2; }).length; };
+      var card = function (act, d, glyph, he, t, s, meta) { return '<button class="dstile" data-act="' + act + '"' + d + '><span class="' + (he ? 'hebw' : 'grk') + '">' + glyph + '</span><b>' + t + '</b><small>' + s + '</small>' + (meta ? '<em>' + meta + '</em>' : '') + '</button>'; };
+      return head('Learn', 'Learn Hebrew and Greek') + '<p class="dslede">Learn to read the words the Bible was first written in, a few minutes at a time.</p>' + (guest() ? needAcct('keep your badges and progress') : '') +
+        '<h3 class="dsh3">Start with the letters</h3><div class="dstiles">' + card('lnletters', ' data-l="he"', 'אבג', true, 'Alef-Bet', 'The Hebrew letters', cnt('he') + ' of ' + ST.letters.he.length + ' badges') + card('lnletters', ' data-l="gr"', 'αβγ', false, 'Alpha-Beta', 'The Greek letters', cnt('gr') + ' of ' + ST.letters.gr.length + ' badges') + '</div>' +
+        '<h3 class="dsh3">Then the words</h3><div class="dstiles">' + card('lnfirst', ' data-l="gr"', 'λόγος', false, 'First 100 Greek words', ST.first.gr.cover + '% of the New Testament’s words', lw('gr') + ' learned') + card('lnfirst', ' data-l="he"', 'דָּבָר', true, 'First 100 Hebrew words', ST.first.he.cover + '% of the Old Testament’s words', lw('he') + ' learned') + '</div>' +
+        '<h3 class="dsh3">Games</h3><div class="dstiles">' + card('lndet', ' data-l="gr"', '?', false, 'Word Detective', 'Find the Greek or Hebrew behind the English', (P.best.detgr || P.best.dethe) ? 'Best ' + Math.max(P.best.detgr || 0, P.best.dethe || 0) + ' of 8' : '') + card('lnrb', '', '¶', false, 'Verse Rebuild', 'Put a verse back in order, then see it in the original', '') + card('lncc', '', '♥', false, 'Couples word challenge', 'The same 10 words for you both each week', '') + '</div>' +
+        '<h3 class="dsh3">Go deeper</h3><div class="dslist">' + [['idioms', 'Phrases and idioms', 'What “cut a covenant” and “long of nostrils” mean'], ['bnames', 'Names and their meanings', 'Isaac, Israel, Jesus, Bethel and thousands more'], ['otnt', 'The Old Testament in the New', 'The Hebrew, the Greek Old Testament and the New Testament side by side'], ['flows', 'Sentence flow', 'See the shape of long sentences like Ephesians 1'], ['wtrack', 'Track a word', 'Follow one word through the whole Bible']].map(function (x) { return '<button class="dsrowb" data-act="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div>';
+    };
+
+    // ---------- 16. one Study home
+    var shomeHtml = function () {
+      var c = cur && cur.b ? cur.b + ' ' + cur.c : 'John 1';
+      var big = [['read', 'book', 'Read', 'Open the Bible where you left off: ' + c], ['pstudy', 'search', 'Study a passage', 'Five simple steps through any chapter'], ['wstudy', 'note', 'Word study', 'Every Hebrew and Greek word, with its full dictionary entry'], ['langs', 'star', 'Learn the languages', 'Letters, the first 100 words, and games']];
+      return head('Study', 'Study home') + '<div class="dshome">' + big.map(function (x) { return '<button class="dshb" data-act="' + x[0] + '">' + ic(x[1], 26) + '<b>' + x[2] + '</b><small>' + e9(x[3]) + '</small></button>'; }).join('') + '</div>' +
+        '<h3 class="dsh3">More ways to go deeper</h3><div class="dslist">' + [['olon', 'Original words in the reader', 'See the Hebrew or Greek under every verse'], ['wtrack', 'Track a word', 'Follow one word through the Bible'], ['flows', 'Sentence flow', 'The main line and the supporting phrases'], ['otnt', 'The Old Testament in the New', 'Compare the quotations'], ['idioms', 'Phrases and idioms', 'What they literally said'], ['bnames', 'Names and their meanings', 'Search people and places'], ['plans', 'Reading plans', 'Including guided plans for couples, families and churches']].map(function (x) { return '<button class="dsrowb" data-act="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></button>'; }).join('') + '</div>' +
+        '<p class="mute small dscred">Hebrew and Greek data: STEPBible.org, Tyndale House, Cambridge (CC BY 4.0). Greek Old Testament: H. B. Swete’s Septuagint (public domain).</p>';
+    };
+
+    var VIEWS = { wtrack: trackHtml, flows: flowsHtml, otnt: otntHtml, idioms: idiomsHtml, bnames: namesHtml, pstudy: psHtml, langs: langsHtml, shome: shomeHtml };
+    var TITLES = { wtrack: 'Track a word', flows: 'Sentence flow', otnt: 'The Old Testament in the New', idioms: 'Phrases and idioms', bnames: 'Names and their meanings', pstudy: 'Study a passage', langs: 'Learn Hebrew and Greek', shome: 'Study home' };
+    var r0 = render; render = function () {
+      var r = r0.apply(this, arguments);
+      try {
+        if (VIEWS[view]) { SX.page(view, '<div class="dsw">' + VIEWS[view]() + '</div>'); if (view === 'langs' && LN.t === 'letters' && LN.ph === 'learn') setTimeout(traceInit, 30); if (TOURS[view]) setTimeout(function () { tour(view); }, 300); }
+        if (view === 'read') requestAnimationFrame(function () { paintNotes(); markRow(); setTimeout(markRow, 1500); });
+        SX.menu('shome', 'Study home', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', 'study', null);
+        var sb = document.querySelector('#side [data-act="shome"]'); if (sb && sb.parentNode && sb.parentNode.firstChild !== sb) sb.parentNode.insertBefore(sb, sb.parentNode.firstChild);
+        SX.menu('langs', 'Learn Hebrew and Greek', '<path d="M4 6h7M7.5 6v12"/><path d="M14 18l3-12 3 12M15 14h4"/>', 'study', 'shome');
+      } catch (e) {}
+      return r;
+    };
+    var traceInit = function () {
+      var cv = document.getElementById('dscan'); if (!cv || cv.dataset.on) return; cv.dataset.on = '1'; var x = cv.getContext('2d'), down = false;
+      x.lineWidth = 10; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = getComputedStyle(cv).color || '#5b21b6';
+      var pos = function (e) { var r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * cv.width / r.width, (t.clientY - r.top) * cv.height / r.height]; };
+      var st = function (e) { down = true; var p = pos(e); x.beginPath(); x.moveTo(p[0], p[1]); e.preventDefault(); }, mv = function (e) { if (!down) return; var p = pos(e); x.lineTo(p[0], p[1]); x.stroke(); e.preventDefault(); }, en = function () { down = false; };
+      cv.addEventListener('pointerdown', st); cv.addEventListener('pointermove', mv); addEventListener('pointerup', en); cv.addEventListener('touchstart', st, { passive: false }); cv.addEventListener('touchmove', mv, { passive: false }); cv.addEventListener('touchend', en);
+    };
+    var go = function (v) { view = v; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); SX.top(); };
+    var readAt = function (r) { var p = pr(r); if (!p) return; cur.b = p.b; cur.c = p.c; cur.v = p.v; drawer = false; go('read'); setTimeout(function () { var el = [].slice.call(document.querySelectorAll('.vs[data-vk]')).filter(function (x) { return new RegExp(' ' + p.c + ':' + p.v + '$').test(x.dataset.vk); })[0]; if (el) el.scrollIntoView({ block: 'center' }); }, 120); };
+    var a0 = act; act = function (k, d) {
+      d = d || {};
+      switch (k) {
+        case 'dstourn': if (TR.k && TR.i < TOURS[TR.k].length - 1) { TR.i++; paintTour(); } else endTour(); return;
+        case 'dstourx': endTour(); return;
+        case 'shome': FROMKG = false; go('shome'); return;
+        case 'olon': if (!OR.on()) a0('oltog', {}); go('read'); return;
+        case 'dsread': readAt(d.r); return;
+        case 'wtrack': if (d.s != null) { WT.s = d.s || null; WT.b = null; WT.c = null; if (!d.s) WT.q = ''; } if (d.s) OR.loadLex(rer); drawer = false; go('wtrack'); return;
+        case 'wtbook': WT.b = d.b; WT.c = null; render(); return;
+        case 'wtch': WT.c = +d.c; render(); return;
+        case 'flows': FL.r = d.r || FL.r; go('flows'); return;
+        case 'otnt': QT.n = d.n || null; go('otnt'); return;
+        case 'idioms': go('idioms'); return;
+        case 'bnames': go('bnames'); return;
+        case 'pstudy': if (d.r != null) { PS.r = d.r || null; var n0 = PS.r && psNotes(); PS.step = (n0 && n0.step) || 0; } go('pstudy'); return;
+        case 'psstep': PS.step = Math.max(0, Math.min(4, +d.i)); psSave('step', PS.step); render(); SX.top(); return;
+        case 'psdone': if (guest()) { toast('Create an account to keep your study'); return; } psSave('done', 1); toast('Well done. Your study is saved.'); PS.r = null; PS.step = 0; render(); return;
+        case 'psshare': { var N = psNotes(), t = ['My study of ' + psKey(), '']; PQ.forEach(function (g, i) { g.forEach(function (q, j) { var a = N[i + '.' + j]; if (a) t.push(q, a, ''); }); }); t.push('Studied in Upshifts Bible'); var s = t.join('\n'); if (navigator.share) navigator.share({ title: 'My Bible study', text: s }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(s).then(function () { toast('Copied'); }); return; }
+        case 'langs': FROMKG = FROMKG && d.kg; LN.t = 'hub'; go('langs'); return;
+        case 'lnletters': LN.t = 'letters'; LN.L = d.l || 'he'; LN.ph = 'list'; if (view !== 'langs') { go('langs'); return; } render(); SX.top(); return;
+        case 'lnlist': LN.ph = 'list'; render(); SX.top(); return;
+        case 'lnles': LN.les = +d.i; LN.i = 0; LN.ph = 'learn'; render(); SX.top(); return;
+        case 'lnstep': { var les = lessons(LN.L)[LN.les]; LN.i += +d.d; if (LN.i >= les.length) { makeQuiz(); LN.ph = 'quiz'; LN.i = 0; } LN.i = Math.max(0, LN.i); render(); return; }
+        case 'lnquiz': makeQuiz(); LN.ph = 'quiz'; render(); return;
+        case 'lnans': { var q = LN.q, it = q.items[q.i]; if (q.ans != null) return; q.ans = +d.i; if (it.o[q.ans] === it.x) { q.right++; var P = prog(); P.let[it.x[0]] = (P.let[it.x[0]] || 0) + 1; saveProg(P); } render(); return; }
+        case 'lnnext': LN.q.i++; LN.q.ans = null; render(); return;
+        case 'lnsay': try { var u = new SpeechSynthesisUtterance(d.t); u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} return;
+        case 'lnclear': { var cv = document.getElementById('dscan'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+        case 'lnfirst': LN.t = 'first'; if (d.l) LN.L = d.l; LN.s = null; if (view !== 'langs') { go('langs'); return; } render(); SX.top(); return;
+        case 'lnfstart': { var D = deckDue(LN.L), cards = D.due.slice(0, 10); if (cards.length < 10) cards = cards.concat(D.fresh.slice(0, 10 - cards.length)); if (!cards.length) cards = shuffle(ST.first[LN.L].w).slice(0, 10); LN.s = { cards: cards, i: 0, right: 0, flip: false }; render(); SX.top(); return; }
+        case 'lnfflip': LN.s.flip = true; render(); return;
+        case 'lnfgrade': { var s = LN.s, x = s.cards[s.i], P2 = prog(), o = P2.srs[x[0]] || { b: 0, d: 0 }; if (+d.g) { o.b = Math.min(5, o.b + 1); s.right++; } else o.b = 0; o.d = today() + BOX[o.b]; P2.srs[x[0]] = o; saveProg(P2); s.i++; s.flip = false; render(); return; }
+        case 'lndet': LN.t = 'det'; if (d.l) LN.L = d.l; detRound(); if (view !== 'langs') { go('langs'); return; } render(); SX.top(); return;
+        case 'lndans': { var dd = LN.d; if (dd.ans != null) return; dd.ans = +d.i; if (dd.items[dd.i].o[dd.ans] === dd.items[dd.i].k) dd.right++; render(); return; }
+        case 'lndnext': LN.d.i++; LN.d.ans = null; render(); SX.top(); return;
+        case 'lnrb': LN.t = 'rb'; rbNew(); if (view !== 'langs') { go('langs'); return; } render(); SX.top(); return;
+        case 'lnrbp': { var rb = LN.rb, i = +d.i; if (rb.ch[i] === rb.ch[rb.got.length]) { rb.got.push(rb.got.length === i ? i : rb.got.length); rb.bad = null; } else { rb.miss++; rb.bad = i; } render(); return; }
+        case 'lncc': LN.t = 'cc'; CC.q = null; ccLoad(); if (view !== 'langs') { go('langs'); return; } render(); SX.top(); return;
+        case 'ccstart': ccQuiz(); render(); return;
+        case 'ccans': { var cq = CC.q; if (cq.ans != null) return; cq.ans = +d.i; if (cq.items[cq.i].o[cq.ans] === cq.items[cq.i].x) cq.right++; render(); return; }
+        case 'ccnext': { var c2 = CC.q; c2.i++; c2.ans = null; if (c2.i >= c2.items.length) { CC.err = ''; var m = mn(); if (m) m.rpc('word_score_set', { p_group: CC.g, p_week: weekId(), p_score: c2.right, p_total: c2.items.length }).then(ccBoard, function () { CC.err = 'Your score could not be saved. Check your connection and play again.'; rer(); }); } render(); return; }
+        case 'ccback': CC.q = null; ccBoard(); render(); return;
+        case 'kgopen': if (d.t === 'langs') { FROMKG = true; LN.t = 'hub'; view = 'langs'; if (innerWidth <= 800) side = false; try { sv(); } catch (e) {} render(); return; } break;
+      }
+      return a0.apply(this, arguments);
+    };
+    // the Verse Rebuild pieces can repeat (“the Lord … the Lord”): any piece with the right words is accepted
+    document.addEventListener('input', function (e) { var t = e.target; if (t && t.dataset && t.dataset.psq && view === 'pstudy') { clearTimeout(t._dsT); t._dsT = setTimeout(function () { psSave(t.dataset.psq, t.value); }, 500); } });
+    document.addEventListener('change', function (e) { var t = e.target; if (t && t.dataset && t.dataset.ccg) { CC.g = t.value; CC.q = null; ccBoard(); render(); } });
+    document.addEventListener('submit', function (e) {
+      var f = e.target; if (!f || !f.dataset) return;
+      if (f.dataset.dsfind) { e.preventDefault(); var q = (document.getElementById('wtq') || {}).value || ''; q = q.trim(); if (/^[HGhg]\d+[a-z]?$/.test(q)) { WT.s = q.toUpperCase(); WT.q = ''; } else { WT.q = q; WT.s = null; } WT.b = null; render(); }
+      else if (f.dataset.dsnm) { e.preventDefault(); NMQ.q = (document.getElementById('nmq') || {}).value || ''; render(); }
+      else if (f.dataset.dsps) { e.preventDefault(); var v = ((document.getElementById('psq') || {}).value || '').trim(); var m = /^(.+?)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/.exec(v); var bk = m && (typeof parse === 'function' ? (parse(m[1] + ' 1') || {}).b || (parse(m[1] + ' 1') || {})[0] : m[1]); if (m && !KJV[bk]) bk = BOOKS.filter(function (x) { return x.toLowerCase().indexOf(m[1].toLowerCase()) === 0; })[0]; if (!m || !bk || !KJV[bk] || !KJV[bk][+m[2]]) { toast('Type a chapter, such as John 15 or Romans 8:1-11'); return; } PS.r = bk + ' ' + m[2] + (m[3] ? ':' + m[3] + (m[4] ? '-' + m[4] : '') : ''); PS.step = (psNotes().step) || 0; render(); }
+    }, true);
+    window.__deep = { st: function () { return ST; }, nm: function () { return NM; }, loadST: loadST, loadNM: loadNM, notes: notesBody, same: sameEnglish, count: count, week: weekId, LN: LN, CC: CC, PS: PS, WT: WT, tours: TOURS };
+  })();
+
+  // 95b. Word Study's grammar tab: the Greek forms of every New Testament occurrence, now that the Greek text is in the app
+  (function () {
+    if (typeof wzGram !== 'function') return;
+    var OR = window.__orig, GS = {}, busy = {};
+    var NT = BOOKS.slice(39);
+    var countForms = function (k, then) {
+      if (GS[k] || busy[k]) return; busy[k] = 1; var i = 0, T = {}, M = {}, V = {}, C = {}, n = 0;
+      var tally = function (b) {
+        Object.keys(KJV[b] || {}).forEach(function (c) {
+          for (var v = 1; v <= (KJV[b][c] || []).length; v++) (OR.words(b, +c, v) || []).forEach(function (w) {
+            if (w[3] !== k) return; n++; var g = OR.greek(w[4]).lines[0] || '';
+            var m = /^Verb: (?:second )?(\w+) ([\w ]+?) (indicative|subjunctive|optative|imperative|infinitive|participle)/.exec(g);
+            if (m) { T[m[1]] = (T[m[1]] || 0) + 1; V[m[2]] = (V[m[2]] || 0) + 1; M[m[3]] = (M[m[3]] || 0) + 1; }
+            var cs = /(nominative|genitive|dative|accusative|vocative)/.exec(g); if (cs) C[cs[1]] = (C[cs[1]] || 0) + 1;
+          });
+        });
+      };
+      (function next() {
+        if (i >= NT.length) { GS[k] = { n: n, T: T, M: M, V: V, C: C }; delete busy[k]; then && then(); return; }
+        var b = NT[i++]; OR.load(b, function () { tally(b); setTimeout(next, 0); });
+      })();
+    };
+    var bars = function (o) { var ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }), mx = ks.length ? o[ks[0]] : 1; return ks.map(function (x) { return '<div class="dsgb"><span>' + x + '</span><i style="width:' + Math.round(100 * o[x] / mx) + '%"></i><b>' + o[x] + '</b></div>'; }).join(''); };
+    var wg0 = wzGram;
+    wzGram = function (k) {
+      var h = wg0(k); if (!k || k[0] === 'H') return h;
+      var s = GS[k], box;
+      if (!s) { countForms(k, function () { try { render(); } catch (e) {} }); box = '<div class="wzcard"><small>Greek forms</small><p>Counting the forms of every New Testament occurrence…</p></div>'; }
+      else if (!s.n) box = '<div class="wzcard"><small>Greek forms</small><p>This word is not found in the Greek New Testament text used here.</p></div>';
+      else box = '<div class="wzcard dsgf"><small>Greek forms in ' + s.n + ' New Testament occurrences</small>' + (Object.keys(s.T).length ? '<h4>Tense</h4>' + bars(s.T) + '<h4>Mood</h4>' + bars(s.M) + '<h4>Voice</h4>' + bars(s.V) : '') + (Object.keys(s.C).length ? '<h4>Case</h4>' + bars(s.C) : '') + '<p class="dim small">From STEPBible.org’s tagged Greek New Testament (CC BY 4.0). To see the form in a particular verse, turn on Original words in the reader and tap the word.</p></div>';
+      return h.replace(/<div class="wzwarn"><b>Greek forms are not available yet<\/b>[\s\S]*?<\/div>/, box);
+    };
+  })();
+
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone' || v0 === 'guide') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'wtrack' || v0 === 'flows' || v0 === 'otnt' || v0 === 'idioms' || v0 === 'bnames' || v0 === 'pstudy' || v0 === 'langs' || v0 === 'shome' || v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone' || v0 === 'guide') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();

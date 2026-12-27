@@ -2907,11 +2907,12 @@ var HOSTGAMES = [
   ['rebus', 'star', 'Bible Rebus Challenge', 'Decode picture puzzles of Bible people, places and sayings. Eight levels, timed and church-group modes.', null],
   ['quest', 'crown', 'Bible Quest', 'Endless quiz rounds straight from the text of your Bible, with Easy, Medium and Hard levels.', 'game'],
   ['kidsgames', 'users', 'Kids Bible Games', 'Memory Match, Story Order, Creation Days, Word Scramble and Who Am I?', 'kidsgames'],
-  ['colour', 'heart', 'Colouring Pages', 'Rainbow Ark, Garden of Eden and the Star of Bethlehem.', 'kidscolour']
+  ['colour', 'heart', 'Colouring Pages', 'Rainbow Ark, Garden of Eden and the Star of Bethlehem.', 'kidscolour'],
+  ['langs', 'book', 'Learn Hebrew & Greek', 'The letters, the first 100 words, Word Detective, Verse Rebuild and the couples word challenge.', 'langs']
 ];
 function hostTiles() {
   if (!HOST) return '';
-  return '<div class="sec"><h2>More games</h2><p class="lede">These games come from your Bible app. Bible Quest and the kids\' games open in the app, with a button to bring you back here.</p><div class="shelf" style="margin-top:14px">' +
+  return '<div class="sec"><h2>More games</h2><p class="lede">These games come from your Bible app. Bible Quest, the kids\' games and the language games open in the app, with a button to bring you back here.</p><div class="shelf" style="margin-top:14px">' +
     HOSTGAMES.map(function (g) { var art = tileArt(g[0]); return g[4] ? '<a class="tile' + (art ? ' arted' : '') + '" href="#games" data-host="' + g[4] + '">' + (art || '<span class="glyph">' + ic(g[1], 120) + '</span>') + '<h3 style="margin-top:auto">' + g[2] + '</h3><p>' + g[3] + '</p></a>' : gameTile(g[0], g[1], g[2], g[3]); }).join('') + '</div></div>';
 }
 document.addEventListener('click', function (e) { var bb = e.target.closest && e.target.closest('[data-hostbible]'); if (bb && HOST) { e.preventDefault(); try { HOST.act('read', {}); } catch (x) {} return; } var a = e.target.closest && e.target.closest('[data-host]'); if (!a || !HOST) return; e.preventDefault(); try { HOST.act('kgopen', { t: a.dataset.host }); } catch (x) { toast('This game is not available here'); } });
