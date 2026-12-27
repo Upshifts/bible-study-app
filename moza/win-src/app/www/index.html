@@ -427,6 +427,26 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 @media(min-width:900px){body{max-width:none!important;margin:0!important}.tab,.top,.sub{max-width:none!important}body:not(.nv-side){padding-left:24px!important;padding-right:24px!important}}
 #usdw{display:none}body.usd #usdw{display:block}
 </style>
+<style>
+#smart>summary::-webkit-details-marker{display:none}
+.sm-s{border-top:1px solid var(--line);padding:12px 0}.sm-s:first-child{border-top:0}
+.sm-h{font-weight:800;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sm-h small{font-weight:600;color:var(--mut);font-size:12px}
+.sm-r{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px;border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+.sm-r:first-of-type{border-top:0}.sm-r b.up{color:#1f9d63}.sm-r b.dn{color:#d6403f}
+.sm-k{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}
+.sm-k.r{background:#fde4e4;color:#b4232f}.sm-k.o{background:#fff0d6;color:#a86200}.sm-k.g{background:#ddf5e7;color:#17794b}.sm-k.b{background:#e3ecfd;color:#2f5fc4}
+.sm-btn{width:auto!important;margin:6px 6px 0 0!important;padding:7px 12px!important;font-size:13px!important}
+.hm{display:grid;gap:2px;font-size:10px;align-items:center}.hm i{display:block;height:18px;border-radius:3px}
+.warnb{border:2px solid #d6403f;background:color-mix(in srgb,#d6403f 8%,var(--card));border-radius:12px;padding:9px 11px;margin:8px 0;font-size:14px}
+.okb{border:1.5px solid #1f9d63;background:color-mix(in srgb,#1f9d63 7%,var(--card));border-radius:12px;padding:8px 11px;margin:8px 0;font-size:14px}
+#ckp{position:fixed;inset:0;z-index:9800;background:#120a24;color:#fff;overflow:auto;padding:18px;display:none;font-family:system-ui,sans-serif}
+#ckp .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+#ckp .t{background:linear-gradient(160deg,#2a1752,#1b0f36);border:1px solid #3d2a6b;border-radius:18px;padding:16px}
+#ckp .t small{color:#b9a8dd;font-size:13px;text-transform:uppercase;letter-spacing:.06em}#ckp .t b{display:block;font-size:30px;margin-top:4px}
+#ckp .t .s{color:#cfc2ea;font-size:14px;margin-top:4px}#ckp h2{margin:0 0 4px}#ckp .x{position:fixed;top:14px;right:18px;background:#3d2a6b;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-size:16px;width:auto}
+#ckp .al{background:#3a1420;border:1px solid #7a2a3c;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+</style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="hint" style="text-align:center">Connecting…</div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
 <div id="flm" class="mdl"><div class="mdc" id="flm-c"></div></div>
@@ -439,6 +459,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 <div class="sub" id="cloud" style="margin:-6px 0 8px;font-size:12px"></div>
 <section id="t-dash" class="tab on">
  <div id="rl-host"></div>
+ <details class="card" id="smart"><summary style="cursor:pointer;font-weight:800;font-size:16px">🧠 Smart insights <span class="hint" id="sm-sum" style="font-weight:600"></span></summary><div id="sm-b"></div></details>
  <div class="card px px2"><div class="tk" id="p-tk"></div>
   <details class="pxdet" id="px-det"><summary>⚙ Edit prices · log · lock</summary>
   <div class="pxt"><div><div class="pxh">Gold price today</div><div class="pxs" id="p-sub">Rates against MZN</div></div><div class="pxd" id="p-dt"></div></div>
@@ -477,6 +498,8 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
   <div class="row"><div><label>Date</label><input type="date" id="f-date"></div><div><label id="l-br">Branch</label><select id="f-br" style="width:100%;padding:10px"></select></div></div>
   <div id="tow"><label>To branch</label><select id="f-to" style="width:100%;padding:10px"></select></div>
   <label id="l-det">Details</label><input id="f-det" placeholder="e.g. Tindo">
+  <div id="qe-w"><details class="rawbox" id="qe" style="border-color:color-mix(in srgb,#3b6fd9 50%,transparent);background:color-mix(in srgb,#3b6fd9 6%,var(--card))"><summary style="color:#2f5fc4">🎤 Quick entry · speak or type</summary><div class="hint">Tap the box, then the 🎤 on your keyboard and say for example: <b>“Inacio, 2 pieces, 270.4 dry, 253 water”</b>.</div><textarea id="qe-t" rows="2" style="width:100%;font-size:16px;margin-top:6px" placeholder="Inacio, 2 pieces, 270.4 dry, 253 water"></textarea><button type="button" class="go" id="qe-go" style="margin-top:6px">Fill the form</button><div class="hint" id="qe-m"></div></details></div>
+  <div id="cu-tier" class="hint" style="margin:4px 0 0"></div>
   <details id="fxbox" class="rawbox" style="border-color:color-mix(in srgb,#1f8f5a 55%,transparent);background:color-mix(in srgb,#1f8f5a 6%,var(--card))"><summary style="color:#17794b">💱 Dollars · buy $ or buy meticais</summary>
    <div class="seg" id="fx-k" style="margin:6px 0"><button type="button" data-fk="B" class="on">Buy dollars (pay MZN)</button><button type="button" data-fk="S">Buy meticais (pay $)</button></div>
    <div class="row"><div><label>US dollars ($)</label><input id="fx-u" type="number" inputmode="decimal" step="any" placeholder="e.g. 1000"></div><div><label>Rate (MZN per $1)</label><input id="fx-r" type="number" inputmode="decimal" step="any" placeholder="e.g. 63.90"></div></div>
@@ -501,11 +524,11 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
    <div id="wtw"><label>WT (water)</label><input id="f-wt" type="number" inputmode="decimal" step="any"></div>
    <div id="pcw"><label>Perc %</label><input id="f-perc" type="number" inputmode="decimal" step="any"></div></div>
    <label>FWT (fine weight)</label><input id="f-fwt" type="number" inputmode="decimal" step="any">
-   <div class="calc" id="calc">Enter DWT and WT to get Perc and FWT.</div>
+   <div class="calc" id="calc">Enter DWT and WT to get Perc and FWT.</div><div id="pur-w"></div>
    <button class="alt" id="addpc" type="button" style="margin-top:8px">＋ Add this piece, then enter another</button><div id="tray"></div>
   </div>
   <div id="fpw" style="display:none"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div>
-  <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal">
+  <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal"><div id="mg-w"></div>
   <div id="usdw"><label>US dollars ($) · + in, − out (optional)</label><input id="f-usd" type="number" inputmode="decimal" step="any" placeholder="e.g. 500 bought · -200 sold or spent"></div>
   <div id="al-wrap" class="alx" style="display:none"><label class="alx-t"><input type="checkbox" id="al-on" style="width:auto;margin:0 8px 0 0"><b>🔒 Auto-Lock Price</b> <span id="al-st" class="tag">OFF</span></label>
    <div id="al-box" style="display:none"><div class="hint">Customer wants a higher price than today. Pay part now, keep the rest back until the market reaches their price.</div>
@@ -1075,6 +1098,7 @@ function drawR(){
  else if(!has){P.push([L.eq,"≈ "+f2(tr2(given/(pr||1)))+" g"]);if(hasTop)fh.forEach(function(k){P.push([(k.k=="init"?L.ini:L.tup+" "+k.n)+" · "+k.d.slice(8)+"/"+k.d.slice(5,7)+(k.ts?" "+k.ts:""),"MZN "+f0(k.amt)])})}
  else{P.push([L.fx,f2(T0.f)+" g × "+f0(pr)]);P.push([L.vg,f0(val)]);if(tops.length){P.push([L.ini+" · "+dmy(fe0.date),"MZN "+f0(Math.abs(fe0.mzn))]);tops.forEach(function(en,i){P.push([L.tup+" "+(i+1)+" · "+en.date.slice(8)+"/"+en.date.slice(5,7)+(en.ts?" "+en.ts:""),"MZN "+f0(Math.abs(en.mzn))])})}P.push([L.lf,"− "+f0(given)])}
  var PP=!fl&&R.pcs.some(function(p){return nv(p.price)>0});if(PP)P=[[cu?"Total das peças":"Total of pieces","MZN "+f0(given),1]];if(R.kind=="rcg"){PP=false;P=[[cu?"Peças":"Pieces",String(n)],[cu?"Peso seco total":"Total dry weight",f2(T0.d)+" g"],[cu?"Peso fino total":"Total fine weight",f2(T0.f)+" g",1]]}
+ if(cu&&!fl&&!R.kind&&R.from&&window.smTierFor){var TR=window.smTierFor(R.from);if(TR&&TR.t)P=P.concat([["Fornecedor "+TR.pt,TR.ic+" "+(TR.f>=1000?f2(TR.f/1000)+" kg":f2(TR.f)+" g")+" em "+new Date().getFullYear(),1,TR.c]])}
  var RE0=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null,RW=RE0&&RE0.raw,RB=null;if(RW&&RW.pcs&&RW.pcs.length&&!fl&&R.kind!="rcg"&&cu&&RW.cu){RB={t:rawT(RW)};RB.n=RB.t.P.length;RB.h=60+48+RB.n*52+(RB.n>1?58:0)+(RB.t.sm>0?92:26)}
  var WDS=(cu&&!fl&&R.kind!="rcg"&&R.kind!="lab"&&given>0)?ptWords(given):"",WDL=WDS?wrapW(x,"("+WDS+")","italic 24px "+F,760):[],WDH=WDS?66+WDL.length*30:0,ch=70+P.length*58,AH=AL?alH(AL,cu):0,H=(has?947+RH*n+(PP?44*n:0):781)+ch+(note?40:0)+AH+owH(R)+WDH+(RB?RB.h+36:0);c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);wm(x,W,H);
  var g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,C.a);g.addColorStop(1,C.b);x.fillStyle=g;x.fillRect(0,0,W,130);if(cu){rtxt(x,ttl,50,66,"bold "+(ttl.length>16?32:40)+"px "+F,"#fff");rtxt(x,L.cp,50,104,"20px "+F,C.pt)}else{lgo(x,98,65,92);rtxt(x,R.to.toUpperCase(),160,64,"bold 44px "+F,"#fff");rtxt(x,ttl+" · "+L.cp,160,104,"22px "+F,C.pt)}
@@ -4318,6 +4342,147 @@ $("fx-sv").onclick=function(){var u=num2($("fx-u").value),m=num2($("fx-m").value
 var _sgFX=seg;seg=function(){_sgFX.apply(this,arguments);try{$("fxbox").style.display=(T=="buy"||T=="cash")?"":"none"}catch(e){}};
 setTimeout(function(){try{$("fxbox").style.display=(T=="buy"||T=="cash")?"":"none"}catch(e){}},600);
 
+
+/* ======================= v1.4.203 · SMART: predictions, protection, customers, tools, cockpit ======================= */
+var SM={};
+function smPx(){var o={};try{var L=window.LIVE,rt=(S.px&&+S.px.rate)||0;if(L&&L.px&&L.px.XAU&&rt){var g=L.px.XAU/31.1035,dc=(S.px&&+S.px.disc)||0;o.wl=tr2(g);o.live=Math.floor(tr2(tr2(g)*(1-dc/100))*rt+1e-7);o.sellG=Math.floor(tr2(g)*(1-smSet().sd/100)*rt+1e-7)}}catch(e){}
+ try{o.cur=buyPx()}catch(e){o.cur=0}if(!o.sellG){var w=+(S.px&&S.px.world)||0,rt2=+(S.px&&S.px.rate)||0;if(w&&rt2)o.sellG=Math.floor(w*(1-smSet().sd/100)*rt2+1e-7)}return o}
+function smSet(){var p=(S&&S.px&&S.px.smart)||{};return{sd:p.sd!=null?+p.sd:0,lead:p.lead!=null?+p.lead:2,bg:p.bg!=null?+p.bg:20,bs:p.bs!=null?+p.bs:10,bb:p.bb!=null?+p.bb:0}}
+function smDaysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return ymd(d)}
+function smBuyVal(e){return e.val!=null?+e.val:Math.max(0,-e.mzn)}
+function smBuys(days,br){var sd=smDaysAgo(days);return S.entries.filter(function(e){return e.type=="buy"&&e.date>=sd&&!e.rcv&&e.fwt>0&&(!br||e.br==br)&&(S.view=="All"?brOn(e.br):e.br==S.view)})}
+function smT(t){var p=String(t||"").split(":");return{h:+p[0]||0,m:+p[1]||0}}
+function smDow(d){return new Date(d+"T00:00:00").getDay()}
+var WDN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+/* 1 · cash runway */
+function smRunway(){var out=[];(typeof rlBrs=="function"?rlBrs():visBR()).forEach(function(br){var sd=smDaysAgo(14),act={},out14=0;S.entries.forEach(function(e){if(e.br!=br||e.date<sd||e.date>today())return;if(e.type=="buy"||(e.type=="exp"&&e.ek!="fx")){out14+=Math.max(0,-e.mzn);if(e.type=="buy")act[e.date]=1}});
+  var nd=Object.keys(act).length;if(!nd)return;var per=out14/Math.max(nd,1),cash=cashOn(br),left=per>0?cash/per:99,ld=new Date(),k=0,buyDays=[0,1,2,3,4,5,6].map(function(w){var c=0;Object.keys(act).forEach(function(d){if(smDow(d)==w)c++});return c>0});
+  var rem=left;while(rem>0&&k<60){ld.setDate(ld.getDate()+1);k++;if(buyDays[ld.getDay()]||!buyDays.some(Boolean))rem-=1}var ob=new Date(ld);ob.setDate(ob.getDate()-smSet().lead);
+  out.push({br:br,cash:cash,per:per,left:left,run:ld,orderBy:ob,nd:nd})});return out}
+/* 2 · best buying hours */
+function smHours(){var B=smBuys(90),G={},mx=0,top=null;B.forEach(function(e){var t=smT(e.ts);if(!e.ts)return;var k=smDow(e.date)+"|"+t.h;G[k]=(G[k]||0)+e.fwt;if(G[k]>mx){mx=G[k];top=k}});return{G:G,mx:mx,top:top,n:B.length}}
+/* 3 · price-move warning */
+function smPriceWarn(){var p=smPx();if(!p.live||!p.cur)return null;var df=p.live-p.cur,pc=df/p.cur*100;var B=smBuys(14),f=0,ds={};B.forEach(function(e){f+=e.fwt;ds[e.date]=1});var fd=f/Math.max(1,Object.keys(ds).length);return{df:df,pc:pc,fd:fd,cost:Math.round(df*fd),live:p.live,cur:p.cur}}
+/* 4 · purity per customer */
+function smPurity(name){var k=cname(name);if(!k)return null;var P=[];S.entries.forEach(function(e){if(e.type=="buy"&&!e.rcv&&e.dwt>0&&e.fwt>0&&cname(e.det)==k)P.push(e.fwt/e.dwt*100)});if(P.length<3)return null;var m=P.reduce(function(a,b){return a+b},0)/P.length,sd=Math.sqrt(P.reduce(function(a,b){return a+(b-m)*(b-m)},0)/P.length);P.sort(function(a,b){return a-b});return{n:P.length,m:m,sd:sd,lo:P[Math.floor(P.length*0.1)],hi:P[Math.ceil(P.length*0.9)-1]}}
+/* 7 · unusual activity */
+function smUnusual(){var ok=(S.px&&S.px.uaok)||[],out=[],B=smBuys(7),all=smBuys(60),avgF=all.length?all.reduce(function(a,e){return a+e.fwt},0)/all.length:0,logs=[];try{logs=pxLogs()}catch(e){}
+ var dayPx=function(d){var L=logs.filter(function(l){return l.d==d&&l.lk});if(!L.length)L=logs.filter(function(l){return l.d==d});return L.length?pxM(L[L.length-1]):0};
+ B.forEach(function(e){var t=smT(e.ts);if(e.ts&&(t.h<6||t.h>=20))out.push({k:"t"+e.id,ic:"🌙",t:"Buy at "+e.ts+" (outside 06:00–20:00)",e:e});
+  var px=smBuyVal(e)/e.fwt,dp=dayPx(e.date);if(dp&&Math.abs(px-dp)/dp>0.03)out.push({k:"p"+e.id,ic:"💲",t:"Paid "+f0(px)+" MZN/g, the price that day was "+f0(dp)+" ("+(px>dp?"+":"")+((px-dp)/dp*100).toFixed(1)+"%)",e:e});
+  if(avgF>0&&e.fwt>avgF*4&&all.length>=8)out.push({k:"b"+e.id,ic:"🏋",t:"Very big buy: "+f2(e.fwt)+" g fine (usual "+f2(avgF)+" g)",e:e})});
+ var byC={};B.forEach(function(e){var c=cname(e.det);(byC[c]=byC[c]||[]).push(e)});Object.keys(byC).forEach(function(c){var L=byC[c].filter(function(e){return e.ts}).sort(function(a,b){return(a.date+a.ts)<(b.date+b.ts)?-1:1});for(var i=0;i+2<L.length;i++){var a=L[i],z=L[i+2];if(a.date==z.date){var d=(smT(z.ts).h*60+smT(z.ts).m)-(smT(a.ts).h*60+smT(a.ts).m);if(d<=60){out.push({k:"c"+a.id,ic:"🔁",t:esc(a.det)+" sold 3 times within an hour ("+a.ts+"–"+z.ts+")",e:a});break}}}});
+ return out.filter(function(x){return ok.indexOf(x.k)<0})}
+/* 8 · loyalty tiers */
+function smYearF(name){var k=cname(name),y=String(new Date().getFullYear()),f=0;S.entries.forEach(function(e){if(e.type=="buy"&&!e.rcv&&e.date.slice(0,4)==y&&cname(e.det)==k)f+=e.fwt});return f}
+function smTier(name){var f=smYearF(name),st=smSet();if(f>=1000)return{t:"GOLD",pt:"OURO",ic:"🥇",f:f,bonus:st.bg,c:"#b8860b"};if(f>=300)return{t:"SILVER",pt:"PRATA",ic:"🥈",f:f,bonus:st.bs,c:"#7d8796"};if(f>=50)return{t:"BRONZE",pt:"BRONZE",ic:"🥉",f:f,bonus:st.bb,c:"#a0603a"};return{t:"",f:f}}
+/* 10 · customer health */
+function smHealth(){var out=[];(S.customers||[]).forEach(function(c){var k=cname(c.name),a=0,b=0,last="";S.entries.forEach(function(e){if(e.type!="buy"||e.rcv||cname(e.det)!=k)return;if(e.date>last)last=e.date;if(e.date>=smDaysAgo(30))a+=e.fwt;else if(e.date>=smDaysAgo(60))b+=e.fwt});
+  if(!last)return;var p=null;try{p=custProf(c.name)}catch(er){}var drop=b>0?(b-a)/b*100:0,score=100;if(drop>0)score-=Math.min(60,drop*0.6);if(p&&p.over)score-=30;var ago=dDiff(last,today());if(ago>21)score-=20;score=Math.max(0,Math.round(score));
+  if(score<70)out.push({c:c,score:score,drop:drop,a:a,b:b,ago:ago,over:p&&p.over,gap:p&&p.gap})});return out.sort(function(x,y){return x.score-y.score})}
+/* 9 · customers to invite */
+function smInvite(){var out=[];(S.customers||[]).forEach(function(c){if(!c.phone)return;var k=cname(c.name),last="";S.entries.forEach(function(e){if(e.type=="buy"&&cname(e.det)==k&&e.date>last)last=e.date});if(!last)return;var ago=dDiff(last,today());if(ago>=7)out.push({c:c,ago:ago})});return out.sort(function(a,b){return a.ago-b.ago})}
+/* 13 · smelting loss */
+function smSmelt(){var R=[];S.entries.forEach(function(e){if(e.type!="buy"||!e.raw)return;var t=rawT(e.raw);if(t.sm>0&&t.lp>0)R.push({e:e,lp:t.lp,by:e.by||"?"})});if(!R.length)return null;var L=R.map(function(r){return r.lp}).sort(function(a,b){return a-b}),med=L[Math.floor(L.length/2)],by={};R.forEach(function(r){(by[r.by]=by[r.by]||[]).push(r.lp)});
+ var staff=Object.keys(by).map(function(k){var a=by[k];return{by:k,n:a.length,avg:a.reduce(function(x,y){return x+y},0)/a.length}}).sort(function(a,b){return b.avg-a.avg});return{n:R.length,med:med,lo:L[0],hi:L[L.length-1],staff:staff,high:R.filter(function(r){return r.lp>med+2}).slice(-5)}}
+/* 14 · G4S cash transport cost per kg of cash */
+function smG4S(){var g=(S.suppliers||[]).filter(function(x){return/g4s/i.test(x.name)})[0];if(!g)return null;var L=(S.sinv||[]).filter(function(i){return i.sup==g.id}).map(function(i){var m=String(i.desc||"").match(/(\d+(?:[.,]\d+)?)\s*kg/i);return{i:i,kg:m?+m[1].replace(",","."):0}}).filter(function(x){return x.kg>0&&x.i.amt>0});
+ if(!L.length)return{n:0};L.forEach(function(x){x.pk=x.i.amt/x.kg});var tk=0,ta=0;L.forEach(function(x){tk+=x.kg;ta+=x.i.amt});var avg=ta/tk,sm=L.filter(function(x){return x.kg<25}),lg=L.filter(function(x){return x.kg>=25}),av=function(a){var k=0,t=0;a.forEach(function(x){k+=x.kg;t+=x.i.amt});return k?t/k:0};
+ var R={};L.forEach(function(x){var r=(x.i.to||"?");(R[r]=R[r]||{k:0,a:0,n:0});R[r].k+=x.kg;R[r].a+=x.i.amt;R[r].n++});return{n:L.length,tk:tk,ta:ta,avg:avg,sm:av(sm),lg:av(lg),ns:sm.length,nl:lg.length,dear:L.filter(function(x){return x.pk>avg*1.15}).sort(function(a,b){return b.pk-a.pk}).slice(0,4),R:R}}
+/* 6 · cash counts */
+function smCounts(){return((S.px&&S.px.ccount)||[]).slice(-8).reverse()}
+
+/* ---------- Smart panel ---------- */
+function smSec(t,sub,body){return'<div class="sm-s"><div class="sm-h"><span>'+t+'</span>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+body+'</div>'}
+function smRender(){var box=$("sm-b"),d=$("smart");if(box===NUL||!box)return;if(!ADM){d.style.display="none";return}d.style.display="";var RW=[],UA=[],HL=[];try{RW=smRunway()}catch(e){}try{UA=smUnusual()}catch(e){}try{HL=smHealth()}catch(e){}
+ var sum=[];RW.forEach(function(r){if(r.left<3)sum.push("⏳ "+r.br+" cash for ~"+r.left.toFixed(1)+" days")});if(UA.length)sum.push("👀 "+UA.length+" unusual");if(HL.length)sum.push("📉 "+HL.length+" customer"+(HL.length>1?"s":"")+" dropping");$("sm-sum").textContent=sum.length?"· "+sum.join(" · "):"";
+ if(!d.open)return;var h="",fd=function(x){return WDN[x.getDay()]+" "+x.getDate()+"/"+(x.getMonth()+1)};
+ h+='<div style="display:flex;flex-wrap:wrap"><button class="go sm-btn" id="sm-ck">🖥 Owner cockpit</button><button class="alt sm-btn" id="sm-wr">📝 Weekly report</button><button class="alt sm-btn" id="sm-cc">🧮 Count the cash</button><button class="alt sm-btn" id="sm-set">⚙ Smart settings</button></div>';
+ h+=smSec("⏳ Cash runway","from the last 14 days of buying",RW.length?RW.map(function(r){var cls=r.left<2?"r":r.left<4?"o":"g";return'<div class="sm-r"><span><b>'+esc(r.br)+'</b><br><small class="hint">'+f0(r.cash)+' MZN · spends ~'+f0(r.per)+' per buying day</small></span><span style="text-align:right"><span class="sm-k '+cls+'">~'+(r.left>30?"30+":r.left.toFixed(1))+' buying days</span><br><small class="hint">'+(r.left>30?"plenty":"runs out ~"+fd(r.run)+" · <b>order by "+fd(r.orderBy)+"</b>")+'</small></span></div>'}).join(""):'<div class="hint">Not enough buying in the last 14 days.</div>');
+ var pw=null;try{pw=smPriceWarn()}catch(e){}h+=smSec("💹 Price check","live gold vs your buy price",pw?'<div class="sm-r"><span>Live buy price</span><b>'+f0(pw.live)+' MZN/g</b></div><div class="sm-r"><span>Your price</span><b>'+f0(pw.cur)+' MZN/g</b></div><div class="sm-r"><span>Difference</span><b class="'+(pw.df>0?"dn":"up")+'">'+(pw.df>0?"+":"")+f0(pw.df)+' ('+pw.pc.toFixed(2)+'%)</b></div>'+(Math.abs(pw.pc)>=1?'<div class="warnb">'+(pw.df>0?"Gold went up: your price is "+f0(pw.df)+" MZN/g below the market. Customers may sell elsewhere. On a normal day (~"+f2(pw.fd)+" g) that is about <b>"+f0(Math.abs(pw.cost))+" MZN</b>.":"Gold went down: you pay "+f0(-pw.df)+" MZN/g above the market. On a normal day (~"+f2(pw.fd)+" g) that costs about <b>"+f0(Math.abs(pw.cost))+" MZN</b>. Consider lowering your price.")+'</div>':'<div class="hint">Within 1% — fine.</div>'):'<div class="hint">Waiting for the live gold price (needs internet).</div>');
+ var H=smHours();if(H.n){var hrs=[];for(var q=6;q<=20;q++)hrs.push(q);var g='<div class="hm" style="grid-template-columns:34px repeat('+hrs.length+',1fr)"><span></span>'+hrs.map(function(x){return'<span style="text-align:center">'+(x%2?"":x)+'</span>'}).join("");for(var w=1;w<=7;w++){var dw=w%7;g+='<span>'+WDN[dw]+'</span>'+hrs.map(function(x){var v=H.G[dw+"|"+x]||0,a=H.mx?v/H.mx:0;return'<i title="'+WDN[dw]+' '+x+'h · '+f2(v)+' g" style="background:'+(v?"rgba(122,47,208,"+(0.15+a*0.85).toFixed(2)+")":"var(--soft)")+'"></i>'}).join("")}g+='</div>';var tp=H.top?H.top.split("|"):null;h+=smSec("🕒 Best buying hours","fine gold by day & hour · 90 days",g+(tp?'<div class="hint" style="margin-top:6px">Busiest: <b>'+WDN[+tp[0]]+' '+tp[1]+':00–'+(+tp[1]+1)+':00</b>. Have cash and a tester ready then.</div>':''))}
+ h+=smSec("👀 Unusual activity","last 7 days · only you see this",UA.length?UA.map(function(x){return'<div class="sm-r"><span>'+x.ic+' <b>'+esc(x.e.det||"")+'</b> · '+dmy(x.e.date)+' · '+esc(x.e.br)+(x.e.by?' · by '+esc(x.e.by):'')+'<br><small>'+x.t+'</small></span><button class="alt sm-btn" data-uak="'+x.k+'">OK</button></div>'}).join(""):'<div class="hint">Nothing unusual. ✅</div>');
+ h+=smSec("📉 Customers dropping off","call them before you lose them",HL.length?HL.slice(0,8).map(function(x){var ph=x.c.phone?waNum(x.c.phone):"";return'<div class="sm-r"><span><b>'+esc(x.c.name)+'</b> <span class="sm-k '+(x.score<40?"r":"o")+'">'+x.score+'/100</span><br><small class="hint">last sold '+x.ago+' days ago'+(x.b>0?' · last 30 days '+f2(x.a)+' g vs '+f2(x.b)+' g before':'')+(x.over?' · overdue':'')+'</small></span><span style="white-space:nowrap">'+(ph?'<a class="x" href="tel:+'+ph+'">📞</a> <a class="x" target="_blank" rel="noopener" href="https://wa.me/'+ph+'">💬</a>':'')+'</span></div>'}).join(""):'<div class="hint">All regular customers are active. ✅</div>');
+ var IV=smInvite(),bp=0;try{bp=buyPx()}catch(e){}h+=smSec("📣 Invite back","haven’t sold in 7+ days · with phone",IV.length?IV.slice(0,10).map(function(x){var ph=waNum(x.c.phone),msg="Bom dia "+x.c.name+"! O nosso preço de hoje é "+f0(bp)+" MZN/g. Estamos à sua espera. — MOZA BUYING";return'<div class="sm-r"><span><b>'+esc(x.c.name)+'</b><br><small class="hint">'+x.ago+' days ago</small></span><a class="alt sm-btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(msg)+'">💬 Send today’s price</a></div>'}).join(""):'<div class="hint">No one to invite right now.</div>');
+ var tops=(S.customers||[]).map(function(c){return{c:c,t:smTier(c.name)}}).filter(function(x){return x.t.t}).sort(function(a,b){return b.t.f-a.t.f}).slice(0,8);h+=smSec("🏅 Loyalty tiers "+new Date().getFullYear(),"Gold ≥ 1 kg · Silver ≥ 300 g · Bronze ≥ 50 g",tops.length?tops.map(function(x){return'<div class="sm-r"><span>'+x.t.ic+' <b>'+esc(x.c.name)+'</b></span><span><b style="color:'+x.t.c+'">'+x.t.t+'</b> · '+cuG(x.t.f)+(x.t.bonus?' · +'+x.t.bonus+' MZN/g':'')+'</span></div>'}).join(""):'<div class="hint">No tiers yet this year.</div>');
+ var SMx=smSmelt();h+=smSec("🔥 Smelting loss","from raw PZ receipts",SMx?'<div class="sm-r"><span>Normal loss</span><b>'+SMx.med.toFixed(2)+'%</b></div><div class="sm-r"><span>Range</span><b>'+SMx.lo.toFixed(2)+'% – '+SMx.hi.toFixed(2)+'%</b></div>'+SMx.staff.map(function(x){return'<div class="sm-r"><span>'+esc(x.by)+' · '+x.n+' smelt'+(x.n>1?"s":"")+'</span><b class="'+(x.avg>SMx.med+2&&x.n>=2?"dn":"")+'">'+x.avg.toFixed(2)+'%'+(x.avg>SMx.med+2&&x.n>=2?" ⚠":"")+'</b></div>'}).join("")+(SMx.high.length?'<div class="warnb">High losses: '+SMx.high.map(function(r){return esc(r.e.det)+" "+r.lp.toFixed(1)+"%"}).join(", ")+'</div>':''):'<div class="hint">No smelted raw PZ yet. It fills in as you use 🔥 Raw PZ.</div>');
+ var G=smG4S();h+=smSec("🚚 G4S cash transport","cost per kg of cash moved",!G?'<div class="hint">No G4S supplier in Payables.</div>':!G.n?'<div class="hint">No G4S invoices with a weight (e.g. “22 kg”) in the description.</div>':'<div class="sm-r"><span>Cash moved</span><b>'+f2(G.tk)+' kg · '+G.n+' trips</b></div><div class="sm-r"><span>Average cost</span><b>'+f0(G.avg)+' MZN per kg</b></div>'+(G.ns&&G.nl?'<div class="sm-r"><span>Small trips (&lt;25 kg) · '+G.ns+'</span><b>'+f0(G.sm)+' /kg</b></div><div class="sm-r"><span>Big trips (25 kg+) · '+G.nl+'</span><b>'+f0(G.lg)+' /kg</b></div>'+(G.sm>G.lg*1.05?'<div class="okb">Bigger cash deliveries are cheaper per kg. Two small trips joined into one would save about <b>'+f0((G.sm-G.lg)*25)+' MZN</b> per 25 kg.</div>':''):'')+Object.keys(G.R).map(function(k){var r=G.R[k];return'<div class="sm-r"><span>To '+esc(k)+' · '+r.n+'</span><b>'+f0(r.a/r.k)+' /kg</b></div>'}).join("")+(G.dear.length?'<div class="warnb">Most expensive per kg: '+G.dear.map(function(x){return esc(x.i.no)+" ("+f0(x.pk)+"/kg, "+x.kg+" kg)"}).join(", ")+'</div>':''));
+ var CC=smCounts();h+=smSec("🧮 Cash counts","drawer vs Cash Book",CC.length?CC.map(function(c){return'<div class="sm-r"><span><b>'+esc(c.br)+'</b> · '+dmy(c.d)+' '+esc(c.ts||"")+(c.by?' · '+esc(c.by):'')+'<br><small class="hint">counted '+f0(c.cnt)+' · book '+f0(c.book)+'</small></span><b class="'+(Math.abs(c.diff)<1?"up":"dn")+'">'+(Math.abs(c.diff)<1?"✓ exact":(c.diff>0?"+":"")+f0(c.diff))+'</b></div>'}).join(""):'<div class="hint">No counts yet. Tap 🧮 Count the cash at closing.</div>');
+ box.innerHTML=h}
+$("smart").addEventListener("toggle",function(){if($("smart").open)smRender()});
+var _rnSM=render;render=function(){_rnSM.apply(this,arguments);try{clearTimeout(window.__smT);window.__smT=setTimeout(smRender,400)}catch(e){}};
+document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;
+ var ua=t.closest("[data-uak]");if(ua){S.px.uaok=((S.px.uaok)||[]).concat([ua.dataset.uak]).slice(-300);S.px.ts=Date.now();save();smRender();return}
+ if(t.id=="sm-ck"){ckOpen();return}
+ if(t.id=="sm-wr"){wrOpen();return}
+ if(t.id=="sm-cc"){var brs=(typeof rlBrs=="function"?rlBrs():visBR());var br=brs.length==1?brs[0]:prompt("Which branch? ("+brs.join(", ")+")",S.view!="All"?S.view:brs[0]);if(!br)return;br=brs.filter(function(b){return b.toLowerCase()==String(br).trim().toLowerCase()})[0];if(!br){toast("Branch not found");return}
+  var book=cashOn(br),v=prompt("Count the cash in the drawer at "+br+".\nHow many MZN are there?","");if(v===null)return;var cnt=num2s(v);if(!(cnt>=0)){toast("Numbers only");return}var diff=Math.round(cnt-book);
+  S.px.ccount=((S.px.ccount)||[]).concat([{d:today(),ts:nowT(),br:br,book:Math.round(book),cnt:cnt,diff:diff,by:ME||""}]).slice(-200);S.px.ts=Date.now();save();smRender();
+  alert(Math.abs(diff)<1?"✅ Exact. The drawer matches the Cash Book ("+f0(book)+" MZN).":"⚠ Difference of "+(diff>0?"+":"")+f0(diff)+" MZN.\nCash Book: "+f0(book)+"\nCounted: "+f0(cnt)+"\nIt is saved with your name and time.");return}
+ if(t.id=="sm-set"){var st=smSet();var a=prompt("We SELL gold at world price minus how many %? (used for profit checks)",st.sd);if(a===null)return;var b=prompt("Order money how many days before it runs out?",st.lead);if(b===null)return;var c=prompt("Loyalty bonus in MZN/g for GOLD, SILVER, BRONZE (comma separated)",st.bg+","+st.bs+","+st.bb);if(c===null)return;var cc=String(c).split(",").map(num2s);
+  S.px.smart={sd:num2s(a),lead:Math.max(0,Math.round(num2s(b))),bg:cc[0]||0,bs:cc[1]||0,bb:cc[2]||0};S.px.ts=Date.now();save();smRender();toast("Smart settings saved");return}});
+
+/* ---------- in the Buy form: tier, purity check, margin guard ---------- */
+function smForm(){if(T!="buy"){["cu-tier","pur-w","mg-w"].forEach(function(k){var e=$(k);if(e&&e!==NUL)e.innerHTML=""});return}
+ var nm=$("f-det").value.trim(),tr=nm?smTier(nm):{t:""},ct=$("cu-tier");if(ct&&ct!==NUL)ct.innerHTML=tr.t?'<span class="sm-k b" style="background:'+tr.c+'22;color:'+tr.c+'">'+tr.ic+' '+tr.t+' supplier · '+cuG(tr.f)+' this year</span>'+(tr.bonus?' <button type="button" class="alt sm-btn" id="tb-ap">+'+tr.bonus+' MZN/g bonus</button>':''):"";
+ var pw=$("pur-w"),pp=nm?smPurity(nm):null,cp=num("f-perc");if(pw&&pw!==NUL){if(pp&&cp>0){var low=cp<pp.m-Math.max(3,pp.sd*2.5);pw.innerHTML=low?'<div class="warnb">⚠ <b>'+esc(nm)+'</b> usually brings <b>'+pp.lo.toFixed(1)+'–'+pp.hi.toFixed(1)+'%</b> (avg '+pp.m.toFixed(1)+'%, '+pp.n+' buys). This piece is <b>'+cp.toFixed(2)+'%</b>. Re-test before paying?</div>':'<div class="hint">✓ Normal for '+esc(nm)+' (usually '+pp.lo.toFixed(1)+'–'+pp.hi.toFixed(1)+'%)</div>'}else pw.innerHTML=pp?'<div class="hint">'+esc(nm)+' usually brings '+pp.lo.toFixed(1)+'–'+pp.hi.toFixed(1)+'% ('+pp.n+' buys)</div>':""}
+ var mg=$("mg-w");if(mg&&mg!==NUL){var f=0;(TRAY||[]).forEach(function(p){f+=nv(p.fwt)});f+=num("f-fwt");var amt=num("f-amt"),p=smPx();if(f>0&&amt>0&&p.sellG){var val=f*p.sellG,pr=val-amt,pc=pr/amt*100;SM.mg={pr:pr,pc:pc};mg.innerHTML='<div class="'+(pr<0?"warnb":"okb")+'">'+(pr<0?"⛔ LOSS":"Profit")+' at today’s selling price ('+f0(p.sellG)+' MZN/g): <b>'+(pr>=0?"+":"")+f0(pr)+' MZN ('+pc.toFixed(2)+'%)</b>'+(pr<0?"<br>Saving this buy will ask for the PIN.":"")+'</div>'}else{SM.mg=null;mg.innerHTML=""}}}
+["f-det","f-perc","f-dwt","f-wt","f-fwt","f-amt","f-price"].forEach(function(k){var el=$(k);if(el&&el!==NUL)el.addEventListener("input",function(){setTimeout(smForm,30)})});
+document.addEventListener("click",function(e){if(e.target&&e.target.id=="tb-ap"){var tr=smTier($("f-det").value.trim());if(!tr.bonus)return;$("f-price").value=num("f-price")+tr.bonus;try{$("f-price").dispatchEvent(new Event("input",{bubbles:true}))}catch(er){}toast("Bonus added: +"+tr.bonus+" MZN/g");e.target.remove()}});
+var _sgSM=seg;seg=function(){_sgSM.apply(this,arguments);try{smForm();$("qe-w").style.display=T=="buy"?"":"none"}catch(e){}};
+/* margin guard on Save */
+var _svSM=$("save").onclick;$("save").onclick=function(){var me=this,a=arguments;try{smForm()}catch(e){}if(T=="buy"&&SM.mg&&SM.mg.pr<0&&!window.__mgOK){var go=function(){window.__mgOK=1;try{_svSM.apply(me,a)}finally{window.__mgOK=0}};
+  if(typeof spGet=="function"&&spGet()){spAsk(go,"This buy makes a LOSS of "+f0(-SM.mg.pr)+" MZN · PIN to save");return}if(!confirm("⛔ This buy makes a LOSS of "+f0(-SM.mg.pr)+" MZN at today’s selling price.\n\nSave it anyway?"))return;return go()}return _svSM.apply(this,arguments)};
+
+/* ---------- 11 · quick entry (keyboard microphone or typing) ---------- */
+var QW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,um:1,uma:1,dois:2,duas:2,"três":3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};
+function qeParse(t){var s0=String(t||"").replace(/(\d)\s*[,](\s*\d)/g,"$1.$2").replace(/\s+(point|ponto|vírgula|virgula)\s+/gi,".").replace(/(\d)\s*\.\s*(\d)/g,"$1.$2"),w=s0.split(/[\s,;]+/).filter(Boolean),o={},nums=[],nameW=[],i;
+ for(i=0;i<w.length;i++){var x=w[i].toLowerCase().replace(/[^\wà-ú.]/g,""),n=parseFloat(x);if(isNaN(n)&&QW[x]!=null)n=QW[x];if(!isNaN(n)){var nx=(w[i+1]||"").toLowerCase(),pv=(w[i-1]||"").toLowerCase();
+   nx=nx.replace(/[^\wà-ú%]/g,"");pv=pv.replace(/[^\wà-ú%]/g,"");var kn=function(z){return/^(piece|pieces|pcs|pc|peça|peças|peca|pecas)$/.test(z)?"p":/^(dry|seco|dwt)$/.test(z)?"d":/^(water|água|agua|wt)$/.test(z)?"w":/^(percent|%|porcento)$/.test(z)?"c":/^(mzn|meticais|mt)$/.test(z)?"m":""};
+   var kind=kn(nx),took=!!kind;if(!kind&&/%$/.test(w[i]))kind="c";if(!kind&&pv&&kn(pv)&&kn(pv)!="p"&&!w[i-1].__u)kind=kn(pv);
+   nums.push({n:n,k:kind});if(took){w[i+1]={__u:1,toLowerCase:function(){return""}};i++}}else if(!nums.length&&!/^(and|e|com|with)$/.test(x))nameW.push(w[i])}
+ nums.forEach(function(z){if(z.k)o[z.k]=z.n});var free=nums.filter(function(z){return!z.k});if(o.d==null&&free.length){o.d=free.shift().n}if(o.w==null&&free.length){o.w=free.shift().n}
+ o.name=nameW.join(" ").replace(/[.,]+$/,"");return o}
+$("qe-go").onclick=function(){var o=qeParse($("qe-t").value),m=[];if(o.name){$("f-det").value=o.name;m.push("name "+o.name)}if(o.p){$("f-pcs").value=o.p;m.push(o.p+" pcs")}
+ if(o.d){$("f-dwt").value=o.d;try{$("f-dwt").dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}m.push("dry "+o.d)}if(o.w){$("f-wt").value=o.w;try{$("f-wt").dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}m.push("water "+o.w)}if(o.c&&!o.w){$("f-perc").value=o.c;try{$("f-perc").dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}m.push(o.c+"%")}
+ $("qe-m").innerHTML=m.length?"✓ Filled: "+esc(m.join(" · "))+". <b>Check the numbers</b>, then Save.":"Could not read it. Try: “Inacio, 2 pieces, 270.4 dry, 253 water”.";setTimeout(smForm,60)};
+
+/* ---------- 8 · loyalty tier on the customer receipt ---------- */
+window.smTierFor=function(n){try{return smTier(n)}catch(e){return{t:""}}};
+
+/* ---------- 12 · weekly report ---------- */
+function wrData(){var end=new Date(),st=new Date();st.setDate(st.getDate()-6);var a=ymd(st),b=ymd(end),B=S.entries.filter(function(e){return e.type=="buy"&&!e.rcv&&e.date>=a&&e.date<=b&&(S.view=="All"?brOn(e.br):e.br==S.view)}),f=0,d=0,paid=0,byC={},ex=0;
+ B.forEach(function(e){f+=e.fwt;d+=e.dwt;paid+=smBuyVal(e);var c=e.det||"?";byC[c]=(byC[c]||0)+e.fwt});S.entries.forEach(function(e){if(e.type=="exp"&&e.date>=a&&e.date<=b&&(S.view=="All"?brOn(e.br):e.br==S.view))ex+=Math.max(0,-e.mzn)});
+ var best=Object.keys(byC).sort(function(x,y){return byC[y]-byC[x]})[0],p=smPx(),val=f*(p.sellG||0),g4=0;var gs=(S.suppliers||[]).filter(function(x){return/g4s/i.test(x.name)})[0];if(gs)(S.sinv||[]).forEach(function(i){if(i.sup==gs.id&&i.date>=a&&i.date<=b)g4+=i.amt});
+ var sm=null;try{sm=smSmelt()}catch(e){}var RW=[];try{RW=smRunway()}catch(e){}var HL=[];try{HL=smHealth()}catch(e){}
+ var tip=RW.filter(function(r){return r.left<3})[0]?"Order cash for "+RW.filter(function(r){return r.left<3})[0].br+" — about "+RW.filter(function(r){return r.left<3})[0].left.toFixed(1)+" buying days left.":HL[0]?"Call "+HL[0].c.name+" — selling less than before ("+HL[0].ago+" day"+(HL[0].ago==1?"":"s")+" since the last sale).":(p.live&&p.cur&&p.live-p.cur>p.cur*0.01)?"Gold rose: consider raising your price to stay competitive.":"Keep the same rhythm — no warnings this week.";
+ return{a:a,b:b,n:B.length,f:f,d:d,paid:paid,avgPx:f?paid/f:0,pur:d?f/d*100:0,best:best,bestF:best?byC[best]:0,ex:ex,g4:g4,val:val,pl:val-paid,sellG:p.sellG||0,sm:sm,tip:tip}}
+function wrCanvas(R){var W=1080,F="system-ui,-apple-system,'Segoe UI',sans-serif",rows=[["Buys",R.n+" buys"],["Fine gold bought",f2(R.f)+" g"],["Paid",f0(R.paid)+" MZN"],["Average price",f0(R.avgPx)+" MZN/g"],["Average purity",R.pur.toFixed(2)+"%"],["Value at today’s selling price",f0(R.val)+" MZN"],["Estimated profit",(R.pl>=0?"+":"")+f0(R.pl)+" MZN"],["Expenses",f0(R.ex)+" MZN"],["G4S cash transport",f0(R.g4)+" MZN"],["Best customer",R.best?(R.best+" · "+f2(R.bestF)+" g"):"–"],["Normal smelting loss",R.sm?R.sm.med.toFixed(2)+"%":"–"]],H=330+rows.length*74+230,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);try{wm(x,W,H)}catch(e){}var g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#2d1b7a");g.addColorStop(1,"#7a2fd0");x.fillStyle=g;x.fillRect(0,0,W,200);try{lgo(x,110,100,120)}catch(e){}
+ rtxt(x,"WEEKLY REPORT",200,90,"bold 52px "+F,"#fff");rtxt(x,(S.view=="All"?"All branches":S.view)+" · "+dmy(R.a)+" – "+dmy(R.b),200,140,"28px "+F,"#e4d3fa");
+ var y=250;rows.forEach(function(r,i){if(i%2==0){x.fillStyle="#f6f1fd";x.fillRect(40,y-48,W-80,74)}rtxt(x,r[0],70,y,"30px "+F,"#5a4a78");rtxt(x,r[1],W-70,y,"bold 34px "+F,r[0]=="Estimated profit"?(R.pl>=0?"#1f9d63":"#d6403f"):"#1d1626","right");y+=74});
+ y+=30;x.fillStyle="#fff7e6";x.strokeStyle="#e8a000";x.lineWidth=3;x.beginPath();x.roundRect(40,y,W-80,140,20);x.fill();x.stroke();rtxt(x,"💡 This week’s tip",70,y+50,"bold 30px "+F,"#a86200");var L=wrapW(x,R.tip,"28px "+F,W-140);L.slice(0,2).forEach(function(l,i){rtxt(x,l,70,y+92+i*36,"28px "+F,"#3a2a1a")});
+ rtxt(x,"MOZA BUYING · "+ymd(new Date())+" "+nowT(),W/2,H-30,"22px "+F,"#8a7aa8","center");return c}
+function wrOpen(){var R=wrData(),cv=wrCanvas(R),nm="Weekly-report-"+R.b+".png";CSTV={cv:cv,nm:nm,c:{phone:""}};cstOpen2(cv,nm)}
+
+/* ---------- 15 · owner cockpit ---------- */
+function ckRender(){var m=$("ckp");if(m===NUL||!m||m.style.display!="block")return;var p=smPx(),td=today(),RW=[];try{RW=smRunway()}catch(e){}var h='<button class="x" id="ck-x">✕ Close</button><h2>MOZA BUYING · Owner cockpit</h2><div style="color:#b9a8dd;margin-bottom:14px">'+new Date().toLocaleString()+' · updates every 15 s</div><div class="g">';
+ var T={c:0,f:0,n:0,bf:0,bm:0};(typeof rlBrs=="function"?rlBrs():visBR()).forEach(function(br){var c=cashOn(br),f=fineOn(br),n=0,bf=0,bm=0;S.entries.forEach(function(e){if(e.br==br&&e.type=="buy"&&e.date==td&&!e.rcv){n++;bf+=e.fwt;bm+=smBuyVal(e)}});T.c+=c;T.f+=f;T.n+=n;T.bf+=bf;T.bm+=bm;var rw=RW.filter(function(r){return r.br==br})[0];
+  h+='<div class="t"><small>'+esc(br)+'</small><b>'+f0(c)+' MZN</b><div class="s">PZ in stock <b style="display:inline;font-size:18px">'+f2(f)+' g</b></div><div class="s">Today: '+n+' buys · '+f2(bf)+' g · '+f0(bm)+' MZN</div>'+(rw?'<div class="s">Cash for ~'+(rw.left>30?"30+":rw.left.toFixed(1))+' buying days</div>':'')+'</div>'});
+ h+='<div class="t"><small>Buy price</small><b>'+f0(p.cur||0)+' MZN/g</b><div class="s">'+(S.px.locked?"🔒 Locked "+(S.px.lat||""):"Not locked")+'</div>'+(p.live?'<div class="s">Live '+f0(p.live)+' ('+(p.live-p.cur>=0?"+":"")+f0(p.live-p.cur)+')</div>':'')+'</div>';
+ h+='<div class="t"><small>All open branches</small><b>'+f0(T.c)+' MZN</b><div class="s">PZ '+f2(T.f)+' g · value '+f0(T.f*(p.sellG||0))+' MZN</div><div class="s">Today '+T.n+' buys · '+f2(T.bf)+' g</div></div></div>';
+ var A=[];try{A=rlList().map(function(a){return a.ic+" "+a.t})}catch(e){}try{smUnusual().slice(0,3).forEach(function(u){A.push(u.ic+" "+u.t)})}catch(e){}h+=A.length?'<h3 style="margin:18px 0 6px">Alerts</h3>'+A.map(function(a){return'<div class="al">'+esc(a).replace(/&lt;b&gt;|&lt;\/b&gt;/g,"")+'</div>'}).join(""):'<div style="margin-top:16px;color:#9fe0bd">✅ No alerts</div>';m.innerHTML=h}
+function ckOpen(){var m=$("ckp");if(m===NUL||!m){m=document.createElement("div");m.id="ckp";document.body.appendChild(m)}m.style.display="block";ckRender();clearInterval(window.__ckI);window.__ckI=setInterval(ckRender,15000)}
+document.addEventListener("click",function(e){if(e.target&&e.target.id=="ck-x"){$("ckp").style.display="none";clearInterval(window.__ckI)}});
+document.addEventListener("keydown",function(e){if(e.key=="Escape"){var m=document.getElementById("ckp");if(m&&m.style.display=="block"){m.style.display="none";clearInterval(window.__ckI)}}});
+
+/* 3 · price-move alert card on Home (once per day per direction) */
+var _rlRS=rlRender;rlRender=function(){_rlRS.apply(this,arguments);try{if(!ADM)return;var pw=smPriceWarn(),h=$("rl-host");if(!pw||Math.abs(pw.pc)<1.5||h===NUL)return;var key=today()+(pw.df>0?"u":"d");if(((S.px&&S.px.pwok)||[]).indexOf(key)>=0)return;
+ var d=document.createElement("div");d.className="rl "+(pw.df>0?"me":"hi");d.innerHTML='<div class="ic">'+(pw.df>0?"📈":"📉")+'</div><div style="flex:1"><b>'+(pw.df>0?"Gold went up":"Gold went down")+' · '+Math.abs(pw.pc).toFixed(1)+'%</b><small>Live buy price '+f0(pw.live)+' vs yours '+f0(pw.cur)+' MZN/g. On a normal day that is about '+f0(Math.abs(pw.cost))+' MZN '+(pw.df>0?"less competitive":"overpaid")+'.</small><button class="alt" data-pwk="'+key+'">OK</button></div>';h.appendChild(d)}catch(e){}};
+document.addEventListener("click",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.pwk;if(!k)return;S.px.pwok=((S.px.pwok)||[]).concat([k]).slice(-60);S.px.ts=Date.now();save();rlRender()});
+window.smRender=smRender;window.qeParse=qeParse;window.smRunway=smRunway;window.smG4S=smG4S;window.smForm=smForm;window.wrData=wrData;window.wrCanvas=wrCanvas;window.ckOpen=ckOpen;window.smUnusual=smUnusual;window.smHealth=smHealth;
+
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
 function badge(){var b=document.getElementById("advb");if(!b)return;if(!owner()){b.style.display="none";return}b.style.display="";try{var n=advisor().filter(function(x){return x.lv=="hi"}).length,i=b.querySelector(".bdg");i.textContent=n;i.style.display=n?"block":"none"}catch(e){}}
@@ -7216,7 +7381,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=202,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=203,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
