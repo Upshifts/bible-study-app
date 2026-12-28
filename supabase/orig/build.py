@@ -12,6 +12,9 @@ def strong(s):
 def norm(sn):  # H0430 -> H430 (the app's numbering)
     return sn[0] + str(int(sn[1:])) if sn else ''
 # Greek
+FULLC = {}
+def nk(c):
+    m = re.match(r'^([HG])0*(\d+)([A-Za-z]?)', c or ''); return (m.group(1) + m.group(2) + m.group(3).upper()) if m else ''
 for f in sorted(glob.glob(SRC + 'TAGNT*.txt')):
     for ln in open(f, encoding='utf8'):
         m = re.match(r'^([1-3]?[A-Za-z]{2,3})\.(\d+)\.(\d+)#(\d+)=(\S+)\t', ln)
@@ -25,6 +28,7 @@ for f in sorted(glob.glob(SRC + 'TAGNT*.txt')):
         eds = c[5]
         flag = '' if 'NA28' in eds or 'NA27' in eds else ('t' if 'TR' in eds or 'Byz' in eds else 'o')  # t: only in the Textus Receptus/Byzantine (KJV's text), o: other
         if flag == 'o': continue
+        _k = nk((re.search(r'[GH]\d+[A-Za-z]?', ds) or re.search('', '')).group(0)); FULLC[_k] = FULLC.get(_k, 0) + 1
         sn = norm(strong(ds)); W = [greek, tr, c[2].strip(), sn, morph.strip()] + ([flag] if flag else []); out[ABBR[bk]][ch + ':' + vs].append(W)
         if sn and sn not in LEMMA: LEMMA[sn] = [lem.strip(), gl.strip()]
 # Hebrew
@@ -37,6 +41,8 @@ for f in sorted(glob.glob(SRC + 'TAHOT*.txt')):
         if bk not in ABBR or not re.search(r'[LQ]', typ.split('(')[0]): continue
         if typ.startswith('K'): continue  # written-only form (Ketiv): the read form (Qere) is kept
         heb = c[1].replace('/', ''); tr = c[2].replace('/', '').replace('.', ''); tl = c[3].replace('/', ' ').replace('  ', ' ').strip()
+        mf = re.search(r'\{([HG]\d+[A-Za-z]?)\}', c[4])
+        if mf: FULLC[nk(mf.group(1))] = FULLC.get(nk(mf.group(1)), 0) + 1
         main = re.search(r'\{([HG]\d+)[A-Za-z]?\}', c[4]); sn = norm(main.group(1)) if main else norm(strong(c[4]))
         lex = re.search(r'\{' + re.escape(main.group(1) if main else '') + r'[A-Za-z]?=([^=]*)=([^}»]*)', c[11]) if main and len(c) > 11 else None
         lem, gl = (lex.group(1), lex.group(2).strip(': ').strip()) if lex else ('', '')
@@ -50,7 +56,7 @@ for b, vv in out.items():
     s = json.dumps(data, ensure_ascii=False, separators=(',', ':')); tot += len(s.encode())
     open('/home/claude/out/orig/%02d.json' % (i + 1), 'w', encoding='utf8').write(s)
 # brief dictionary (STEPBible TBESG/TBESH, CC BY)
-LEX = {}
+LEX = {}; LEXN = {}
 def clean(t):
     t = re.sub(r'<ref=[^>]*>', '', t); t = re.sub(r'<BR\s*/?>', ' ', t, flags=re.I); t = re.sub(r'<[^>]+>', '', t); t = re.sub(r'__\s*', '', t)
     return re.sub(r'\s+', ' ', t).strip()
@@ -59,9 +65,10 @@ for f in glob.glob('/home/claude/stepbible/stepbible-data/Lexicons/TBES*.txt'):
         c = ln.rstrip('\n').split('\t')
         if len(c) < 8 or not re.match(r'^[HG]\d{4}[A-Za-z]?$', c[0]): continue
         sn = norm(re.match(r'^([HG]\d+)', c[0]).group(1))
-        if sn in LEX: continue
+        n = FULLC.get(nk(c[1].split()[0] if c[1].strip() else c[0]), 0)
+        if sn in LEX and n <= LEXN.get(sn, -1): continue
         d = clean(c[7]); d = d[:700] + ('…' if len(d) > 700 else '')
-        LEX[sn] = [c[3].strip(), c[4].strip(), c[5].strip(), c[6].strip(), d]
+        LEX[sn] = [c[3].strip(), c[4].strip(), c[5].strip(), c[6].strip(), d]; LEXN[sn] = n
 for sn, (lem, gl) in LEMMA.items():
     if sn not in LEX: LEX[sn] = [lem, '', '', gl, '']
 json.dump({'v': 1, 'src': 'STEPBible.org (Tyndale House, Cambridge), CC BY 4.0', 'w': LEX}, open('/home/claude/out/orig/lex.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

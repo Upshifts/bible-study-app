@@ -3212,3 +3212,57 @@ begin
 end $$;
 revoke all on function public.word_score_set(uuid, text, int, int), public.word_scores_week(uuid, text) from public, anon;
 grant execute on function public.word_score_set(uuid, text, int, int), public.word_scores_week(uuid, text) to authenticated;
+-- 8.7 Shared studies: a member can choose to share their answers to a 5-step passage study with one Together group,
+-- so husband and wife (or a small group) can see each other's answers side by side. Sharing is per study and can be undone.
+create table if not exists public.study_shares (
+  group_id uuid not null references public.together_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  passage text not null check (char_length(passage) between 3 and 60),
+  answers jsonb not null default '{}'::jsonb check (octet_length(answers::text) <= 20000),
+  updated_at timestamptz not null default now(),
+  primary key (group_id, user_id, passage)
+);
+alter table public.study_shares enable row level security;
+revoke all on public.study_shares from anon, authenticated;
+
+create or replace function public.study_share_set(p_group uuid, p_passage text, p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); clean jsonb := '{}'::jsonb; k text; v jsonb;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  if p_passage is null or char_length(p_passage) not between 3 and 60 then raise exception 'Bad request.'; end if;
+  if p_answers is null then delete from public.study_shares where group_id = p_group and user_id = uid and passage = p_passage; return jsonb_build_object('ok', true, 'removed', true); end if;
+  if jsonb_typeof(p_answers) <> 'object' then raise exception 'Bad request.'; end if;
+  for k, v in select * from jsonb_each(p_answers) loop
+    if k ~ '^[0-4]\.[0-9]$' and jsonb_typeof(v) = 'string' and char_length(v #>> '{}') between 1 and 3000 then clean := clean || jsonb_build_object(k, v); end if;
+  end loop;
+  insert into public.study_shares (group_id, user_id, passage, answers) values (p_group, uid, p_passage, clean)
+    on conflict (group_id, user_id, passage) do update set answers = excluded.answers, updated_at = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.study_shares_get(p_group uuid, p_passage text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('me', s.user_id = uid, 'name', coalesce(pf.display_name, m.display_name, 'Member'), 'answers', s.answers, 'at', s.updated_at) order by (s.user_id = uid) desc, s.updated_at)
+    from public.study_shares s join public.together_members m on m.group_id = s.group_id and m.user_id = s.user_id
+    left join public.profiles pf on pf.user_id = s.user_id
+    where s.group_id = p_group and s.passage = p_passage), '[]'::jsonb);
+end $$;
+
+create or replace function public.study_shares_list(p_group uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._manna_uid();
+begin
+  if uid is null or not public._together_is_member(p_group) then raise exception 'You are not in this group.'; end if;
+  return coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+    select jsonb_build_object('passage', s.passage, 'at', max(s.updated_at), 'names', jsonb_agg(case when s.user_id = uid then 'You' else coalesce(pf.display_name, m.display_name, 'Member') end)) x
+    from public.study_shares s join public.together_members m on m.group_id = s.group_id and m.user_id = s.user_id
+    left join public.profiles pf on pf.user_id = s.user_id
+    where s.group_id = p_group group by s.passage order by max(s.updated_at) desc limit 30) q), '[]'::jsonb);
+end $$;
+revoke all on function public.study_share_set(uuid, text, jsonb), public.study_shares_get(uuid, text), public.study_shares_list(uuid) from public, anon;
+grant execute on function public.study_share_set(uuid, text, jsonb), public.study_shares_get(uuid, text), public.study_shares_list(uuid) to authenticated;

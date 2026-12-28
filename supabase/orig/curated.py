@@ -209,6 +209,52 @@ FLOWS = [
  ('Ephesians 5:25-27', 'As Christ loved the church', [
    (0, 'Husbands, love your wives,'), (1, 'even as Christ also loved the church,'), (2, 'and gave himself for it;'), (3, 'That he might sanctify and cleanse it'), (4, 'with the washing of water by the word,'),
    (3, 'That he might present it to himself a glorious church,'), (4, 'not having spot, or wrinkle, or any such thing;'), (4, 'but that it should be holy and without blemish.')]),
+ ('Romans 8:28-39', 'Nothing can separate us', [
+   (0, 'And we know that all things work together for good'), (1, 'to them that love God,'), (1, 'to them who are the called according to his purpose.'),
+   (1, 'For whom he did foreknow,'), (2, 'he also did predestinate to be conformed to the image of his Son,'), (3, 'that he might be the firstborn among many brethren.'),
+   (1, 'Moreover whom he did predestinate,'), (2, 'them he also called:'), (2, 'and whom he called, them he also justified:'), (2, 'and whom he justified, them he also glorified.'),
+   (0, 'What shall we then say to these things?'), (1, 'If God be for us, who can be against us?'), (2, 'He that spared not his own Son, but delivered him up for us all,'), (3, 'how shall he not with him also freely give us all things?'),
+   (1, "Who shall lay any thing to the charge of God's elect?"), (2, 'It is God that justifieth.'), (1, 'Who is he that condemneth?'), (2, 'It is Christ that died,'), (3, 'yea rather, that is risen again,'), (3, 'who is even at the right hand of God,'), (3, 'who also maketh intercession for us.'),
+   (1, 'Who shall separate us from the love of Christ?'), (2, 'shall tribulation, or distress, or persecution, or famine, or nakedness, or peril, or sword?'), (3, 'As it is written, For thy sake we are killed all the day long; we are accounted as sheep for the slaughter.'),
+   (0, 'Nay, in all these things we are more than conquerors'), (1, 'through him that loved us.'),
+   (0, 'For I am persuaded, that'), (1, 'neither death, nor life, nor angels, nor principalities, nor powers, nor things present, nor things to come, Nor height, nor depth, nor any other creature,'), (0, 'shall be able to separate us from the love of God,'), (1, 'which is in Christ Jesus our Lord.')]),
+ ('Hebrews 11:1-6', 'What faith is', [
+   (0, 'Now faith is the substance of things hoped for,'), (0, 'the evidence of things not seen.'), (1, 'For by it the elders obtained a good report.'),
+   (1, 'Through faith we understand that the worlds were framed by the word of God,'), (2, 'so that things which are seen were not made of things which do appear.'),
+   (1, 'By faith Abel offered unto God a more excellent sacrifice than Cain,'), (2, 'by which he obtained witness that he was righteous,'), (3, 'God testifying of his gifts:'), (2, 'and by it he being dead yet speaketh.'),
+   (1, 'By faith Enoch was translated that he should not see death;'), (2, 'and was not found, because God had translated him:'), (2, 'for before his translation he had this testimony, that he pleased God.'),
+   (0, 'But without faith it is impossible to please him:'), (1, 'for he that cometh to God must believe'), (2, 'that he is,'), (2, 'and that he is a rewarder of them that diligently seek him.')]),
+ ('John 17:20-26', 'Jesus prays for us', [
+   (0, 'Neither pray I for these alone,'), (0, 'but for them also which shall believe on me through their word;'),
+   (1, 'That they all may be one;'), (2, 'as thou, Father, art in me, and I in thee,'), (2, 'that they also may be one in us:'), (3, 'that the world may believe that thou hast sent me.'),
+   (1, 'And the glory which thou gavest me I have given them;'), (2, 'that they may be one, even as we are one:'), (3, 'I in them, and thou in me,'), (3, 'that they may be made perfect in one;'), (4, 'and that the world may know that thou hast sent me,'), (4, 'and hast loved them, as thou hast loved me.'),
+   (0, 'Father, I will that they also, whom thou hast given me, be with me where I am;'), (1, 'that they may behold my glory, which thou hast given me:'), (2, 'for thou lovedst me before the foundation of the world.'),
+   (0, 'O righteous Father, the world hath not known thee:'), (1, 'but I have known thee,'), (1, 'and these have known that thou hast sent me.'),
+   (0, 'And I have declared unto them thy name, and will declare it:'), (1, 'that the love wherewith thou hast loved me may be in them,'), (1, 'and I in them.')]),
+ ('Romans 3:21-26', 'The righteousness of God revealed', [
+   (0, 'But now the righteousness of God without the law is manifested,'), (1, 'being witnessed by the law and the prophets;'), (1, 'Even the righteousness of God which is by faith of Jesus Christ'), (2, 'unto all and upon all them that believe:'),
+   (3, 'for there is no difference:'), (4, 'For all have sinned, and come short of the glory of God;'), (3, 'Being justified freely by his grace'), (4, 'through the redemption that is in Christ Jesus:'),
+   (5, 'Whom God hath set forth to be a propitiation'), (6, 'through faith in his blood,'), (6, 'to declare his righteousness for the remission of sins that are past,'), (7, 'through the forbearance of God;'),
+   (6, 'To declare, I say, at this time his righteousness:'), (7, 'that he might be just,'), (7, 'and the justifier of him which believeth in Jesus.')]),
+ ('2 Corinthians 5:17-21', 'A new creation, reconciled', [
+   (1, 'Therefore if any man be in Christ,'), (0, 'he is a new creature:'), (1, 'old things are passed away;'), (1, 'behold, all things are become new.'),
+   (0, 'And all things are of God,'), (1, 'who hath reconciled us to himself by Jesus Christ,'), (1, 'and hath given to us the ministry of reconciliation;'), (2, 'To wit, that God was in Christ, reconciling the world unto himself,'), (3, 'not imputing their trespasses unto them;'), (2, 'and hath committed unto us the word of reconciliation.'),
+   (0, 'Now then we are ambassadors for Christ,'), (1, 'as though God did beseech you by us:'), (0, "we pray you in Christ's stead, be ye reconciled to God."),
+   (1, 'For he hath made him to be sin for us,'), (2, 'who knew no sin;'), (2, 'that we might be made the righteousness of God in him.')]),
+ ('Isaiah 53:4-6', 'He carried our sorrows', [
+   (0, 'Surely he hath borne our griefs,'), (0, 'and carried our sorrows:'), (1, 'yet we did esteem him stricken, smitten of God, and afflicted.'),
+   (0, 'But he was wounded for our transgressions,'), (0, 'he was bruised for our iniquities:'), (0, 'the chastisement of our peace was upon him;'), (1, 'and with his stripes we are healed.'),
+   (1, 'All we like sheep have gone astray;'), (1, 'we have turned every one to his own way;'), (0, 'and the LORD hath laid on him the iniquity of us all.')]),
+ ('Psalms 1:1-3', 'Two ways, and the blessed man', [
+   (0, 'Blessed is the man'), (1, 'that walketh not in the counsel of the ungodly,'), (1, 'nor standeth in the way of sinners,'), (1, 'nor sitteth in the seat of the scornful.'),
+   (1, 'But his delight is in the law of the LORD;'), (2, 'and in his law doth he meditate day and night.'),
+   (0, 'And he shall be like a tree planted by the rivers of water,'), (1, 'that bringeth forth his fruit in his season;'), (1, 'his leaf also shall not wither;'), (1, 'and whatsoever he doeth shall prosper.')]),
+ ('1 John 1:5-9', 'Walking in the light', [
+   (0, 'This then is the message which we have heard of him, and declare unto you,'), (1, 'that God is light,'), (1, 'and in him is no darkness at all.'),
+   (1, 'If we say that we have fellowship with him, and walk in darkness,'), (2, 'we lie, and do not the truth:'),
+   (1, 'But if we walk in the light, as he is in the light,'), (2, 'we have fellowship one with another,'), (2, 'and the blood of Jesus Christ his Son cleanseth us from all sin.'),
+   (1, 'If we say that we have no sin,'), (2, 'we deceive ourselves, and the truth is not in us.'),
+   (1, 'If we confess our sins,'), (2, 'he is faithful and just'), (3, 'to forgive us our sins,'), (3, 'and to cleanse us from all unrighteousness.')]),
 ]
 
 # 11. The letters: (letter, name, sound, example Strong's)

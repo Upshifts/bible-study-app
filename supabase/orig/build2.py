@@ -101,7 +101,7 @@ for L in ('gr', 'he'):
         # prefer short verses as examples
         rs = sorted(refs[L][s], key=lambda r: len(plain(K[r[0]][str(r[1])][r[2] - 1])))[:4]
         if not rs: continue
-        out.append([s, LEX[s][0], LEX[s][1], LEX[s][3], n, ['%s %d:%d' % r for r in rs]]); cov += n
+        out.append([s, LEX[s][0], LEX[s][1], LEX[s][3], n, ['%s %d:%d' % r for r in rs], LEX[s][2]]); cov += n
         if len(out) == 100: break
     first[L] = {'w': out, 'cover': round(100 * cov / tot[L], 1), 'total': tot[L]}
 # ---- names
