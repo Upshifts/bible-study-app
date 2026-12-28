@@ -552,6 +552,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
   </div>
   <div id="fpw" style="display:none"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div>
   <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal"><div id="mg-w"></div>
+  <div id="pc-w" style="display:none"><label>Pay with</label><div class="seg" id="pc-k" style="margin:4px 0"><button type="button" data-pc="mzn" class="on">MZN cash</button><button type="button" data-pc="usd">US dollars $</button></div><div id="pc-u" style="display:none"><div class="row"><div><label>Dollars paid ($)</label><input id="pc-d" type="number" inputmode="decimal" step="any" placeholder="e.g. 1500"></div><div><label>Rate (MZN per $1)</label><input id="pc-r" type="number" inputmode="decimal" step="any"></div></div><div class="calc" id="pc-c"></div></div></div>
   <div id="usdw"><label>US dollars ($) · + in, − out (optional)</label><input id="f-usd" type="number" inputmode="decimal" step="any" placeholder="e.g. 500 bought · -200 sold or spent"></div>
   <div id="al-wrap" class="alx" style="display:none"><label class="alx-t"><input type="checkbox" id="al-on" style="width:auto;margin:0 8px 0 0"><b>🔒 Auto-Lock Price</b> <span id="al-st" class="tag">OFF</span></label>
    <div id="al-box" style="display:none"><div class="hint">Customer wants a higher price than today. Pay part now, keep the rest back until the market reaches their price.</div>
@@ -850,7 +851,7 @@ function lab(k,md){return md=="month"?MO[+k.slice(5,7)-1]+(k.slice(2,4)):md=="ye
 function brOf(r){if(r.br)return r.br;var t=r.to.replace(/^PZ\s*/,"");for(var i=0;i<BR.length;i++)if(BR[i].indexOf(t)==0)return BR[i];return HQ}
 function agg(md,n){var ks=plist(md,n),A={},C={};ks.forEach(function(k){A[k]={inc:0,exp:0,buy:0,fwt:0,dwt:0,pcs:0}});
  vis().forEach(function(e){var a=A[pk(e.date,md)];if(!a)return;if(e.ek=="loan"||e.ek=="repay"||e.ek=="fx")return;
-  if(e.type=="cash")a.inc+=e.mzn;else if(e.type=="exp"){a.exp-=e.mzn;var c=e.note||"Other";C[c]=(C[c]||0)-e.mzn}else if(e.type=="buy"){a.buy+=(e.val!=null?e.val:-e.mzn);a.fwt+=e.fwt;a.dwt+=e.dwt;a.pcs+=e.pcs}});
+  if(e.type=="cash")a.inc+=e.mzn;else if(e.type=="exp"){var em=e.eqv?-e.eqv:e.mzn;a.exp-=em;var c=e.note||"Other";C[c]=(C[c]||0)-em}else if(e.type=="buy"){a.buy+=(e.val!=null?e.val:-e.mzn);a.fwt+=e.fwt;a.dwt+=e.dwt;a.pcs+=e.pcs}});
  (S.receipts||[]).forEach(function(r){if(r.kind=="tr"||r.kind=="exp"||r.kind=="inc"||r.kind=="ftu"||r.kind=="lab"||r.kind=="rcg")return;if(r.eid&&S.entries.some(function(e){return e.id==r.eid&&e.type!="open"}))return;if(S.view!="All"&&brOf(r)!=S.view)return;var a=A[pk(r.dt,md)];if(!a)return;
   a.pcs+=r.pcs.length;r.pcs.forEach(function(q){a.dwt+=nv(q.dwt);a.fwt+=nv(q.fwt)});a.buy+=nv(r.paid)});
  return{ks:ks,A:A,C:C}}
@@ -1121,6 +1122,7 @@ function drawR(){
  else if(!has){P.push([L.eq,"≈ "+f2(tr2(given/(pr||1)))+" g"]);if(hasTop)fh.forEach(function(k){P.push([(k.k=="init"?L.ini:L.tup+" "+k.n)+" · "+k.d.slice(8)+"/"+k.d.slice(5,7)+(k.ts?" "+k.ts:""),"MZN "+f0(k.amt)])})}
  else{P.push([L.fx,f2(T0.f)+" g × "+f0(pr)]);P.push([L.vg,f0(val)]);if(tops.length){P.push([L.ini+" · "+dmy(fe0.date),"MZN "+f0(Math.abs(fe0.mzn))]);tops.forEach(function(en,i){P.push([L.tup+" "+(i+1)+" · "+en.date.slice(8)+"/"+en.date.slice(5,7)+(en.ts?" "+en.ts:""),"MZN "+f0(Math.abs(en.mzn))])})}P.push([L.lf,"− "+f0(given)])}
  var PP=!fl&&R.pcs.some(function(p){return nv(p.price)>0});if(PP)P=[[cu?"Total das peças":"Total of pieces","MZN "+f0(given),1]];if(R.kind=="rcg"){PP=false;P=[[cu?"Peças":"Pieces",String(n)],[cu?"Peso seco total":"Total dry weight",f2(T0.d)+" g"],[cu?"Peso fino total":"Total fine weight",f2(T0.f)+" g",1]]}
+ var UE=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null;if(UE&&UE.usdp)P.push([cu?"Pago em dólares":"Paid in US dollars","$"+f2(UE.usdp.u)+" @ "+f2(UE.usdp.r),1,"#17794b"]);
  if(cu&&!fl&&!R.kind&&R.from&&window.smTierFor){var TR=window.smTierFor(R.from);if(TR&&TR.t)P=P.concat([["Fornecedor "+TR.pt,TR.ic+" "+(TR.f>=1000?f2(TR.f/1000)+" kg":f2(TR.f)+" g")+" em "+new Date().getFullYear(),1,TR.c]])}
  var RE0=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null,RW=RE0&&RE0.raw,RB=null;if(RW&&RW.pcs&&RW.pcs.length&&!fl&&R.kind!="rcg"&&cu&&RW.cu){RB={t:rawT(RW)};RB.n=RB.t.P.length;RB.h=60+48+RB.n*52+(RB.n>1?58:0)+(RB.t.sm>0?92:26)}
  var WDS=(cu&&!fl&&R.kind!="rcg"&&R.kind!="lab"&&given>0)?ptWords(given):"",WDL=WDS?wrapW(x,"("+WDS+")","italic 24px "+F,760):[],WDH=WDS?66+WDL.length*30:0,ch=70+P.length*58,AH=AL?alH(AL,cu):0,H=(has?947+RH*n+(PP?44*n:0):781)+ch+(note?40:0)+AH+owH(R)+WDH+(RB?RB.h+36:0);c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);wm(x,W,H);
@@ -2856,7 +2858,7 @@ $("save").onclick=function(){ALP=null;
  try{_sv3.apply(this,arguments)}finally{ALP=null}};
 var _sv5=$("save").onclick;
 $("save").onclick=function(){var pre=null,orig="";
- try{if(!EID&&T=="buy"&&!($("al-on")&&$("al-on").checked)&&$("f-det").value.trim()){var a0=Math.round(Math.abs(num("f-amt"))),b0=$("f-br").value,c0=cashOn(b0);
+ try{if(!EID&&T=="buy"&&!window.__PCU&&!($("al-on")&&$("al-on").checked)&&$("f-det").value.trim()){var a0=Math.round(Math.abs(num("f-amt"))),b0=$("f-br").value,c0=cashOn(b0);
   if(a0>0&&a0>c0+0.5){var av=Math.max(0,Math.round(c0));
    if(!confirm("Cash is short.\n\nThe Cash Book ("+b0+") has MZN "+f0(c0)+" but this buy is MZN "+f0(a0)+".\n\nOK = pay MZN "+f0(av)+" now and record that we owe the customer MZN "+f0(a0-av)+". You pay the balance later from the receipt.\nCancel = go back (add cash first).")){return}
    orig=$("f-amt").value;pre={val:a0,paid:av,n:S.entries.length};$("f-amt").value=String(av)}}}catch(er){pre=null}
@@ -4551,6 +4553,30 @@ function pyMerge(){var G={},n=0,rm=0;S.entries.forEach(function(e){if(e.type!="e
 var FIXN=0,PYMG=0;function pyMergeAuto(){if(PYMG||!ADM||!CANW||!S.spay)return;if(CLOUD&&(!window.EOK||!window.RCOK||!LAST.spay||!wgQuiet()))return;PYMG=1;var r=pyMerge();if(r.n){rr();toast("🧾 Supplier payments joined: "+(r.rm+r.n)+" Cash Book lines are now "+r.n+" (one per supplier per day), with one receipt each.")}}
 setInterval(function(){try{pyMergeAuto()}catch(e){}},5000);
 window.pyMerge=pyMerge;window.pyDayLine=pyDayLine;window.pyDetFix=pyDetFix;
+
+
+/* ===== v1.4.208: admin can pay a buy or an expense in US dollars ===== */
+var PCU=0;
+function pcRate(){var L=S.entries.filter(function(e){return e.ek=="fx"&&uv(e)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id})[0];if(L){var m=String(L.note||"").match(/@\s*([\d.,]+)/);if(m)return+m[1].replace(/,/g,"")}return""}
+function usdOn2(br){var t=0;S.entries.forEach(function(e){if(!br||e.br==br)t+=uv(e)});return Math.round(t*100)/100}
+function pcShow(){var w=$("pc-w");if(w===NUL||!w)return;var ok=ADM&&(T=="buy"||T=="exp");w.style.display=ok?"":"none";if(!ok&&PCU)pcSet(0)}
+function pcSet(u){PCU=u?1:0;document.querySelectorAll("#pc-k [data-pc]").forEach(function(b){b.classList.toggle("on",(b.dataset.pc=="usd")==!!PCU)});$("pc-u").style.display=PCU?"":"none";$("l-amt").textContent=PCU?"Amount in MZN (worked out from the dollars)":"Amount (MZN)";if(PCU&&!$("pc-r").value)$("pc-r").value=pcRate();pcCalc()}
+function pcCalc(){if(!PCU)return;var d=num2($("pc-d").value),r=num2($("pc-r").value),br=$("f-br").value,have=usdOn2(br);if(d>0&&r>0){$("f-amt").value=Math.round(d*r);try{$("f-amt").dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}}
+ $("pc-c").innerHTML=d>0&&r>0?"Pays <b>$"+f2(d)+"</b> = <b>MZN "+f0(Math.round(d*r))+"</b> at "+f2(r)+". Dollars at "+esc(br)+": <b>$"+f2(have)+"</b>"+(d>have+0.001?' <span style="color:#d6403f">— not enough dollars</span>':" → $"+f2(have-d)+" left"):"Dollars at "+esc(br)+": <b>$"+f2(have)+"</b>. Enter the dollars and the rate."}
+document.querySelectorAll("#pc-k [data-pc]").forEach(function(b){b.onclick=function(){pcSet(b.dataset.pc=="usd")}});
+["pc-d","pc-r"].forEach(function(k){$(k).addEventListener("input",pcCalc)});
+var _sgPC=seg;seg=function(){_sgPC.apply(this,arguments);try{pcShow()}catch(e){}};
+var _svPC=$("save").onclick;$("save").onclick=function(){if(!PCU||!ADM||(T!="buy"&&T!="exp"))return _svPC.apply(this,arguments);
+ var d=num2($("pc-d").value),r=num2($("pc-r").value);if(!(d>0)){toast("Enter the dollars paid");return}if(!(r>0)){toast("Enter the rate");return}var br=$("f-br").value,have=usdOn2(br);
+ if(d>have+0.001&&!confirm("Only $"+f2(have)+" is recorded at "+br+", but you are paying $"+f2(d)+".\n\nSave anyway?"))return;
+ $("f-amt").value=Math.round(d*r);var ty=T,ids={},eid0=EID;S.entries.forEach(function(e){ids[e.id]=1});window.__PCU=1;try{_svPC.apply(this,arguments)}finally{window.__PCU=0}
+ var made=S.entries.filter(function(e){return!ids[e.id]&&e.type==ty});if(eid0&&!EID)made=S.entries.filter(function(e){return e.id==eid0});if(!made.length)return;var e=made[0],eq=Math.abs(e.mzn)||Math.abs(e.eqv||0);
+ e.eqv=eq;if(ty=="buy")e.val=eq;e.mzn=0;e.ud=-d;e.usdp={u:d,r:r};S.px.usdOn=true;S.px.ts=Date.now();
+ var rc=S.receipts.filter(function(x){return x.eid==e.id})[0];if(rc&&ty=="exp"){rc.pm="US dollars · $"+f2(d)+" @ "+f2(r)}
+ save();try{usdBody()}catch(x){}rr();["pc-d"].forEach(function(k){$(k).value=""});pcSet(0);toast("💵 Paid $"+f2(d)+" (MZN "+f0(eq)+") · dollars at "+br+": $"+f2(usdOn2(br)))};
+var _sePC=startEdit;startEdit=function(id){_sePC.apply(this,arguments);try{var e=S.entries.filter(function(x){return x.id==id})[0];if(e&&e.usdp&&ADM){pcSet(1);$("pc-d").value=e.usdp.u;$("pc-r").value=e.usdp.r;pcCalc()}else pcSet(0)}catch(er){}};
+setTimeout(function(){try{pcShow()}catch(e){}},700);
+window.usdOn2=usdOn2;
 
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
@@ -7466,7 +7492,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=207,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=208,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
