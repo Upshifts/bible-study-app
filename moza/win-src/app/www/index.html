@@ -600,7 +600,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 <section id="t-cpx" class="tab">
  <div class="card"><div class="day" style="margin-top:0">Today’s price</div>
   <div class="row"><div><label>TODAY’S PRICE (MT/g)</label><input id="bp-p" type="number" inputmode="decimal" placeholder="e.g. 9360"></div><div><label>Greeting</label><select id="bp-g" style="width:100%;padding:10px"><option>Bom dia</option><option>Boa tarde</option><option>Boa noite</option></select></div></div>
-  <label>Card style</label><select id="bp-h" style="width:100%;padding:10px"></select><div class="hint" id="bp-hh"></div><button class="alt" id="bp-use">Use today’s buying price</button><div class="calc" id="bp-pv"></div><button class="go" id="dp-main" type="button" style="margin-top:10px">🏷 Main price card · 90%+ only (image)</button><button class="go adm" id="dp-card" type="button" style="margin-top:10px">🏷 Daily price card · by quality (image)</button><div class="hint adm">Main card: only the normal price at 90%+. Quality card: the normal price plus the lower-purity prices (owner only). Both use the price and greeting above.</div><div class="hint" id="dp-nh" style="display:none">Save the main price card as an image and send it from your own phone.</div></div>
+  <label>Card style</label><select id="bp-h" style="width:100%;padding:10px"></select><div class="hint" id="bp-hh"></div><button class="alt" id="bp-use">Use today’s buying price</button><div class="calc" id="bp-pv"></div><button class="go" id="dp-main" type="button" style="margin-top:10px">🏷 Main price card · 90%+ only (image)</button><button class="go adm" id="dp-card" type="button" style="margin-top:10px">🏷 Daily price card · by quality (image)</button><button class="go adm" id="dp-co" type="button" style="margin-top:10px">🏢 Company price card · full calculation (image)</button><div class="hint adm">Main card: only the normal price at 90%+. Quality card: the normal price plus the lower-purity prices (owner only). Both use the price and greeting above.</div><div class="hint" id="dp-nh" style="display:none">Save the main price card as an image and send it from your own phone.</div></div>
  <div class="card"><div class="day" style="margin-top:0">Customers</div>
   <input id="bc-q" placeholder="Search name, company or number…"><div id="bc-grp" style="margin:6px 0"></div><datalist id="bgl"></datalist>
   <div class="row"><button class="alt" id="bc-all" style="margin:0">☑ Tick shown</button><button class="alt" id="bc-none" style="margin:0">Clear ticks</button></div>
@@ -4506,6 +4506,26 @@ var _rlRS=rlRender;rlRender=function(){_rlRS.apply(this,arguments);try{if(!ADM)r
 document.addEventListener("click",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.pwk;if(!k)return;S.px.pwok=((S.px.pwok)||[]).concat([k]).slice(-60);S.px.ts=Date.now();save();rlRender()});
 window.smRender=smRender;window.qeParse=qeParse;window.smRunway=smRunway;window.smG4S=smG4S;window.smForm=smForm;window.wrData=wrData;window.wrCanvas=wrCanvas;window.ckOpen=ckOpen;window.smUnusual=smUnusual;window.smHealth=smHealth;
 
+
+/* ===== v1.4.205: company price card · world price, discount, rate, final buy price ===== */
+function coCard(){var W=1000,F="system-ui,-apple-system,'Segoe UI',sans-serif",p=S.px||{},OZ2=31.1035,wg=+p.world||0,dc=+p.disc||0,rt=+p.rate||0,net=netPx(),bp=buyPx(),cut=wg-net,raw=net*rt;
+ var live=null;try{var L=window.LIVE;if(L&&L.px&&L.px.XAU){var g=L.px.XAU/OZ2;live={oz:L.px.XAU,g:g,bp:Math.floor(tr2(tr2(g)*(1-dc/100))*rt+1e-7)}}}catch(e){}
+ var rows=[["World gold price","$"+f2(wg*OZ2)+" per ounce",0,"÷ 31.1035 g in an ounce"],["World price per gram","$"+f2(wg)+" /g",1,""],["Less discount "+f2(dc).replace(/\.00$/,"")+"%","− $"+f2(cut)+" /g",0,"$"+f2(wg)+" × "+f2(dc).replace(/\.00$/,"")+"%"],["Our price per gram (USD)","$"+f2(net)+" /g",1,"$"+f2(wg)+" − $"+f2(cut)],["Exchange rate","× "+f2(rt)+" MZN per $",0,""],["$"+f2(net)+" × "+f2(rt),f2(raw)+" MZN",0,"rounded down to whole meticais"]];
+ var H=330+rows.length*96+250+(live?120:0)+90,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);try{wm(x,W,H)}catch(e){}
+ var g1=x.createLinearGradient(0,0,W,0);g1.addColorStop(0,"#1d1442");g1.addColorStop(1,"#4b2a9a");x.fillStyle=g1;x.fillRect(0,0,W,220);try{lgo(x,110,110,130)}catch(e){}
+ var d=new Date(),ds=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+ rtxt(x,"COMPANY PRICE CARD",205,95,"bold 50px "+F,"#fff");rtxt(x,"How today’s buy price is worked out · "+ds,205,145,"28px "+F,"#d9ccf5");
+ rtxt(x,(p.locked?"🔒 Locked"+(p.lat?" at "+p.lat:"")+(p.wby?" by "+p.wby:""):"Not locked yet")+(p.date?" · price of "+dmy(p.date):""),205,188,"bold 24px "+F,p.locked?"#9ff0c6":"#ffd28a");
+ var y=280;rows.forEach(function(r,i){x.fillStyle=r[2]?"#f4effc":"#fff";x.strokeStyle="#e8e0f5";x.lineWidth=2;x.beginPath();x.roundRect(40,y-56,W-80,86,16);x.fill();x.stroke();
+  rtxt(x,r[0],70,y-6,(r[2]?"bold ":"")+"30px "+F,r[2]?"#2d1b7a":"#4a3d63");if(r[3])rtxt(x,r[3],70,y+22,"22px "+F,"#9a8fb3");rtxt(x,r[1],W-70,y+6,"bold "+(r[2]?"36px ":"32px ")+F,r[2]?"#2d1b7a":"#1d1626","right");y+=96});
+ y+=10;var g2=x.createLinearGradient(40,y,W-40,y+170);g2.addColorStop(0,"#0f7a4c");g2.addColorStop(1,"#18a866");x.fillStyle=g2;x.beginPath();x.roundRect(40,y,W-80,170,24);x.fill();
+ rtxt(x,"OUR BUY PRICE TODAY",80,y+56,"bold 28px "+F,"#d6ffe9");rtxt(x,f0(bp)+" MZN/g",W-80,y+120,"bold 76px "+F,"#fff","right");rtxt(x,"for 90%+ purity",80,y+100,"24px "+F,"#c4f5dc");
+ y+=200;if(live){var df=live.bp-bp;x.fillStyle="#f6f3fb";x.beginPath();x.roundRect(40,y,W-80,100,18);x.fill();rtxt(x,"Live gold now: $"+f2(live.oz)+"/oz · $"+f2(live.g)+"/g",70,y+42,"26px "+F,"#4a3d63");rtxt(x,"Same formula at live price: "+f0(live.bp)+" MZN/g ("+(df>=0?"+":"")+f0(df)+")",70,y+80,"bold 26px "+F,df>0?"#0f7a4c":df<0?"#c0392b":"#4a3d63");y+=120}
+ rtxt(x,"Formula: world $/g × (1 − discount) × rate, cents dropped at each step. For the company only.",W/2,H-50,"21px "+F,"#8a7aa8","center");rtxt(x,"MOZA BUYING · "+ds+" "+nowT()+(ME?" · "+ME:""),W/2,H-20,"20px "+F,"#b0a6c6","center");return cv}
+document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#dp-co"))return;if(!(S.px&&+S.px.world&&+S.px.rate)){toast("Set the world price and rate first (Edit prices)");return}var cv=coCard(),nm="Company-price-"+today()+".png";CSTV={cv:cv,nm:nm,c:{phone:""}};cstOpen2(cv,nm)});
+window.coCard=coCard;
+
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
 function badge(){var b=document.getElementById("advb");if(!b)return;if(!owner()){b.style.display="none";return}b.style.display="";try{var n=advisor().filter(function(x){return x.lv=="hi"}).length,i=b.querySelector(".bdg");i.textContent=n;i.style.display=n?"block":"none"}catch(e){}}
@@ -7420,7 +7440,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=204,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=205,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
