@@ -2366,8 +2366,12 @@ function pyPaySave(){var s=pySup(),amt=Math.round(num("py-pa")),id=$("py-pi").va
  var ids=id?[+id||id]:pyOldest(),A=pyAlloc(amt,ids);if(!A.list.length){m("There is no unpaid balance to pay against.");return}
  if(A.left>0.5){m("That is "+f0(A.left)+" MZN more than the balance due. Lower the amount.");return}
  var dt=$("py-pd").value||today(),nt=$("py-pn").value.trim(),eid=0,own=0;
- if($("py-cb").checked){var nums=A.list.map(function(a){var iv=S.sinv.filter(function(i){return i.id==a.inv})[0];return iv?iv.no:""}).join(", "),en=add("exp",dt,s.name+" · invoice "+nums,0,0,0,-amt,{br:$("py-pb").value||HQ,note:s.cat||"Cash transport",sup:s.id});eid=en.id;own=1}
- if(!S.spay)S.spay=[];A.list.forEach(function(a){S.spay.push({id:uid(),inv:a.inv,sup:s.id,date:dt,ts:nowT(),amt:a.amt,eid:eid,own:own,note:nt})});
+  var pbr=$("py-pb").value||HQ,en0=null;
+  if($("py-cb").checked){/* v1.4.206: same supplier, same day, same branch → one Cash Book line and one receipt */en0=window.pyDayLine?window.pyDayLine(s.id,dt,pbr):null;
+   if(en0){en0.mzn=Math.round(en0.mzn-amt);eid=en0.id;own=1}
+   else{var nums=A.list.map(function(a){var iv=S.sinv.filter(function(i){return i.id==a.inv})[0];return iv?iv.no:""}).join(", "),en=add("exp",dt,s.name+" · invoice "+nums,0,0,0,-amt,{br:pbr,note:s.cat||"Cash transport",sup:s.id,pyg:1});eid=en.id;own=1}}
+  if(!S.spay)S.spay=[];A.list.forEach(function(a){S.spay.push({id:uid(),inv:a.inv,sup:s.id,date:dt,ts:nowT(),amt:a.amt,eid:eid,own:own,note:nt})});
+  if(en0){window.pyDetFix(en0,s);try{if(S.receipts.some(function(r){return r.eid==en0.id&&r.kind=="exp"}))entRcp(en0)}catch(e){}}
  save();$("py-pf").style.display="none";PYH=A.list.length==1?A.list[0].inv:PYH;render()}
 function pyPayDel(pid){var p=(S.spay||[]).filter(function(x){return String(x.id)==pid})[0];if(!p)return;var sib=p.eid&&p.own?(S.spay||[]).filter(function(x){return x.eid==p.eid}):[p],ids={};sib.forEach(function(x){ids[x.id]=1});
  S.spay=S.spay.filter(function(x){return!ids[x.id]});if(p.eid&&p.own)S.entries=S.entries.filter(function(e){return e.id!=p.eid});save();render()}
@@ -4525,6 +4529,22 @@ function coCard(){var W=1000,F="system-ui,-apple-system,'Segoe UI',sans-serif",p
  rtxt(x,"Formula: world $/g × (1 − discount) × rate, cents dropped at each step. For the company only.",W/2,H-50,"21px "+F,"#8a7aa8","center");rtxt(x,"MOZA BUYING · "+ds+" "+nowT()+(ME?" · "+ME:""),W/2,H-20,"20px "+F,"#b0a6c6","center");return cv}
 document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#dp-co"))return;if(!(S.px&&+S.px.world&&+S.px.rate)){toast("Set the world price and rate first (Edit prices)");return}var cv=coCard(),nm="Company-price-"+today()+".png";CSTV={cv:cv,nm:nm,c:{phone:""}};cstOpen2(cv,nm)});
 window.coCard=coCard;
+
+
+/* ===== v1.4.206: supplier payments on the same day = one Cash Book line, one receipt ===== */
+function pyOwnOnly(e){var P=(S.spay||[]).filter(function(p){return p.eid==e.id});return P.length&&P.every(function(p){return p.own&&p.sup==e.sup})}
+function pyDayLine(sup,dt,br){return S.entries.filter(function(e){return e.type=="exp"&&e.sup==sup&&e.date==dt&&e.br==br&&pyOwnOnly(e)})[0]||null}
+function pyDetFix(e,s){var seen={},nos=[];(S.spay||[]).forEach(function(p){if(p.eid!=e.id)return;var iv=(S.sinv||[]).filter(function(i){return i.id==p.inv})[0];var n=iv?iv.no:"";if(n&&!seen[n]){seen[n]=1;nos.push(n)}});s=s||(S.suppliers||[]).filter(function(x){return x.id==e.sup})[0];
+ e.det=(s?s.name:"Supplier")+" · invoice"+(nos.length>1?"s ":" ")+nos.join(", ");e.pyg=1}
+function pyMerge(){var G={},n=0,rm=0;S.entries.forEach(function(e){if(e.type!="exp"||!e.sup||!pyOwnOnly(e))return;var k=e.sup+"|"+e.date+"|"+e.br;(G[k]=G[k]||[]).push(e)});
+ Object.keys(G).forEach(function(k){var L=G[k];if(L.length<2)return;L.sort(function(a,b){return(a.ts||"")<(b.ts||"")?-1:(a.ts||"")>(b.ts||"")?1:a.id-b.id});var keep=L[0],gone={};
+  L.slice(1).forEach(function(e){keep.mzn=Math.round(keep.mzn+e.mzn);gone[e.id]=1;(S.spay||[]).forEach(function(p){if(p.eid==e.id)p.eid=keep.id})});
+  var hadR=S.receipts.some(function(r){return r.kind=="exp"&&(r.eid==keep.id||gone[r.eid])});S.receipts=S.receipts.filter(function(r){return!(r.kind=="exp"&&gone[r.eid])});S.entries=S.entries.filter(function(e){return!gone[e.id]});
+  pyDetFix(keep);if(hadR)try{entRcp(keep)}catch(e){}n++;rm+=L.length-1});
+ if(n)save();return{n:n,rm:rm}}
+var PYMG=0;function pyMergeAuto(){if(PYMG||!ADM||!CANW||!S.spay)return;if(CLOUD&&(!window.EOK||!window.RCOK||!LAST.spay||!wgQuiet()))return;PYMG=1;var r=pyMerge();if(r.n){rr();toast("🧾 Supplier payments joined: "+(r.rm+r.n)+" Cash Book lines are now "+r.n+" (one per supplier per day), with one receipt each.")}}
+setInterval(function(){try{pyMergeAuto()}catch(e){}},5000);
+window.pyMerge=pyMerge;window.pyDayLine=pyDayLine;window.pyDetFix=pyDetFix;
 
 var _advRL=advisor;advisor=function(){var I=_advRL.apply(this,arguments);try{rlList().forEach(function(a){I.unshift({lv:a.lv=="go"?"me":a.lv,ic:a.ic,t:a.t,d:a.d,go:"",gl:null,w:a.k=="o"?99:a.k=="w"?90:88})})}catch(e){}return I};
 
@@ -7440,7 +7460,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=205,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=206,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
