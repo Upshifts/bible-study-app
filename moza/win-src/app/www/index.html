@@ -2369,7 +2369,7 @@ function pyPaySave(){var s=pySup(),amt=Math.round(num("py-pa")),id=$("py-pi").va
   var pbr=$("py-pb").value||HQ,en0=null;
   if($("py-cb").checked){/* v1.4.206: same supplier, same day, same branch → one Cash Book line and one receipt */en0=window.pyDayLine?window.pyDayLine(s.id,dt,pbr):null;
    if(en0){en0.mzn=Math.round(en0.mzn-amt);eid=en0.id;own=1}
-   else{var nums=A.list.map(function(a){var iv=S.sinv.filter(function(i){return i.id==a.inv})[0];return iv?iv.no:""}).join(", "),en=add("exp",dt,s.name+" · invoice "+nums,0,0,0,-amt,{br:pbr,note:s.cat||"Cash transport",sup:s.id,pyg:1});eid=en.id;own=1}}
+   else{var nums=A.list.map(function(a){var iv=S.sinv.filter(function(i){return i.id==a.inv})[0];return iv?iv.no:""}).join(", "),en=add("exp",dt,s.name+" payment",0,0,0,-amt,{br:pbr,note:s.cat||"Cash transport",sup:s.id,pyg:1,per:s.name});eid=en.id;own=1}}
   if(!S.spay)S.spay=[];A.list.forEach(function(a){S.spay.push({id:uid(),inv:a.inv,sup:s.id,date:dt,ts:nowT(),amt:a.amt,eid:eid,own:own,note:nt})});
   if(en0){window.pyDetFix(en0,s);try{if(S.receipts.some(function(r){return r.eid==en0.id&&r.kind=="exp"}))entRcp(en0)}catch(e){}}
  save();$("py-pf").style.display="none";PYH=A.list.length==1?A.list[0].inv:PYH;render()}
@@ -2526,6 +2526,11 @@ function drawE(){var c=$("rc"),x=c.getContext("2d"),W=900,F="system-ui,-apple-sy
  var mx=document.createElement("canvas").getContext("2d");mx.font="28px "+F;var pmv=cu&&PMP[R.pm]?PMP[R.pm]:(R.pm||"—"),rows=[[L.rn,[R.no||"—"]],[L.pm,[pmv]],[L.ds,wrapT(mx,R.ds||"—",470)]];
  var who=(ex?R.to:R.from)||"";if(ex&&R.pl||ex&&/fuel|diesel|petrol|combust|gasol/i.test(who)){var fz=cu?{ft:"Tipo de combustível",lt:"Litros",pp:"Preço por litro",dv:"Motorista"}:{ft:"Fuel type",lt:"Litres",pp:"Price per litre",dv:"Driver"},ppv=nv(R.pp)>0?nv(R.pp):(nv(R.lt)>0&&nv(R.paid)>0?nv(R.paid)/nv(R.lt):0);if(R.ft)rows.push([fz.ft,[R.ft]]);if(nv(R.lt)>0)rows.push([fz.lt,[f2(nv(R.lt))+" L"]]);if(ppv>0)rows.push([fz.pp,["MZN "+f2(ppv)+" / L"]]);if(R.dv)rows.push([fz.dv,[R.dv]]);rows.push([L.pl,[R.pl||"—"]]);rows.push([L.km,[R.km?f0(nv(R.km))+" km":"—"]])}
  if(ex&&/electric|eletric|energia|edm|cashpower|credelec/i.test(who))rows.push([L.ed,wrapT(mx,R.ed||"—",470)]);
+ /* v1.4.206: supplier payment → every invoice with its amount, then the total */
+ var PE=ex&&R.eid?(S.spay||[]).filter(function(p){return p.eid==R.eid}):[];if(PE.length){var IV={},ord=[],tot=0;PE.forEach(function(p){var iv=(S.sinv||[]).filter(function(i){return i.id==p.inv})[0],k=iv?iv.no:"?";if(!IV[k]){IV[k]={a:0,d:iv&&iv.date||""};ord.push(k)}IV[k].a+=nv(p.amt);tot+=nv(p.amt)});
+  rows[2]=[L.ds,[(cu?"Pagamento de ":"Payment of ")+ord.length+(cu?(ord.length>1?" faturas":" fatura"):(ord.length>1?" invoices":" invoice"))]];
+  ord.forEach(function(k){var d=IV[k].d;rows.push([(cu?"Fatura ":"Invoice ")+k+(d?"  ·  "+d.slice(8)+"/"+d.slice(5,7):""),["MZN "+f0(IV[k].a)]])});
+  if(ord.length>1)rows.push([cu?"TOTAL PAGO":"TOTAL PAID",["MZN "+f0(tot)]])}
  var hs=rows.map(function(r){return Math.max(58,r[1].length*36+22)}),ch=70+hs.reduce(function(a,b){return a+b},0),H=771+ch;c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);wm(x,W,H);
  var g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,C.a);g.addColorStop(1,C.b);x.fillStyle=g;x.fillRect(0,0,W,130);
  if(cu){rtxt(x,L.rc,50,66,"bold "+(L.rc.length>16?32:40)+"px "+F,"#fff");rtxt(x,L.cp,50,104,"20px "+F,C.pt)}else{lgo(x,98,65,92);rtxt(x,"PZ MANICA",160,64,"bold 44px "+F,"#fff");rtxt(x,L.rc+" · "+L.cp,160,104,"22px "+F,C.pt)}
@@ -4535,14 +4540,15 @@ window.coCard=coCard;
 function pyOwnOnly(e){var P=(S.spay||[]).filter(function(p){return p.eid==e.id});return P.length&&P.every(function(p){return p.own&&p.sup==e.sup})}
 function pyDayLine(sup,dt,br){return S.entries.filter(function(e){return e.type=="exp"&&e.sup==sup&&e.date==dt&&e.br==br&&pyOwnOnly(e)})[0]||null}
 function pyDetFix(e,s){var seen={},nos=[];(S.spay||[]).forEach(function(p){if(p.eid!=e.id)return;var iv=(S.sinv||[]).filter(function(i){return i.id==p.inv})[0];var n=iv?iv.no:"";if(n&&!seen[n]){seen[n]=1;nos.push(n)}});s=s||(S.suppliers||[]).filter(function(x){return x.id==e.sup})[0];
- e.det=(s?s.name:"Supplier")+" · invoice"+(nos.length>1?"s ":" ")+nos.join(", ");e.pyg=1}
+ e.det=(s?s.name:"Supplier")+" payment";e.per=s?s.name:"Supplier";e.pyg=1}
 function pyMerge(){var G={},n=0,rm=0;S.entries.forEach(function(e){if(e.type!="exp"||!e.sup||!pyOwnOnly(e))return;var k=e.sup+"|"+e.date+"|"+e.br;(G[k]=G[k]||[]).push(e)});
  Object.keys(G).forEach(function(k){var L=G[k];if(L.length<2)return;L.sort(function(a,b){return(a.ts||"")<(b.ts||"")?-1:(a.ts||"")>(b.ts||"")?1:a.id-b.id});var keep=L[0],gone={};
   L.slice(1).forEach(function(e){keep.mzn=Math.round(keep.mzn+e.mzn);gone[e.id]=1;(S.spay||[]).forEach(function(p){if(p.eid==e.id)p.eid=keep.id})});
   var hadR=S.receipts.some(function(r){return r.kind=="exp"&&(r.eid==keep.id||gone[r.eid])});S.receipts=S.receipts.filter(function(r){return!(r.kind=="exp"&&gone[r.eid])});S.entries=S.entries.filter(function(e){return!gone[e.id]});
   pyDetFix(keep);if(hadR)try{entRcp(keep)}catch(e){}n++;rm+=L.length-1});
- if(n)save();return{n:n,rm:rm}}
-var PYMG=0;function pyMergeAuto(){if(PYMG||!ADM||!CANW||!S.spay)return;if(CLOUD&&(!window.EOK||!window.RCOK||!LAST.spay||!wgQuiet()))return;PYMG=1;var r=pyMerge();if(r.n){rr();toast("🧾 Supplier payments joined: "+(r.rm+r.n)+" Cash Book lines are now "+r.n+" (one per supplier per day), with one receipt each.")}}
+ S.entries.forEach(function(e){if(e.type=="exp"&&e.sup&&!e.per&&pyOwnOnly(e)){pyDetFix(e);if(S.receipts.some(function(r){return r.kind=="exp"&&r.eid==e.id}))try{entRcp(e)}catch(x){}n=n||0;FIXN++}});
+ if(n||FIXN)save();return{n:n,rm:rm}}
+var FIXN=0,PYMG=0;function pyMergeAuto(){if(PYMG||!ADM||!CANW||!S.spay)return;if(CLOUD&&(!window.EOK||!window.RCOK||!LAST.spay||!wgQuiet()))return;PYMG=1;var r=pyMerge();if(r.n){rr();toast("🧾 Supplier payments joined: "+(r.rm+r.n)+" Cash Book lines are now "+r.n+" (one per supplier per day), with one receipt each.")}}
 setInterval(function(){try{pyMergeAuto()}catch(e){}},5000);
 window.pyMerge=pyMerge;window.pyDayLine=pyDayLine;window.pyDetFix=pyDetFix;
 
@@ -7460,7 +7466,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=206,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=207,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
