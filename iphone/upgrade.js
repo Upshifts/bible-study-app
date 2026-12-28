@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 106, n: '8.7', items: [["Hear each Hebrew and Greek word: tap the speaker on a word card, a flashcard or the word of the day (needs the new Android app 8.2 or a phone browser with the voice)", "shome"], ["Word of the day: a new Hebrew or Greek word every day in Study home, and on your home-screen widget with the new Android app", "shome"], ["Study together: share your answers to a 5-step study with your husband or wife or your group, and read them side by side", "pstudy"], ["Eight more sentence flows, including Romans 8, Hebrews 11, John 17, Isaiah 53 and Psalm 1", "pstudy"], ["Fixed: some Hebrew words showed the wrong meaning in the word lists (for example “city”)", "langs"]] },
       { v: 105, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
       { v: 103, n: '8.5', items: [["Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished", "plans"], ["When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day", "plans"], ["Fixed: adding a cover picture to a Together group on Android", "together"]] },
       { v: 102, n: '8.4', items: [["Guided reading plans: Christ & His Bride for couples (the whole Bible in 125 days, a psalm to open and close each day, the New Testament twice), plus plans for families, kids, teens, churches and church leaders", "plans"], ["Each day opens with a mind map of the readings and ends with questions and memory cards", "plans"], ["For couples, every day shows Christ and the church in each part of the reading, with a question for the husband and the wife", "plans"], ["Read together: invite your spouse or group, and see each other’s progress and answers", "plans"]] },
@@ -11216,6 +11217,7 @@
         }
       } catch (e) {}
       try { var s = window.__manna && __manna.state && __manna.state(); if (s && s.streak) o.streak = s.streak | 0; } catch (e) {}
+      try { var wd = window.__wordDays && window.__wordDays(30); if (wd && wd.length) o.words = wd; } catch (e) {}
       return o;
     };
     var lastW = '';
@@ -12006,7 +12008,7 @@
           if (NM && NM[k]) add += '<p class="dsname"><b>' + e9(NM[k][0]) + '</b> means “' + e9(NM[k][1]) + '”' + (NM[k][2] && /\d/.test(NM[k][2]) && !/^[HG]\d/.test(NM[k][2]) ? ' (see ' + e9(NM[k][2]) + ')' : '') + '.</p>'; else if (!NM) loadNM(function () { if (drawer && dtab === 'w') rer(); });
           if (ST && ST.kw[k]) add += '<p class="dskw">' + e9(ST.kw[k][0]) + '</p>'; else if (!ST) loadST(function () { if (drawer && dtab === 'w') rer(); });
           add += '<div class="dsrow wrap"><button class="dsb" data-act="wtrack" data-s="' + e9(k) + '">Track this word through the Bible</button></div>';
-          var i = h.indexOf('</div>', h.indexOf('olcard')); h = h.indexOf('olcard') >= 0 && i > 0 ? h.slice(0, i) + add + h.slice(i) : add + h;
+          var i = h.indexOf('olcard') >= 0 ? h.indexOf('</div>', h.indexOf('</div>', h.indexOf('olcard')) + 6) : -1; h = h.indexOf('olcard') >= 0 && i > 0 ? h.slice(0, i) + add + h.slice(i) : add + h;
           if (h.indexOf('olcard') >= 0) setTimeout(function () { tour('orig'); }, 400);
         } catch (e) {} return h;
       };
@@ -12336,7 +12338,7 @@
       else if (f.dataset.dsnm) { e.preventDefault(); NMQ.q = (document.getElementById('nmq') || {}).value || ''; render(); }
       else if (f.dataset.dsps) { e.preventDefault(); var v = ((document.getElementById('psq') || {}).value || '').trim(); var m = /^(.+?)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/.exec(v); var bk = m && (typeof parse === 'function' ? (parse(m[1] + ' 1') || {}).b || (parse(m[1] + ' 1') || {})[0] : m[1]); if (m && !KJV[bk]) bk = BOOKS.filter(function (x) { return x.toLowerCase().indexOf(m[1].toLowerCase()) === 0; })[0]; if (!m || !bk || !KJV[bk] || !KJV[bk][+m[2]]) { toast('Type a chapter, such as John 15 or Romans 8:1-11'); return; } PS.r = bk + ' ' + m[2] + (m[3] ? ':' + m[3] + (m[4] ? '-' + m[4] : '') : ''); PS.step = (psNotes().step) || 0; render(); }
     }, true);
-    window.__deep = { st: function () { return ST; }, nm: function () { return NM; }, loadST: loadST, loadNM: loadNM, notes: notesBody, same: sameEnglish, count: count, week: weekId, LN: LN, CC: CC, PS: PS, WT: WT, tours: TOURS };
+    window.__deep = { psKey: psKey, psNotes: psNotes, PQ: PQ, refsFor: refsFor, hl: hl, kp: kp, pr: pr, glossFix: glossFix, st: function () { return ST; }, nm: function () { return NM; }, loadST: loadST, loadNM: loadNM, notes: notesBody, same: sameEnglish, count: count, week: weekId, LN: LN, CC: CC, PS: PS, WT: WT, tours: TOURS };
   })();
 
   // 95b. Word Study's grammar tab: the Greek forms of every New Testament occurrence, now that the Greek text is in the app
@@ -12371,6 +12373,168 @@
       else box = '<div class="wzcard dsgf"><small>Greek forms in ' + s.n + ' New Testament occurrences</small>' + (Object.keys(s.T).length ? '<h4>Tense</h4>' + bars(s.T) + '<h4>Mood</h4>' + bars(s.M) + '<h4>Voice</h4>' + bars(s.V) : '') + (Object.keys(s.C).length ? '<h4>Case</h4>' + bars(s.C) : '') + '<p class="dim small">From STEPBible.org’s tagged Greek New Testament (CC BY 4.0). To see the form in a particular verse, turn on Original words in the reader and tap the word.</p></div>';
       return h.replace(/<div class="wzwarn"><b>Greek forms are not available yet<\/b>[\s\S]*?<\/div>/, box);
     };
+  })();
+
+  // 96. Hear each Hebrew and Greek word (the phone's own voices: modern Hebrew and modern Greek pronunciation), a word of
+  // the day (in the app and on the home-screen widget), and shared studies: husband and wife, or a group, can choose to
+  // share their answers to a 5-step study and read them side by side.
+  (function () {
+    var D = window.__deep; if (!D) return;
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var rer = function () { try { render(); } catch (e) {} };
+    var AX2 = function () { try { return window.AndroidExtras && typeof AndroidExtras.version === 'function' && AndroidExtras.version() >= 2 ? AndroidExtras : null; } catch (e) { return null; } };
+    var webVoice = function (lang) { try { var vs = speechSynthesis.getVoices() || []; return vs.filter(function (v) { var l = String(v.lang || '').toLowerCase(); return lang === 'he' ? /^(he|iw)/.test(l) : /^el/.test(l); })[0] || null; } catch (e) { return null; } };
+    var canSay = function () { return !!(AX2() || ('speechSynthesis' in window && window.SpeechSynthesisUtterance)); };
+    var clean = function (t, lang) { t = String(t || ''); if (lang === 'he') t = t.replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3\u05C6]/g, '').replace(/\u05BE/g, ' '); return t.replace(/[,.;:·׃\[\]()]/g, ' ').replace(/\s+/g, ' ').trim(); };
+    var LN = { he: 'Hebrew', el: 'Greek' };
+    var noteOnce = function () { if (!store.g('saytip', 0)) { store.s('saytip', 1); toast('You will hear modern pronunciation, from your phone’s own voice.'); } };
+    var say = function (t, lang, tries) {
+      t = clean(t, lang); if (!t) return;
+      var x = AX2();
+      if (x) {
+        var r = -1; try { r = x.ttsReady(lang); } catch (e) {}
+        if (r === 2) { try { if (x.speak(t, lang, 0.75)) { noteOnce(); return; } } catch (e) {} toast('The ' + LN[lang] + ' voice could not be played.'); return; }
+        if (r === 1 && (tries || 0) < 8) { setTimeout(function () { say(t, lang, (tries || 0) + 1); }, 400); return; }
+        if (r === 0) { askVoice(lang); return; }
+        toast('This phone has no ' + LN[lang] + ' voice. You can add one in Settings, under text-to-speech.'); return;
+      }
+      if ('speechSynthesis' in window) {
+        var v = webVoice(lang);
+        if (!v && (tries || 0) < 3) { setTimeout(function () { say(t, lang, (tries || 0) + 1); }, 300); return; }
+        if (!v) { toast('This browser has no ' + LN[lang] + ' voice.'); return; }
+        try { var u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 0.75; speechSynthesis.cancel(); speechSynthesis.speak(u); noteOnce(); } catch (e) {}
+      }
+    };
+    var askVoice = function (lang) {
+      var o = document.getElementById('dsvoice'); if (!o) { o = document.createElement('div'); o.id = 'dsvoice'; document.body.appendChild(o); }
+      o.innerHTML = '<div class="dstour"><div class="dstcard"><p><b>Add the ' + LN[lang] + ' voice</b></p><p>Your phone can read ' + LN[lang] + ' words aloud once its free ' + LN[lang] + ' voice is downloaded. Choose ' + LN[lang] + ' on the next screen, then come back.</p><div class="dsrow"><button class="dsb" data-act="dsvoicex">Not now</button><button class="dsb pri" data-act="dsvoicego">Download the voice</button></div></div></div>';
+    };
+    var btn = function (t, he, label) { return canSay() ? '<button class="dssay" data-act="say" data-t="' + e9(t) + '" data-l="' + (he ? 'he' : 'el') + '" aria-label="Listen to ' + e9(t) + '">' + (label || '') + '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' : ''; };
+    window.__say = { say: say, btn: btn, can: canSay };
+
+    // listen buttons on the word card, the flashcards, the letters, Word Detective and the couples challenge
+    if (typeof wordHtml === 'function') {
+      var wh0 = wordHtml; wordHtml = function (k) {
+        var h = wh0(k);
+        try { h = h.replace(/(<div class="olw1"><span class="(hebw|grk)"[^>]*>)([^<]*)(<\/span><span class="oltr">[^<]*<\/span>)<\/div>/g, function (m, a, cls, w, b) { return a + w + b + btn(w.replace(/&amp;/g, '&'), cls === 'hebw') + '</div>'; }); } catch (e) {}
+        return h;
+      };
+    }
+    var addSay = function () {
+      if (!canSay()) return;
+      document.querySelectorAll('.dsln .dsbig:not([data-say]), .dsln .dsex .hebw:not([data-say]), .dsln .dsex .grk:not([data-say]), .dsexp .hebw:not([data-say]), .dsexp .grk:not([data-say]), .dswod .dsbig:not([data-say])').forEach(function (el) {
+        el.setAttribute('data-say', '1'); var he = el.classList.contains('hebw'), t = el.textContent;
+        if (el.classList.contains('dsbig')) { if (/[\u0590-\u05FF]/.test(t)) he = true; else if (/[\u0370-\u03FF\u1F00-\u1FFF]/.test(t)) he = false; else return; if (/Final|^.{1,2}$|^[Α-Ω] [α-ω]/.test(t) && !el.closest('.dsfc') && !el.closest('.dswod')) return; }
+        el.insertAdjacentHTML('afterend', btn(t, he));
+      });
+    };
+
+    // the word of the day: the same word for everyone on a given day, from the key words and the first 100 words
+    var pool = null;
+    var buildPool = function () {
+      var ST = D.st(); if (!ST) return null; if (pool) return pool;
+      var P = [];
+      Object.keys(ST.kw).forEach(function (k) { var x = ST.kw[k]; P.push({ s: k, o: x[1], t: x[2], m: D.glossFix(x[3]), n: x[0] }); });
+      ['gr', 'he'].forEach(function (L) { ST.first[L].w.forEach(function (x) { if (!ST.kw[x[0]] && /:(V|N-[MFN]|N|A)$/.test(x[6] || '') && x[0] !== 'H3068') P.push({ s: x[0], o: x[1], t: x[2], m: D.glossFix(x[3]), r: x[5] }); }); });
+      // a fixed shuffle so the order never changes from one version to the next
+      var seed = 20261228; P.sort(function (a, b) { return a.s < b.s ? -1 : 1; });
+      for (var i = P.length - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; var j = seed % (i + 1); var t = P[i]; P[i] = P[j]; P[j] = t; }
+      return (pool = P);
+    };
+    var dayNo = function (dt) { dt = dt || new Date(); return Math.floor((dt.getTime() - dt.getTimezoneOffset() * 60000) / 864e5); };
+    var ymd = function (n) { var d = new Date(n * 864e5); return d.toISOString().slice(0, 10); };
+    var wordFor = function (n) { var P = buildPool(); return P ? P[((n % P.length) + P.length) % P.length] : null; };
+    window.__wordDays = function (count) {
+      if (!buildPool()) { D.loadST(); return null; }
+      var o = [], t = dayNo(); for (var i = 0; i < (count || 30); i++) { var w = wordFor(t + i); o.push({ d: ymd(t + i), o: clean(w.o, w.s[0] === 'H' ? 'he' : 'el') || w.o, t: w.t, m: w.m, s: w.s }); }
+      return o;
+    };
+    var wodHtml = function () {
+      var w = wordFor(dayNo()); if (!w) { D.loadST(rer); return ''; }
+      var he = w.s[0] === 'H', refs = w.r || (D.refsFor(w.s) || []).slice(0, 30).map(function (r) { return r[0] + ' ' + r[1] + ':' + r[2]; });
+      var short = refs.filter(function (r) { var p = D.pr(r); return p && D.kp(p.b, p.c, p.v).length < 200; }), r = D.pr(short[dayNo() % Math.max(1, short.length)] || refs[0]);
+      return '<section class="dswod"><small>Word of the day</small><div class="dswodw"><div class="dsbig ' + (he ? 'hebw' : 'grk') + '"' + (he ? ' dir="rtl"' : '') + '>' + e9(w.o) + '</div><div><b>' + e9(w.t) + '</b><span>“' + e9(w.m) + '”</span><small>' + (he ? 'Hebrew' : 'Greek') + '</small></div></div>' +
+        (w.n ? '<p>' + e9(w.n) + '</p>' : '') + (r ? '<blockquote class="sxq"><p>' + D.hl(r.b, r.c, r.v, w.s) + '</p><cite>' + e9(r.b + ' ' + r.c + ':' + r.v) + ' · KJV</cite></blockquote>' : '') +
+        '<div class="dsrow wrap"><button class="dsb" data-act="wsopen" data-k="' + e9(w.s) + '">Study this word</button><button class="dsb" data-act="wtrack" data-s="' + e9(w.s) + '">Track it</button></div></section>';
+    };
+    // the widget opens the app with "word:G26": open that word
+    try {
+      var p0 = window.parse;
+      if (typeof p0 === 'function') window.parse = function (s) { var m = /^word:([HG]\d+[a-zA-Z]?)$/.exec(String(s || '').trim()); if (m) { setTimeout(function () { act('wsopen', { k: m[1] }); }, 0); return null; } return p0.apply(this, arguments); };
+    } catch (e) {}
+
+    // shared studies
+    var SS = { groups: null, g: store.g('ssgrp', null), list: null, rows: null, key: '', busy: false, err: '' };
+    var mn = function () { return window.__manna; };
+    var signed = function () { var m = mn(); return !!(m && m.session && m.session()); };
+    var ssGroups = function (then) { var m = mn(); if (!signed()) return; if (SS.groups) return then && then(); m.rpc('together_my_groups', {}).then(function (g) { SS.groups = (g || []).filter(function (x) { return x.kind !== 'prayer'; }); if (!SS.groups.some(function (x) { return x.id === SS.g; })) SS.g = SS.groups[0] ? SS.groups[0].id : null; then && then(); }, function () { SS.groups = []; SS.err = 'Your groups could not be loaded.'; }); };
+    var ssRows = function () { var m = mn(), k = D.psKey(); if (!SS.g || !k) return; SS.key = k; m.rpc('study_shares_get', { p_group: SS.g, p_passage: k }).then(function (r) { if (D.psKey() !== k) return; SS.rows = r || []; paintShare(); }, function () { SS.rows = null; SS.err = 'Shared answers could not be loaded.'; paintShare(); }); };
+    var ssList = function () { var m = mn(); if (!SS.g) return; m.rpc('study_shares_list', { p_group: SS.g }).then(function (r) { SS.list = r || []; paintShare(); }, function () { SS.list = []; }); };
+    var mine = function () { return (SS.rows || []).filter(function (r) { return r.me; })[0]; };
+    var answers = function () { var N = D.psNotes(), o = {}; Object.keys(N).forEach(function (k) { if (/^[0-4]\.\d$/.test(k) && String(N[k]).trim()) o[k] = String(N[k]).slice(0, 3000); }); return o; };
+    var push = function (remove) {
+      var m = mn(), k = D.psKey(); if (!m || !SS.g || !k) return; SS.busy = true; paintShare();
+      m.rpc('study_share_set', { p_group: SS.g, p_passage: k, p_answers: remove ? null : answers() }).then(function () { SS.busy = false; SS.err = ''; if (!remove) toast('Your answers are shared with ' + gname()); ssRows(); }, function () { SS.busy = false; SS.err = 'That did not work. Check your connection and try again.'; paintShare(); });
+    };
+    var gname = function () { var g = (SS.groups || []).filter(function (x) { return x.id === SS.g; })[0]; return g ? g.name : 'your group'; };
+    var shareHtml = function () {
+      if (view !== 'pstudy') return '';
+      var k = D.psKey(), PS = D.PS;
+      if (!signed()) return k ? '<section class="dsshare"><h3 class="dsh3">Study together</h3><p class="mute">Sign in to share your answers with your husband or wife, or your group, and read theirs side by side.</p></section>' : '';
+      if (SS.groups === null) { ssGroups(function () { if (D.psKey()) ssRows(); else ssList(); }); return '<section class="dsshare"><p class="mute">Loading your groups…</p></section>'; }
+      if (!SS.groups.length) return k ? '<section class="dsshare"><h3 class="dsh3">Study together</h3><p class="mute">Start a reading group with your husband or wife in Upshifts Together, then you can share your answers here and read theirs side by side.</p><button class="dsb" data-act="together">Open Upshifts Together</button></section>' : '';
+      var sel = SS.groups.length > 1 ? '<label class="dsgsel">Group <select data-ssg="1">' + SS.groups.map(function (g) { return '<option value="' + e9(g.id) + '"' + (g.id === SS.g ? ' selected' : '') + '>' + e9(g.name) + '</option>'; }).join('') + '</select></label>' : '';
+      if (!k) { // start screen: studies shared in the group
+        if (SS.list === null) { ssList(); return ''; }
+        if (!SS.list.length) return '';
+        return '<section class="dsshare"><h3 class="dsh3">Shared in ' + e9(gname()) + '</h3>' + sel + '<div class="dslist">' + SS.list.map(function (x) { return '<button class="dsrowb" data-act="pstudy" data-r="' + e9(x.passage) + '"><b>' + e9(x.passage) + '</b><span>' + e9((x.names || []).join(', ')) + '</span></button>'; }).join('') + '</div></section>';
+      }
+      if (SS.key !== k) { SS.rows = null; ssRows(); }
+      var me = mine(), others = (SS.rows || []).filter(function (r) { return !r.me; });
+      var h = '<section class="dsshare"><h3 class="dsh3">Study together</h3>' + sel;
+      if (SS.err) h += '<p class="dserr">' + e9(SS.err) + '</p>';
+      if (!me) h += '<p class="mute">Share your answers for ' + e9(k) + ' with ' + e9(gname()) + '. Only people in the group can see them, and you can stop sharing at any time.</p><button class="dsb pri" data-act="ssshare"' + (SS.busy ? ' disabled' : '') + '>Share my answers</button>';
+      else h += '<p class="mute">Your answers are shared with ' + e9(gname()) + '. Changes you make are shared too.</p><button class="lnk" data-act="ssstop">Stop sharing</button>';
+      if (SS.rows && (others.length || me)) {
+        var st = PS.step, qs = D.PQ[st], cols = [{ me: true }].concat(others);
+        h += others.length ? '<div class="dsside">' + qs.map(function (q, j) { var key = st + '.' + j; return '<div class="dssq"><b>' + e9(q) + '</b><div class="dscols" style="--n:' + Math.min(cols.length, 3) + '">' + cols.map(function (r) { var a = (r.me ? D.psNotes()[key] : (r.answers || {})[key]) || ''; return '<div class="dscol' + (r.me ? ' me' : '') + '"><small>' + e9(r.me ? 'You' : r.name) + '</small><p>' + (a ? e9(a) : '<span class="mute">No answer yet</span>') + '</p></div>'; }).join('') + '</div></div>'; }).join('') + '</div>'
+          : '<p class="mute">When someone else in ' + e9(gname()) + ' shares this study, their answers appear here beside yours.</p>';
+      }
+      return h + '</section>';
+    };
+    var paintShare = function () {
+      if (view !== 'pstudy') return; var host = document.querySelector('#main .dsw'); if (!host) return;
+      var old = document.getElementById('dsshare'); var html = shareHtml();
+      if (!old) { old = document.createElement('div'); old.id = 'dsshare'; host.appendChild(old); }
+      old.innerHTML = html;
+    };
+    var syncT = null;
+    document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.dataset || !t.dataset.psq || view !== 'pstudy' || !mine()) return; clearTimeout(syncT); syncT = setTimeout(function () { var m = mn(), k = D.psKey(); if (m && SS.g && k) m.rpc('study_share_set', { p_group: SS.g, p_passage: k, p_answers: answers() }).catch(function () {}); }, 2500); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && view === 'pstudy' && D.psKey()) ssRows(); });
+    document.addEventListener('change', function (e) { var t = e.target; if (t && t.dataset && t.dataset.ssg) { SS.g = t.value; store.s('ssgrp', SS.g); SS.rows = null; SS.list = null; SS.key = ''; if (D.psKey()) ssRows(); else ssList(); paintShare(); } });
+
+    var r0 = render; render = function () {
+      var r = r0.apply(this, arguments);
+      try {
+        if ((view === 'shome' || (view === 'langs' && D.LN.t === 'hub')) && !document.querySelector('#main .dswod')) { var host = document.querySelector('#main .dsw'), h = wodHtml(); if (host && h) { var anchor = view === 'shome' ? host.querySelector('.dshome') : host.querySelector('.dsh3'); if (anchor) anchor.insertAdjacentHTML(view === 'shome' ? 'afterend' : 'beforebegin', h); } }
+        if (view === 'pstudy') paintShare();
+        if (view === 'langs' || view === 'shome' || view === 'read' || drawer) setTimeout(addSay, 0);
+      } catch (e) {}
+      return r;
+    };
+    var a0 = act; act = function (k, d) {
+      d = d || {};
+      if (k === 'say') { say(d.t, d.l === 'he' ? 'he' : 'el'); return; }
+      if (k === 'dsvoicex') { var o = document.getElementById('dsvoice'); if (o) o.innerHTML = ''; return; }
+      if (k === 'dsvoicego') { var o2 = document.getElementById('dsvoice'); if (o2) o2.innerHTML = ''; try { AndroidExtras.ttsInstall(); } catch (e) {} return; }
+      if (k === 'ssshare') { push(false); return; }
+      if (k === 'ssstop') { push(true); return; }
+      if (k === 'pstudy') { SS.rows = null; SS.key = ''; SS.list = null; }
+      if (k === 'psstep') SS.key = '';
+      if (k === 'psdone' && mine()) { var m = mn(), kk = D.psKey(); if (m && SS.g && kk) m.rpc('study_share_set', { p_group: SS.g, p_passage: kk, p_answers: answers() }).catch(function () {}); }
+      return a0.apply(this, arguments);
+    };
+    window.__deep2 = { SS: SS, wod: function () { return wordFor(dayNo()); }, pool: buildPool };
   })();
 
   // reopen a page the app's start-up list doesn't know about

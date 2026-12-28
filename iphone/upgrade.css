@@ -2699,3 +2699,18 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 @media (prefers-reduced-motion:reduce){.dspiece.no{animation:none}}
 
 .dsgf h4{margin:10px 0 4px;font-size:13px}.dsgb{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:8px;font-size:13px;margin:3px 0}.dsgb i{display:block;height:10px;border-radius:5px;background:var(--accent,#5b21b6);opacity:.75}.dsgb b{text-align:right;font-weight:500}
+
+/* 96 Listen, word of the day, shared studies */
+.dssay{display:inline-grid;place-items:center;width:34px;height:34px;margin:0 6px;border-radius:50%;border:1px solid rgba(127,127,127,.3);background:transparent;color:var(--accent,#5b21b6);cursor:pointer;vertical-align:middle}
+.dssay:active{transform:scale(.94)}.dsbig+.dssay{display:grid;margin:-4px auto 6px}
+.dswod{margin:16px 0;padding:16px 18px;border-radius:18px;border:1px solid color-mix(in srgb,var(--gold,#b7791f) 45%,transparent);background:color-mix(in srgb,var(--gold,#b7791f) 6%,transparent)}
+.dswod>small{opacity:.75}.dswodw{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dswod .dsbig{font-size:46px;margin:4px 0;text-align:left}
+.dswodw>div:last-child{display:flex;flex-direction:column}.dswodw b{font-size:17px}.dswodw small{opacity:.65}
+.dswod .dsbig+.dssay{display:inline-grid;margin:0}
+.dsshare{margin:18px 0;padding:16px;border-radius:18px;border:1px solid rgba(127,127,127,.25)}
+.dsside{margin-top:12px}.dssq{margin:14px 0}.dssq>b{display:block;margin-bottom:6px}
+.dscols{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.dscol{padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.06);min-width:0}.dscol.me{background:color-mix(in srgb,var(--accent,#5b21b6) 9%,transparent)}
+.dscol small{display:block;font-weight:600;opacity:.8;margin-bottom:4px}.dscol p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.dserr{color:#dc2626}
+@media (max-width:420px){.dscols{grid-template-columns:1fr}}
