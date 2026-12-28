@@ -552,7 +552,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
   </div>
   <div id="fpw" style="display:none"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div>
   <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal"><div id="mg-w"></div>
-  <div id="pc-w" style="display:none"><label>Pay with</label><div class="seg" id="pc-k" style="margin:4px 0"><button type="button" data-pc="mzn" class="on">MZN cash</button><button type="button" data-pc="usd">US dollars $</button></div><div id="pc-u" style="display:none"><div class="row"><div><label>Dollars paid ($)</label><input id="pc-d" type="number" inputmode="decimal" step="any" placeholder="e.g. 1500"></div><div><label>Rate (MZN per $1)</label><input id="pc-r" type="number" inputmode="decimal" step="any"></div></div><div class="calc" id="pc-c"></div></div></div>
+  <div id="pc-w" style="display:none"><label>Pay with</label><div class="seg" id="pc-k" style="margin:4px 0"><button type="button" data-pc="mzn" class="on">MZN cash</button><button type="button" data-pc="usd">US dollars $</button></div><div id="pc-u" style="display:none"><label>Amount paid ($)</label><input id="pc-d" type="number" inputmode="decimal" step="any" placeholder="e.g. 1000"><input id="pc-r" type="hidden"><div class="calc" id="pc-c"></div></div></div>
   <div id="usdw"><label>US dollars ($) · + in, − out (optional)</label><input id="f-usd" type="number" inputmode="decimal" step="any" placeholder="e.g. 500 bought · -200 sold or spent"></div>
   <div id="al-wrap" class="alx" style="display:none"><label class="alx-t"><input type="checkbox" id="al-on" style="width:auto;margin:0 8px 0 0"><b>🔒 Auto-Lock Price</b> <span id="al-st" class="tag">OFF</span></label>
    <div id="al-box" style="display:none"><div class="hint">Customer wants a higher price than today. Pay part now, keep the rest back until the market reaches their price.</div>
@@ -1122,10 +1122,10 @@ function drawR(){
  else if(!has){P.push([L.eq,"≈ "+f2(tr2(given/(pr||1)))+" g"]);if(hasTop)fh.forEach(function(k){P.push([(k.k=="init"?L.ini:L.tup+" "+k.n)+" · "+k.d.slice(8)+"/"+k.d.slice(5,7)+(k.ts?" "+k.ts:""),"MZN "+f0(k.amt)])})}
  else{P.push([L.fx,f2(T0.f)+" g × "+f0(pr)]);P.push([L.vg,f0(val)]);if(tops.length){P.push([L.ini+" · "+dmy(fe0.date),"MZN "+f0(Math.abs(fe0.mzn))]);tops.forEach(function(en,i){P.push([L.tup+" "+(i+1)+" · "+en.date.slice(8)+"/"+en.date.slice(5,7)+(en.ts?" "+en.ts:""),"MZN "+f0(Math.abs(en.mzn))])})}P.push([L.lf,"− "+f0(given)])}
  var PP=!fl&&R.pcs.some(function(p){return nv(p.price)>0});if(PP)P=[[cu?"Total das peças":"Total of pieces","MZN "+f0(given),1]];if(R.kind=="rcg"){PP=false;P=[[cu?"Peças":"Pieces",String(n)],[cu?"Peso seco total":"Total dry weight",f2(T0.d)+" g"],[cu?"Peso fino total":"Total fine weight",f2(T0.f)+" g",1]]}
- var UE=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null;if(UE&&UE.usdp)P.push([cu?"Pago em dólares":"Paid in US dollars","$"+f2(UE.usdp.u)+" @ "+f2(UE.usdp.r),1,"#17794b"]);
+ var UE=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null,USR=!!(UE&&UE.usdp&&!fl);if(USR){given=UE.usdp.u;var upg=T0.f>0?given/T0.f:0;P=[[cu?"Preço por g (USD)":"Price per g (USD)","$"+f2(upg),1],[L.fx,f2(T0.f)+" g × $"+f2(upg)],[cu?"Pago em":"Paid in",cu?"Dólares americanos":"US dollars"]]}
  if(cu&&!fl&&!R.kind&&R.from&&window.smTierFor){var TR=window.smTierFor(R.from);if(TR&&TR.t)P=P.concat([["Fornecedor "+TR.pt,TR.ic+" "+(TR.f>=1000?f2(TR.f/1000)+" kg":f2(TR.f)+" g")+" em "+new Date().getFullYear(),1,TR.c]])}
  var RE0=R.eid?S.entries.filter(function(q){return q.id==R.eid})[0]:null,RW=RE0&&RE0.raw,RB=null;if(RW&&RW.pcs&&RW.pcs.length&&!fl&&R.kind!="rcg"&&cu&&RW.cu){RB={t:rawT(RW)};RB.n=RB.t.P.length;RB.h=60+48+RB.n*52+(RB.n>1?58:0)+(RB.t.sm>0?92:26)}
- var WDS=(cu&&!fl&&R.kind!="rcg"&&R.kind!="lab"&&given>0)?ptWords(given):"",WDL=WDS?wrapW(x,"("+WDS+")","italic 24px "+F,760):[],WDH=WDS?66+WDL.length*30:0,ch=70+P.length*58,AH=AL?alH(AL,cu):0,H=(has?947+RH*n+(PP?44*n:0):781)+ch+(note?40:0)+AH+owH(R)+WDH+(RB?RB.h+36:0);c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);wm(x,W,H);
+ var WDS=(cu&&!fl&&!USR&&R.kind!="rcg"&&R.kind!="lab"&&given>0)?ptWords(given):"",WDL=WDS?wrapW(x,"("+WDS+")","italic 24px "+F,760):[],WDH=WDS?66+WDL.length*30:0,ch=70+P.length*58,AH=AL?alH(AL,cu):0,H=(has?947+RH*n+(PP?44*n:0):781)+ch+(note?40:0)+AH+owH(R)+WDH+(RB?RB.h+36:0);c.width=W;c.height=H;x.fillStyle="#fff";x.fillRect(0,0,W,H);wm(x,W,H);
  var g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,C.a);g.addColorStop(1,C.b);x.fillStyle=g;x.fillRect(0,0,W,130);if(cu){rtxt(x,ttl,50,66,"bold "+(ttl.length>16?32:40)+"px "+F,"#fff");rtxt(x,L.cp,50,104,"20px "+F,C.pt)}else{lgo(x,98,65,92);rtxt(x,R.to.toUpperCase(),160,64,"bold 44px "+F,"#fff");rtxt(x,ttl+" · "+L.cp,160,104,"22px "+F,C.pt)}
  if(R.no)rtxt(x,R.no,W-50,120,"bold 18px "+F,C.pt,"right");
  rtxt(x,L.dt,W-50,50,"20px "+F,C.pt,"right");rtxt(x,R.date+(R.ts?"  ·  "+R.ts:""),W-50,92,"bold "+(R.ts?30:36)+"px "+F,"#fff","right");
@@ -1152,7 +1152,7 @@ function drawR(){
   if(i<P.length-1){x.fillStyle=C.ln;x.fillRect(80,ry+50,740,2)}});
  var bl,ba;if(!fl){bl=L.paid;ba=given}else if(!has){bl=hasTop?L.ftot:L.flt;ba=given}else if(diff>0){bl=L.top;ba=diff}else if(diff<0){bl=L.chg;ba=-diff}else{bl=L.bal;ba=0}if((AL||R.pm)&&!fl&&R.kind!="lab")bl=cu?"PAGO AGORA":"PAID NOW";var RG0=R.kind=="rcg";if(RG0)bl=cu?"SEM PAGAMENTO":"NOT PAID";
  y+=ch+36;x.fillStyle=C.paid;x.beginPath();x.roundRect(50,y,800,130,18);x.fill();
- rtxt(x,bl,85,y+82,"bold "+(bl.length>14?28:bl.length>9?32:44)+"px "+F,C.pt);var pt=RG0?"FWT "+f2(T0.f)+" g":"MZN "+f0(ba),afs=bl.length>9?46:62;rtxt(x,pt,815,y+88,"bold "+afs+"px "+F,"#fff","right");
+ rtxt(x,bl,85,y+82,"bold "+(bl.length>14?28:bl.length>9?32:44)+"px "+F,C.pt);var pt=RG0?"FWT "+f2(T0.f)+" g":USR?"$"+f2(ba):"MZN "+f0(ba),afs=bl.length>9?46:62;rtxt(x,pt,815,y+88,"bold "+afs+"px "+F,"#fff","right");
  x.font="bold "+afs+"px "+F;var pw=x.measureText(pt).width;x.fillStyle="#fff";x.fillRect(815-pw,y+100,pw,4);x.fillRect(815-pw,y+110,pw,4);
  if(WDH){var gy=y+130+44;rtxt(x,"MZN "+given.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),450,gy,"bold 30px "+F,"#1f8a4c","center");WDL.forEach(function(l,i){rtxt(x,l,450,gy+34+i*30,"italic 24px "+F,"#1f8a4c","center")});y+=WDH}
  if(owH(R)){owDraw(x,y+150,C,F,cu);y+=owH(R)}
@@ -2542,7 +2542,7 @@ function drawE(){var c=$("rc"),x=c.getContext("2d"),W=900,F="system-ui,-apple-sy
  y=300;x.fillStyle=C.soft;x.beginPath();x.roundRect(50,y,800,ch,18);x.fill();rtxt(x,L.det,80,y+38,"bold 18px "+F,C.tx2);var ry=y+56;
  rows.forEach(function(r,i){rtxt(x,r[0],80,ry+36,"26px "+F,"#4a3a63");r[1].forEach(function(t,j){rtxt(x,t,820,ry+36+j*36,"bold 28px "+F,"#1d1626","right")});if(i<rows.length-1){x.fillStyle=C.ln;x.fillRect(80,ry+hs[i]-6,740,2)}ry+=hs[i]});
  y+=ch+36;x.fillStyle=C.paid;x.beginPath();x.roundRect(50,y,800,130,18);x.fill();
- var bl=L.al,pt="MZN "+f0(nv(R.paid)),afs=bl.length>9?46:62;rtxt(x,bl,85,y+82,"bold "+(bl.length>14?28:bl.length>9?32:44)+"px "+F,C.pt);rtxt(x,pt,815,y+88,"bold "+afs+"px "+F,"#fff","right");
+ var bl=L.al,pt=R.cur=="USD"?"$"+f2(nv(R.paid)):"MZN "+f0(nv(R.paid)),afs=bl.length>9?46:62;rtxt(x,bl,85,y+82,"bold "+(bl.length>14?28:bl.length>9?32:44)+"px "+F,C.pt);rtxt(x,pt,815,y+88,"bold "+afs+"px "+F,"#fff","right");
  x.font="bold "+afs+"px "+F;var pw=x.measureText(pt).width;x.fillStyle="#fff";x.fillRect(815-pw,y+100,pw,4);x.fillRect(815-pw,y+110,pw,4);
  y+=160;if(ownImg.complete&&ownImg.naturalWidth){var sw=210,sh=Math.round(sw*ownImg.naturalHeight/ownImg.naturalWidth);x.drawImage(ownImg,50,y+142-sh,sw,sh)}
  x.fillStyle="#1d1626";x.fillRect(50,y+146,330,2);rtxt(x,L.sig,50,y+178,"20px "+F,C.tx2);
@@ -2988,13 +2988,13 @@ document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.targe
 
 
 /* ===== Receipts for every Cash Book row + all-customers report ===== */
-function entRcp(e){var k=e.type=="cash"?"inc":"exp",r=S.receipts.filter(function(x){return x.eid==e.id&&(x.kind=="exp"||x.kind=="inc")})[0],amt=String(Math.abs(e.mzn)),who,ds;
+function entRcp(e){var k=e.type=="cash"?"inc":"exp",r=S.receipts.filter(function(x){return x.eid==e.id&&(x.kind=="exp"||x.kind=="inc")})[0],amt=e.usdp?String(e.usdp.u):String(Math.abs(e.mzn)),who,ds;
  if(e.alr){var o=S.entries.filter(function(x){return x.id==e.alr})[0];who=o?o.det.replace(/\s*@.*$/,""):"Customer";ds="Auto-Lock pending amount released"}
  else if(e.ek=="salary"){var q=(e.det||"").split(" · ");who=q[0];ds=q.slice(1).join(" · ")||"Salary"+(e.usd?" (USD "+f0(e.usd)+" @ "+e.rate+")":"")}
  else if(k=="inc"){who=e.det;ds=e.note||""}
  else{who=e.per||e.det;ds=(e.per?e.det:"")+(e.note&&e.note!=e.det?(e.per?" · ":"")+e.note:"")}
  var car=e.car&&k=="exp"?(S.vehicles||[]).filter(function(v){return v.id==e.car})[0]:null,pl=car?(car.plate||car.name):"";
- var f={kind:k,eid:e.id,ts:e.ts||"",dt:e.date,date:dmy(e.date),br:e.br,pm:"Cash",ds:ds,paid:amt,from:k=="inc"?who:"PZ Manica",to:k=="inc"?"PZ Manica":who,pl:pl,ar:e.alr?1:0};
+ var f={kind:k,eid:e.id,ts:e.ts||"",dt:e.date,date:dmy(e.date),br:e.br,pm:e.usdp?"US dollars":"Cash",cur:e.usdp?"USD":"",ds:ds,paid:amt,from:k=="inc"?who:"PZ Manica",to:k=="inc"?"PZ Manica":who,pl:pl,ar:e.alr?1:0};
  if(!r){f.no=nextNo(k);r=rec(f)}else{for(var z in f)if(z!="date"||!r.date)r[z]=f[z]}
  return r}
 var _open4=openRcp;openRcp=function(id){var e=S.entries.filter(function(x){return x.id==id})[0];
@@ -4557,24 +4557,25 @@ window.pyMerge=pyMerge;window.pyDayLine=pyDayLine;window.pyDetFix=pyDetFix;
 
 /* ===== v1.4.208: admin can pay a buy or an expense in US dollars ===== */
 var PCU=0;
-function pcRate(){var L=S.entries.filter(function(e){return e.ek=="fx"&&uv(e)}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id})[0];if(L){var m=String(L.note||"").match(/@\s*([\d.,]+)/);if(m)return+m[1].replace(/,/g,"")}return""}
+/* what our dollars cost us in MZN (average of the dollar purchases) — kept only for the profit and expense reports, never shown as an amount paid */
+function pcRate(){var m=0,u=0;S.entries.forEach(function(e){if(e.ek=="fx"&&uv(e)>0&&e.mzn<0){m+=-e.mzn;u+=uv(e)}});return u>0?m/u:(+(S.px&&S.px.rate)||0)}
 function usdOn2(br){var t=0;S.entries.forEach(function(e){if(!br||e.br==br)t+=uv(e)});return Math.round(t*100)/100}
 function pcShow(){var w=$("pc-w");if(w===NUL||!w)return;var ok=ADM&&(T=="buy"||T=="exp");w.style.display=ok?"":"none";if(!ok&&PCU)pcSet(0)}
-function pcSet(u){PCU=u?1:0;document.querySelectorAll("#pc-k [data-pc]").forEach(function(b){b.classList.toggle("on",(b.dataset.pc=="usd")==!!PCU)});$("pc-u").style.display=PCU?"":"none";$("l-amt").textContent=PCU?"Amount in MZN (worked out from the dollars)":"Amount (MZN)";if(PCU&&!$("pc-r").value)$("pc-r").value=pcRate();pcCalc()}
-function pcCalc(){if(!PCU)return;var d=num2($("pc-d").value),r=num2($("pc-r").value),br=$("f-br").value,have=usdOn2(br);if(d>0&&r>0){$("f-amt").value=Math.round(d*r);try{$("f-amt").dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}}
- $("pc-c").innerHTML=d>0&&r>0?"Pays <b>$"+f2(d)+"</b> = <b>MZN "+f0(Math.round(d*r))+"</b> at "+f2(r)+". Dollars at "+esc(br)+": <b>$"+f2(have)+"</b>"+(d>have+0.001?' <span style="color:#d6403f">— not enough dollars</span>':" → $"+f2(have-d)+" left"):"Dollars at "+esc(br)+": <b>$"+f2(have)+"</b>. Enter the dollars and the rate."}
+function pcSet(u){PCU=u?1:0;document.querySelectorAll("#pc-k [data-pc]").forEach(function(b){b.classList.toggle("on",(b.dataset.pc=="usd")==!!PCU)});$("pc-u").style.display=PCU?"":"none";$("l-amt").style.display=PCU?"none":"";$("f-amt").style.display=PCU?"none":"";var mg=$("mg-w");if(mg&&mg!==NUL)mg.style.display=PCU?"none":"";pcCalc()}
+function pcCalc(){if(!PCU)return;var d=num2($("pc-d").value),br=$("f-br").value,have=usdOn2(br),f=num("f-fwt");
+ $("pc-c").innerHTML="Dollars at "+esc(br)+": <b>$"+f2(have)+"</b>"+(d>0?" · paying <b>$"+f2(d)+"</b>"+(d>have+0.001?' <span style="color:#d6403f">— not enough dollars</span>':" → <b>$"+f2(have-d)+"</b> left")+(T=="buy"&&f>0?"<br>That is <b>$"+f2(d/f)+" per gram</b> of fine gold.":""):"")}
 document.querySelectorAll("#pc-k [data-pc]").forEach(function(b){b.onclick=function(){pcSet(b.dataset.pc=="usd")}});
-["pc-d","pc-r"].forEach(function(k){$(k).addEventListener("input",pcCalc)});
+["pc-d","f-fwt","f-wt","f-dwt"].forEach(function(k){var el=$(k);if(el&&el!==NUL)el.addEventListener("input",function(){setTimeout(pcCalc,40)})});
 var _sgPC=seg;seg=function(){_sgPC.apply(this,arguments);try{pcShow()}catch(e){}};
 var _svPC=$("save").onclick;$("save").onclick=function(){if(!PCU||!ADM||(T!="buy"&&T!="exp"))return _svPC.apply(this,arguments);
- var d=num2($("pc-d").value),r=num2($("pc-r").value);if(!(d>0)){toast("Enter the dollars paid");return}if(!(r>0)){toast("Enter the rate");return}var br=$("f-br").value,have=usdOn2(br);
+ var d=num2($("pc-d").value),r=pcRate();if(!(d>0)){toast("Enter the amount paid in dollars");return}var br=$("f-br").value,have=usdOn2(br);
  if(d>have+0.001&&!confirm("Only $"+f2(have)+" is recorded at "+br+", but you are paying $"+f2(d)+".\n\nSave anyway?"))return;
  $("f-amt").value=Math.round(d*r);var ty=T,ids={},eid0=EID;S.entries.forEach(function(e){ids[e.id]=1});window.__PCU=1;try{_svPC.apply(this,arguments)}finally{window.__PCU=0}
  var made=S.entries.filter(function(e){return!ids[e.id]&&e.type==ty});if(eid0&&!EID)made=S.entries.filter(function(e){return e.id==eid0});if(!made.length)return;var e=made[0],eq=Math.abs(e.mzn)||Math.abs(e.eqv||0);
  e.eqv=eq;if(ty=="buy")e.val=eq;e.mzn=0;e.ud=-d;e.usdp={u:d,r:r};S.px.usdOn=true;S.px.ts=Date.now();
- var rc=S.receipts.filter(function(x){return x.eid==e.id})[0];if(rc&&ty=="exp"){rc.pm="US dollars · $"+f2(d)+" @ "+f2(r)}
- save();try{usdBody()}catch(x){}rr();["pc-d"].forEach(function(k){$(k).value=""});pcSet(0);toast("💵 Paid $"+f2(d)+" (MZN "+f0(eq)+") · dollars at "+br+": $"+f2(usdOn2(br)))};
-var _sePC=startEdit;startEdit=function(id){_sePC.apply(this,arguments);try{var e=S.entries.filter(function(x){return x.id==id})[0];if(e&&e.usdp&&ADM){pcSet(1);$("pc-d").value=e.usdp.u;$("pc-r").value=e.usdp.r;pcCalc()}else pcSet(0)}catch(er){}};
+ var rc=S.receipts.filter(function(x){return x.eid==e.id})[0];if(rc&&ty=="exp"){try{entRcp(e)}catch(x){}}if(rc&&ty=="buy"){rc.cur="USD"}
+ save();try{usdBody()}catch(x){}rr();["pc-d"].forEach(function(k){$(k).value=""});pcSet(0);toast("💵 Paid $"+f2(d)+" · dollars left at "+br+": $"+f2(usdOn2(br)))};
+var _sePC=startEdit;startEdit=function(id){_sePC.apply(this,arguments);try{var e=S.entries.filter(function(x){return x.id==id})[0];if(e&&e.usdp&&ADM){pcSet(1);$("pc-d").value=e.usdp.u;pcCalc()}else pcSet(0)}catch(er){}};
 setTimeout(function(){try{pcShow()}catch(e){}},700);
 window.usdOn2=usdOn2;
 
@@ -7492,7 +7493,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=208,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=209,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
