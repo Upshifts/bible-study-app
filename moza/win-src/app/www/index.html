@@ -510,6 +510,19 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 #vodx .vp{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.6);font-weight:800}
 @media(min-width:900px){.vx .vq{font-size:26px}#vodx .vx .vq{font-size:32px}}
 </style>
+<style>
+/* v1.4.213 opening screen: English + Portuguese together, press to pause */
+.vx .vbi{display:flex;flex-direction:column;gap:0}
+.vx .vlg{font-size:10px;letter-spacing:.22em;font-weight:800;color:#d8b4fe;opacity:.85;margin-top:4px}
+.vx .vq2{font-family:Georgia,"Times New Roman",serif;font-size:19px;line-height:1.45;font-style:italic;margin:8px 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.vx .vdv{height:1px;margin:14px 18%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent)}
+#lgn .lc .vx .vq2{font-size:15px;text-shadow:none}#lgn .lc .vx .vlg{color:#6a4fc0}#lgn .lc .vx .vdv{background:linear-gradient(90deg,transparent,rgba(90,60,180,.35),transparent)}
+#lgn .ldw .vx{padding:22px 20px 16px}
+#lgn .ldw .ps{display:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;color:#a5f3fc;margin-top:4px}
+#lgn .ldw .vgo{display:none;margin:18px auto 0;padding:14px 38px;border-radius:30px;border:0;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(90deg,#7c3aed,#06b6d4);box-shadow:0 12px 30px rgba(124,58,237,.45);width:auto}
+#lgn.held .ldw .ps,#lgn.held .ldw .vgo{display:block}#lgn.held .ldbar,#lgn.held .vh{display:none}
+#lgn.held .vx:before{animation-play-state:paused}
+</style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="ldbar"><i></i></div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
 <div id="flm" class="mdl"><div class="mdc" id="flm-c"></div></div>
@@ -2178,6 +2191,23 @@ function ldLayout(){var g=$("lgn");if(!g)return;var h=new Date().getHours(),gr=h
  g.innerHTML='<div class="ldw"><div class="lo">◆</div><div class="gr2">'+gr+'</div><div class="dt">'+d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'</div><div class="ldbar"><i></i></div>'+vodCard(vodLang())+'</div>'}
 var _lgS=lgShow;lgShow=function(m){var r=_lgS.apply(this,arguments);try{if(m=="load")ldLayout();else $("lgn").classList.remove("ldx")}catch(e){}return r};
 try{if(document.body.classList.contains("lk")&&/Connecting|ldbar/.test($("lgn").innerHTML)&&!$("lg-u"))ldLayout()}catch(e){}
+
+/* v1.4.213 bilingual card + press-to-pause on the opening screen only */
+vodCard=function(l,full){var e=vodGet("en"),p=vodGet("pt");return'<div class="vx" data-vx="1"><div class="vk">✦ Verse of the day ✦</div><div class="vbi"><div class="vlg">ENGLISH · KJV</div><div class="vq2">“'+esc(e.t)+'”</div><div class="vr">'+esc(e.r)+'</div><div class="vdv"></div><div class="vlg">PORTUGUÊS · ALMEIDA 1911</div><div class="vq2">“'+esc(p.t)+'”</div><div class="vr">'+esc(p.r)+'</div></div><div class="vh">Tap to pause · Toque para pausar</div></div>'};
+vodHTML=function(){try{return vodCard()}catch(e){return""}};
+vodOpen=function(){};vodSet=function(){};var LDT0=0;
+ldLayout=function(){var g=$("lgn");if(!g)return;if(g.classList.contains("ldx")&&g.querySelector(".ldw"))return;var h=new Date().getHours(),gr=h<12?"Good morning":h<17?"Good afternoon":"Good evening",d=new Date();g.classList.add("ldx");LDT0=Date.now();
+ g.innerHTML='<div class="ldw"><div class="lo">◆</div><div class="gr2">'+gr+'</div><div class="dt">'+d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'</div><div class="ldbar"><i></i></div><div class="ps">⏸ Paused · Pausado</div>'+vodCard()+'<button type="button" class="vgo" id="ldgo">Continue · Continuar ›</button></div>'};
+function ldHold(){var g=$("lgn");if(!g||!g.classList.contains("ldx"))return;window.VODHOLD=1;g.classList.add("held")}
+function ldGo(){window.VODHOLD=0;var g=$("lgn");if(g)g.classList.remove("held");var q=window.__LOQ;if(q){window.__LOQ=null;_loOK(q[0],q[1])}}
+function ldDown(e){var g=$("lgn");if(!g||!g.classList.contains("ldx")||!document.body.classList.contains("lk"))return;var t=e.target;if(t&&t.closest&&t.closest("#ldgo")){e.preventDefault();ldGo();return}if(t&&t.closest&&t.closest("#lgn"))ldHold()}
+document.addEventListener("pointerdown",ldDown,true);document.addEventListener("touchstart",ldDown,{capture:true,passive:false});
+document.addEventListener("click",function(e){var t=e.target;if(t&&t.closest&&t.closest("#ldgo")){e.preventDefault();ldGo()}},true);
+var _loOK=loginOK;loginOK=function(u,st){var g=$("lgn"),onLd=g&&g.classList.contains("ldx")&&document.body.classList.contains("lk"),wait=onLd?Math.max(0,2500-(Date.now()-LDT0)):0;
+ if(onLd&&(window.VODHOLD||wait)){window.__LOQ=[u,st];if(!window.VODHOLD)setTimeout(function(){if(!window.VODHOLD&&window.__LOQ){var q=window.__LOQ;window.__LOQ=null;_loOK(q[0],q[1])}},wait);return}
+ return _loOK.apply(this,arguments)};
+var _lgS2=lgShow;lgShow=function(m){var g=$("lgn");if(m=="load"&&g&&g.classList.contains("ldx")&&g.querySelector(".ldw")){LGM="load";return}if(m!="load"&&g){g.classList.remove("held");window.VODHOLD=0}return _lgS2.apply(this,arguments)};
+try{var g0=$("lgn");if(g0&&g0.classList.contains("ldx")){g0.classList.remove("ldx");ldLayout()}}catch(e){}
 
 function lgGreet(){var h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
 function lgShow(m,msg){LGM=m;var su=m=="setup"||m=="reset",h='<div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span>'+lgGreet()+'</span></h2><small>'+(m=="setup"?"Create the admin login":m=="reset"?"Reset the admin password":m=="login"?"Sign in to continue":"")+'</small></div>';
@@ -7572,7 +7602,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=212,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=213,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
