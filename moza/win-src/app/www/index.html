@@ -695,6 +695,11 @@ body.cchome #lvg{display:none!important}
 #cap221 .cr .ac .blk{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}#cap221 .cr .ac .ub{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 45%,transparent)}
 #cap221 .cr.isb{opacity:.65}
 #cap221 .pwb label{margin-top:8px}
+#cap221 .spb{position:sticky;top:64px;z-index:5;padding:12px;border-radius:14px;margin:0 0 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 22%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+#cap221 .spb .r{display:flex;gap:6px;align-items:center;margin-top:8px}#cap221 .spb input{flex:1;margin:0;font-size:18px;font-weight:800}#cap221 .spb button{margin:0;width:auto;padding:10px 12px;font-size:12.5px}
+#cap221 .cr .ck{width:22px;height:22px;flex:none;accent-color:var(--gold)}
+#cap221 .cr .sp{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--acc)}
+#cap221 .cr.sel{background:color-mix(in srgb,var(--gold) 8%,transparent);border-radius:10px}
 </style>
 <style id="cm222css">
 .cmh{border-radius:16px;padding:12px;margin:0 0 10px;background:linear-gradient(150deg,color-mix(in srgb,var(--pos) 16%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--pos) 45%,transparent)}
@@ -2378,7 +2383,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 try{theme()}catch(e){}setInterval(function(){try{var a=document.documentElement.getAttribute("data-theme");if(pro218()!="user"&&a!="golddesk"&&a!="goldledger")theme()}catch(e){}},2000);
 
 /* ===== v1.4.221: Customer app (PZ Clientes) · price sent to customers, who looked, block ===== */
-var CAP={api:"https://moza-clients.nnorest08.workers.dev",web:"https://upshifts.github.io/bible-study-app/moza/cliente/",apk:"https://upshifts.github.io/bible-study-app/moza/cliente/PZ-Clientes.apk",d:null,q:"",busy:0,sent:null,st:null};
+var CAP={sel:{},sm:false,api:"https://moza-clients.nnorest08.workers.dev",web:"https://upshifts.github.io/bible-study-app/moza/cliente/",apk:"https://upshifts.github.io/bible-study-app/moza/cliente/PZ-Clientes.apk",d:null,q:"",busy:0,sent:null,st:null};
 function capKey(){try{return localStorage.getItem("cap221k")||""}catch(e){return""}}
 function capOn(){return !!window.ADM&&!document.body.classList.contains("na")}
 function capReq(p,b,k){return fetch(CAP.api+p,{method:b?"POST":"GET",headers:Object.assign({"X-Key":k!=null?k:capKey()},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,cache:"no-store"}).then(function(r){return r.json()})}
@@ -2401,14 +2406,16 @@ function capPaint(){var host=document.getElementById("cap221");if(!host)return;v
  var C=D.customers||[],lt=C.filter(function(c){return (VS[c.id]||[]).some(function(t){return t>=T})}).length,bl=C.filter(function(c){return c.blocked}).length,live=C.filter(function(c){return c.last_seen&&Date.now()-c.last_seen<90000&&!c.blocked}).length;
  if(em)em.textContent=C.length+" customers · "+lt+" looked today"+(live?" · "+live+" online":"");
  var sp=CAP.sent,cur=capPx(),same=sp&&sp.price==cur.price&&!!sp.locked==cur.locked;
+ var SP={};(D.cprices||[]).forEach(function(x){SP[x.cid]=x});var nsp=Object.keys(SP).length,nsel=Object.keys(CAP.sel).filter(function(k){return CAP.sel[k]}).length;
  var q=CAP.q.toLowerCase(),L=C.filter(function(c){return!q||(c.name+" "+c.phone).toLowerCase().indexOf(q)>=0});
  var h='<div id="cap-cm"></div><div class="now"><div><small>Customers see now</small><b>'+(sp&&sp.price?f0(sp.price)+" MZN/g":"—")+'</b><small>'+(sp?(sp.locked?"🔒 locked"+(sp.lockedAt?" "+esc(sp.lockedAt):""):"price of the moment")+" · sent "+capAgo(sp.t):"not sent yet")+(same?" · ✓ same as your price":" · ⚠ your price is "+f0(cur.price))+'</small></div><button class="go" type="button" id="cap-send">Send price now</button></div>';
  h+='<div class="k3"><div><small>Customers</small><b>'+C.length+'</b></div><div><small>Looked today</small><b>'+lt+'</b></div><div><small>Blocked</small><b style="color:'+(bl?"var(--neg)":"inherit")+'">'+bl+'</b></div></div>';
  var msg=encodeURIComponent("Olá! Veja o nosso preço do dia e o mercado ao vivo na app PZ Clientes:\n"+CAP.web+"\nAndroid (app): "+CAP.apk);
  h+='<div class="sh"><a href="https://wa.me/?text='+msg+'" target="_blank">💬 Send app on WhatsApp</a><button type="button" id="cap-cp">🔗 Copy link</button><a href="'+CAP.apk+'" target="_blank">📲 Android app</a></div>';
+ h+=CAP.sm?'<div class="spb"><b>⭐ Different price for selected customers</b><div class="hint" style="margin:2px 0 0">Tick customers below, type their price for today, then send. Everyone else keeps seeing '+f0(cur.price)+' MZN/g. Special prices end at midnight.</div><div class="r"><input id="cap-sp" type="number" inputmode="numeric" placeholder="MZN per g"><button class="go" type="button" id="cap-spgo">Send to '+nsel+'</button></div><div class="r"><button class="alt" type="button" id="cap-spall">Select all</button><button class="alt" type="button" id="cap-spnone">None</button><button class="alt" type="button" id="cap-spclr">Remove special</button><button class="alt" type="button" id="cap-spx">Done</button></div></div>':'<button class="alt" type="button" id="cap-spon" style="margin:0 0 10px">⭐ Give some customers a different price'+(nsp?' · '+nsp+' have one today':'')+'</button>';
  h+='<input id="cap-q" placeholder="Search name or phone" value="'+esc(CAP.q)+'" style="margin-bottom:6px">';
  h+=L.length?L.map(function(c){var v=VS[c.id]||[],vt=v.filter(function(t){return t>=T}),on=c.last_seen&&Date.now()-c.last_seen<90000&&!c.blocked,ph=String(c.phone||"").replace(/[^\d]/g,"");if(ph&&ph.length<=9)ph="258"+ph;
-  return'<div class="cr'+(c.blocked?" isb":"")+'"><div class="t">'+(on?'<span class="on" title="Online now"></span>':'')+'<b>'+esc(c.name)+'</b>'+(c.blocked?'<span class="bk">BLOCKED</span>':'')+'</div>'+
+  var spx=SP[c.id];return'<div class="cr'+(c.blocked?" isb":"")+(CAP.sm&&CAP.sel[c.id]?" sel":"")+'"><div class="t">'+(CAP.sm?'<input type="checkbox" class="ck" data-csel="'+esc(c.id)+'"'+(CAP.sel[c.id]?" checked":"")+'>':'')+(on?'<span class="on" title="Online now"></span>':'')+'<b>'+esc(c.name)+'</b>'+(spx?'<span class="sp">⭐ '+f0(spx.price)+' today</span>':'')+(c.blocked?'<span class="bk">BLOCKED</span>':'')+'</div>'+
   '<div class="m">'+esc(c.phone||"")+' · 👀 last looked '+capAgo(c.last_seen)+' · '+vt.length+' today · '+(c.views||0)+' total · joined '+new Date(c.created).toLocaleDateString("en-GB")+'</div>'+
   (vt.length?'<div class="vw">'+vt.slice(0,12).map(function(t){return'<span>'+capHm(t)+'</span>'}).join("")+(vt.length>12?'<span>+'+(vt.length-12)+'</span>':'')+'</div>':'')+
   '<div class="ac">'+(c.blocked?'<button type="button" class="ub" data-cub="'+esc(c.id)+'">✓ Unblock</button>':'<button type="button" class="blk" data-cbk="'+esc(c.id)+'">⛔ Block</button>')+(ph?'<a href="https://wa.me/'+ph+'" target="_blank">💬 WhatsApp</a><a href="tel:+'+ph+'">📞 Call</a>':'')+'<button type="button" data-cdl="'+esc(c.id)+'" style="margin-left:auto">✕</button></div></div>'}).join(""):'<div class="hint" style="text-align:center">'+(C.length?"No match":"No customers yet. Send them the app.")+'</div>';
@@ -2417,6 +2424,12 @@ function capMount(){var cu=document.getElementById("t-cu");if(!cu)return;var d=d
   d.addEventListener("toggle",function(){if(d.open)capLoad()});
   d.addEventListener("input",function(e){if(e.target.id=="cap-q"){CAP.q=e.target.value;capPaint()}});
   d.addEventListener("click",function(e){var t=e.target;if(t.id=="cap-send"){capPush(true);return}if(t.id=="cap-cp"){try{navigator.clipboard.writeText(CAP.web);toast("Link copied")}catch(er){prompt("Copy this link",CAP.web)}return}
+   if(t.id=="cap-spon"){CAP.sm=true;CAP.sel={};capPaint();return}if(t.id=="cap-spx"){CAP.sm=false;CAP.sel={};capPaint();return}
+   if(t.id=="cap-spall"){(CAP.d.customers||[]).forEach(function(c){if(!c.blocked)CAP.sel[c.id]=true});capPaint();return}if(t.id=="cap-spnone"){CAP.sel={};capPaint();return}
+   var ck=t.closest("[data-csel]");if(ck){CAP.sel[ck.dataset.csel]=ck.checked;var keep=(document.getElementById("cap-sp")||{}).value;capPaint();var sp2=document.getElementById("cap-sp");if(sp2&&keep)sp2.value=keep;return}
+   if(t.id=="cap-spgo"||t.id=="cap-spclr"){var ids=Object.keys(CAP.sel).filter(function(k){return CAP.sel[k]});if(!ids.length){toast("Tick the customers first");return}var pz=t.id=="cap-spclr"?0:Math.round(+document.getElementById("cap-sp").value||0);if(t.id=="cap-spgo"&&!(pz>0)){toast("Type the price first");return}
+    if(!confirm(pz?"Send "+f0(pz)+" MZN/g to "+ids.length+" customer"+(ids.length>1?"s":"")+" for today?":"Remove the special price for "+ids.length+" customer"+(ids.length>1?"s":"")+"? They will see your normal price."))return;
+    capReq("/admin/cprice",{ids:ids,price:pz}).then(function(j){if(j&&j.ok){toast(pz?"⭐ "+ids.length+" customer"+(ids.length>1?"s":"")+" now see "+f0(pz)+" MZN/g":"Special price removed");CAP.sel={};CAP.sm=false;capLoad()}else toast("Could not send")}).catch(function(){toast("No internet")});return}
    if(t.id=="cap-pgo"){var p1=document.getElementById("cap-p1").value,p2e=document.getElementById("cap-p2"),pe=document.getElementById("cap-pe");if(p1.length<6){pe.textContent="Use at least 6 characters.";return}if(p2e&&p2e.value!==p1){pe.textContent="The two passwords are not the same.";return}
     var go=function(){capReq("/admin/state",null,p1).then(function(st){if(st.auth){try{localStorage.setItem("cap221k",p1)}catch(er){}CAP.st=st;toast("🔓 Customer app unlocked");capLoad()}else pe.textContent="Wrong password."})};
     if(p2e)capReq("/admin/setup",{},p1).then(function(j){if(j.ok)go();else pe.textContent=j.err=="already set"?"A password was already created. Enter it instead.":"Could not create the password."}).catch(function(){pe.textContent="No internet."});else go();return}
@@ -8096,7 +8109,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=222,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=223,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
