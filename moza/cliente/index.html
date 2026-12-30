@@ -82,6 +82,16 @@ select{width:100%;padding:14px;font-size:16px;border-radius:14px;border:1px soli
 <body>
 <div class="wrap" id="app"></div>
 <script>
+/* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
+var CB=3,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
+(function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
+ var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
+function updCheck(now){if(!IN_APP)return;fetch(UPD_URL+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/var CB=(\d+)/);if(!m||+m[1]<=CB||t.length<5000||t.indexOf("</html>")<0)return;try{localStorage.setItem("mzc_html",t)}catch(e){return}
+ if(now&&!document.querySelector(".sheet"))location.reload()}).catch(function(){})}
+</script>
+<script>
+if(!window.__SKIP)(function(){
 var API="https://moza-clients.nnorest08.workers.dev";
 var ST={u:null,price:null,mk:null,tf:"15m",last:0,seenAt:0,blocked:false};
 try{ST.u=JSON.parse(localStorage.getItem("mzc_u")||"null")}catch(e){}
@@ -181,6 +191,9 @@ window.addEventListener("resize",function(){draw(1)});
 /* inside the Android app: switch off the owner price reminders of the shared app shell */
 try{if(window.MozaApp){if(MozaApp.remind)MozaApp.remind(false);if(MozaApp.priceSet){var _d=new Date();MozaApp.priceSet(_d.getFullYear()+"-"+String(_d.getMonth()+1).padStart(2,"0")+"-"+String(_d.getDate()).padStart(2,"0"))}}}catch(e){}
 if(ST.u)main();else login();
+var T0=Date.now();setTimeout(function(){updCheck(Date.now()-T0<9000)},1500);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)updCheck(true)});
+})();
 </script>
 </body>
 </html>
