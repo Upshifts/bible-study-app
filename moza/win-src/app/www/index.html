@@ -603,7 +603,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
    <div class="calc" id="calc">Enter DWT and WT to get Perc and FWT.</div><div id="pur-w"></div>
    <button class="alt" id="addpc" type="button" style="margin-top:8px">＋ Add this piece, then enter another</button><div id="tray"></div>
   </div>
-  <div id="fpw" style="display:none"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div>
+  <div id="fpw" style="display:none"><label>Price</label><div class="seg" id="fpk" style="margin:4px 0"><button type="button" data-fk="now" class="on">Set price now</button><button type="button" data-fk="later">Set when gold comes</button></div><div id="fpnw"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div><div class="calc" id="fplh" style="display:none">No price now. The price per g is set on the day the customer brings the gold.</div><label>Terms · float must be settled by</label><div class="seg" id="fdk" style="margin:4px 0"><button type="button" data-fd="1">1 day</button><button type="button" data-fd="2" class="on">2 days</button><button type="button" data-fd="3">3 days</button><button type="button" data-fd="7">7 days</button></div><input id="f-due" type="date"><div class="hint" id="f-dueh"></div></div>
   <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal"><div id="mg-w"></div>
   <div id="pc-w" style="display:none"><label>Pay with</label><div class="seg" id="pc-k" style="margin:4px 0"><button type="button" data-pc="mzn" class="on">MZN cash</button><button type="button" data-pc="usd">US dollars $</button></div><div id="pc-u" style="display:none"><label>Amount paid ($)</label><input id="pc-d" type="number" inputmode="decimal" step="any" placeholder="e.g. 1000"><input id="pc-r" type="hidden"><div class="calc" id="pc-c"></div></div></div>
   <div id="usdw"><label>US dollars ($) · + in, − out (optional)</label><input id="f-usd" type="number" inputmode="decimal" step="any" placeholder="e.g. 500 bought · -200 sold or spent"></div>
@@ -2182,6 +2182,69 @@ function vodHTML(){try{var v=vodPick();if(!document.getElementById("vodcss")){va
  return'<div class="vod" style="margin:16px 4px 4px;padding:22px 18px 16px;border-radius:24px;border:1px solid rgba(130,96,230,.38);background:linear-gradient(135deg,rgba(168,85,247,.14),rgba(255,255,255,.55) 45%,rgba(34,211,238,.18));box-shadow:0 12px 30px rgba(90,50,170,.22),inset 0 1px 0 rgba(255,255,255,.7);text-align:center"><div class="vdv"></div><div class="vdt"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6a4fc0;font-weight:700;margin-bottom:10px">✦ Verse of the day ✦</div><div style="font-size:16px;line-height:1.55;font-style:italic;font-weight:600;color:#2a1a55">“'+esc(v[1])+'”</div><div style="margin-top:10px;font-size:12.5px;font-weight:800;color:#5b3fb8;letter-spacing:.04em">'+esc(v[0])+' · KJV</div></div></div>'}catch(e){return""}}
 try{var _vq=document.querySelector("#lgn .lc");if(_vq&&!_vq.querySelector(".vod"))_vq.insertAdjacentHTML("beforeend",vodHTML())}catch(e){}
 
+/* ===== v1.4.215: floats with the price set on delivery, and settle-by terms (default 2 days), shown on the receipt ===== */
+var FPK="now",FDD=2;
+function fdAdd(d,n){var t=new Date((d||today())+"T12:00:00");t.setDate(t.getDate()+n);return ymd(t)}
+function fdDays(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)}
+function fdNice(d,cu){try{return new Date(d+"T12:00:00").toLocaleDateString(cu?"pt-PT":"en-GB",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})}catch(e){return dmy(d)}}
+function fp215Sync(){var k=FPK=="later";document.querySelectorAll("#fpk button").forEach(function(b){b.classList.toggle("on",b.dataset.fk==FPK)});$("fpnw").style.display=k?"none":"block";$("fplh").style.display=k?"block":"none";
+ var base=$("f-date").value||today(),due=$("f-due").value;document.querySelectorAll("#fdk button").forEach(function(b){b.classList.toggle("on",due==fdAdd(base,+b.dataset.fd))});
+ var n=due?fdDays(base,due):0;$("f-dueh").textContent=due?"Settle by "+fdNice(due)+" · "+(n==1?"1 day":n+" days")+" from the float date.":""}
+function fpReset(){FPK="now";FDD=2;if($("f-due"))$("f-due").value=fdAdd($("f-date").value||today(),2);fp215Sync()}
+$("fpk").onclick=function(e){var b=e.target.closest("[data-fk]");if(!b)return;FPK=b.dataset.fk;fp215Sync()};
+$("fdk").onclick=function(e){var b=e.target.closest("[data-fd]");if(!b)return;FDD=+b.dataset.fd;$("f-due").value=fdAdd($("f-date").value||today(),FDD);fp215Sync()};
+$("f-due").addEventListener("input",fp215Sync);
+$("f-date").addEventListener("change",function(){if(T=="flt"){$("f-due").value=fdAdd($("f-date").value||today(),FDD||2);fp215Sync()}});
+var _rs215=reset;reset=function(){var r=_rs215.apply(this,arguments);try{fpReset()}catch(e){}return r};
+setTimeout(function(){try{fpReset()}catch(e){}},300);
+/* saving: remember the terms on the Cash Book row and on the float receipt */
+var FPEND=null;
+$("save").addEventListener("click",function(){FPEND=T=="flt"?{pl:FPK=="later",due:$("f-due").value||fdAdd($("f-date").value||today(),2)}:null;setTimeout(function(){FPEND=null},0)},true);
+var _add215=add;add=function(ty){var e=_add215.apply(this,arguments);try{if(ty=="flt"&&FPEND&&e){e.due=FPEND.due;if(FPEND.pl){e.pl=1;e.price=0}else delete e.pl}}catch(er){}return e};
+var _mk215=mkFloat;mkFloat=function(e){var r=_mk215.apply(this,arguments);try{if(e.due)r.due=e.due;if(e.pl){r.pl=1;r.price="";r.w="";r.d="";r.r=""}}catch(er){}return r};
+/* old floats: settle-by = float date + 2 days */
+function flDue(e){var r=flRec(e);return(r&&r.due)||e.due||fdAdd(e.date,2)}
+function flLate(x){return!!(x.open&&today()>flDue(x.e))}
+function flDueTxt(x){var d=flDue(x.e);if(!x.open)return dm2(d);var n=fdDays(today(),d);return dm2(d)+'<div class="tag" style="font-size:11px">'+(n<0?"⚠ "+(-n)+" day"+(n==-1?"":"s")+" late":n==0?"due today":"in "+n+" day"+(n==1?"":"s"))+'</div>'}
+/* price on delivery: the price is taken from today's price when the first piece comes in (can be changed on the receipt) */
+function fpFill(){if(!R||R.kind!="flt"||!R.pl||R.settled||nv(R.price))return;var f=0;(R.pcs||[]).forEach(function(p){f+=nv(p.fwt)});if(!(f>0))return;
+ R.price=String(Math.round(buyPx()/10)*10);R.w=String(S.px.world||"");R.d=String(S.px.disc||"");R.r=String(S.px.rate||"");R.pxd=today();
+ ["price","w","d","r"].forEach(function(k){var i=document.querySelector('#rcform [data-k="'+k+'"]');if(i)i.value=R[k]});try{persist()}catch(e){}}
+/* drawing: no price line while the price is open, plus the settle-by terms */
+var _dr215=drawR;drawR=function(){if(!R||R.kind!="flt"){return _dr215.apply(this,arguments)}try{fpFill()}catch(e){}
+ var x0=CanvasRenderingContext2D.prototype,fT=x0.fillText,cu=RV=="cu",open=!R.settled,pl=R.pl&&!nv(R.price),due=R.due||(function(){var e=S.entries.filter(function(q){return q.id==R.eid})[0];return e?(e.due||fdAdd(e.date,2)):""})();
+ var settledLate=R.settled&&due&&R.sdt&&R.sdt>due;
+ R.__fx={pl:pl,due:due,cu:cu,open:open};var r;try{r=_dr215.apply(this,arguments)}finally{delete R.__fx}
+ try{if(due)fpTerms(cu,due,pl,open)}catch(e){}return r};
+/* adds a terms panel under the receipt (re-draws taller canvas copy) */
+function fpTerms(cu,due,pl,open){var c=$("rc");if(!c||!c.width)return;var W=c.width,H=c.height,F="system-ui,-apple-system,'Segoe UI',sans-serif",n=fdDays(R.dt||today(),due);
+ var L1=cu?"TERMOS":"TERMS",lines=[];
+ if(open){lines.push([cu?"Acertar até":"Settle by",fdNice(due,cu)+"  ("+(n==1?(cu?"1 dia":"1 day"):n+(cu?" dias":" days"))+")",1]);
+  if(pl)lines.push([cu?"Preço por g":"Price per g",cu?"Definido na entrega do ouro":"Set when the gold is delivered",0]);
+  var t=cu?(pl?"O adiantamento deve ser acertado com ouro até "+fdNice(due,cu)+". O preço por grama é definido no dia da entrega.":"O adiantamento deve ser acertado com ouro até "+fdNice(due,cu)+"."):(pl?"This float must be settled with gold by "+fdNice(due,cu)+". The price per gram is set on the day the gold is delivered.":"This float must be settled with gold by "+fdNice(due,cu)+".");lines.push(["",t,2])}
+ else{var sd=R.sdt||R.dt;lines.push([cu?"Prazo":"Due",fdNice(due,cu),0]);lines.push([cu?"Acertado":"Settled",fdNice(sd,cu)+(sd>due?(cu?"  · atrasado ":"  · late ")+fdDays(due,sd)+(cu?" d":" d"):(cu?"  · no prazo":"  · on time")),sd>due?1:3]);if(R.pxd)lines.push([cu?"Preço definido":"Price set",fdNice(R.pxd,cu)+" · "+f0(nv(R.price))+" /g",0])}
+ var tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;tmp.getContext("2d").drawImage(c,0,0);
+ var x=c.getContext("2d");x.font="italic 22px "+F;var wrap=[];lines.forEach(function(l){if(l[2]==2){wrap=wrapW(x,l[1],"italic 22px "+F,740)}});
+ var rowsH=lines.filter(function(l){return l[2]!=2}).length*56,ph=70+rowsH+(wrap.length?wrap.length*30+20:0),cut=230,NH=H+ph+30;
+ c.height=NH;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,NH);x.drawImage(tmp,0,0,W,H-cut,0,0,W,H-cut);
+ var y=H-cut+10,ac=cu?"#0b4f5c":"#45207f";x.fillStyle=cu?"#fff4e5":"#fff4e5";x.strokeStyle="#f0b45a";x.lineWidth=2;x.beginPath();x.roundRect(50,y,800,ph,18);x.fill();x.stroke();
+ rtxt(x,"⏳ "+L1,80,y+40,"bold 19px "+F,"#9a5b00");var yy=y+56;
+ lines.forEach(function(l){if(l[2]==2)return;rtxt(x,l[0],80,yy+36,(l[2]?"bold ":"")+"26px "+F,l[2]?"#7a3d00":"#5a4630");rtxt(x,l[1],820,yy+36,(l[2]?"bold 30px ":"26px ")+F,l[2]==3?"#1f8a4c":l[2]?"#b4232f":"#2a1e10","right");yy+=56});
+ wrap.forEach(function(t,i){rtxt(x,t,450,yy+30+i*30,"italic 22px "+F,"#7a5a30","center")});
+ x.drawImage(tmp,0,H-cut,W,cut,0,y+ph+30,W,cut)}
+/* while the price is open, the receipt shows no number for price / equivalent */
+var _rt215=rtxt;rtxt=function(x,t,a,b,f,col,al){if(R&&R.__fx&&R.__fx.pl&&typeof t=="string"){var cu=R.__fx.cu;
+  if(t==(cu?"Preço por g (MZN)":"Price per g (MZN)")){R.__fx.skip=1;return _rt215.call(this,x,t,a,b,f,col,al)}
+  if(R.__fx.skip==1&&al=="right"){R.__fx.skip=0;return _rt215.call(this,x,cu?"Na entrega":"On delivery",a,b,f,col,al)}
+  if(t==(cu?"Equivalente em ouro fino":"Fine gold equivalent")){R.__fx.skip=2;return _rt215.call(this,x,cu?"Ouro a entregar":"Gold to bring",a,b,f,col,al)}
+  if(R.__fx.skip==2&&al=="right"){R.__fx.skip=0;return _rt215.call(this,x,cu?"ao preço do dia":"at the day's price",a,b,f,col,al)}}
+ return _rt215.apply(this,arguments)};
+/* settling: price must be there */
+var _st215=settle;settle=function(){try{fpFill()}catch(e){}if(R&&R.kind=="flt"&&!(nv(R.price)>0)){$("rset").textContent="Enter the price per g for today first.";return}return _st215.apply(this,arguments)};
+$("rsettle").onclick=function(){settle()};
+/* receipts list: label floats with no price yet */
+var _rh215=rcardH;rcardH=function(r){var h=_rh215.apply(this,arguments);try{if(r.kind=="flt"&&!r.settled){if(r.pl&&!nv(r.price))h=h.replace(" · Float @ 0"," · Float · price on delivery");if(r.due)h=h.replace("</div></div><div style=\"text-align:right\">"," · settle by "+dm2(r.due)+"</div></div><div style=\"text-align:right\">")}}catch(e){}return h};
+
 /* ===== v1.4.214: raw gold in the Laboratory · weigh raw, less plastic, smelt, loss, then DWT per piece ===== */
 var LR={pcs:[],pl:0,q:null};
 function lrE(i){return document.getElementById(i)}
@@ -2705,12 +2768,12 @@ function flTot(e){var t=Math.abs(e.mzn);S.entries.forEach(function(x){if(x.type=
 function flRec(e){return S.receipts.filter(function(r){return r.eid==e.id})[0]||null}
 function flRows(){return vis().filter(function(e){return e.type=="flt"}).map(function(e){var r=flRec(e),open=!e.sid&&!e.ret&&!(r&&r.settled);return{e:e,r:r,open:open,tot:flTot(e),days:Math.max(0,Math.round((new Date(today()+"T00:00:00")-new Date(e.date+"T00:00:00"))/864e5))}})}
 function dm2(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(2,4)}
-function oflRender(){if(!$("of-l"))return;flNum();var A=flRows(),n=0,tt=0,od=0;A.forEach(function(x){if(x.open){n++;tt+=x.tot;if(x.days>1)od++}});
- $("of-k").innerHTML='<div class="grid"><div class="stat"><small>Open floats</small><div>'+n+'</div></div><div class="stat"><small>Total out (MZN)</small><div>'+f0(tt)+'</div></div><div class="stat big" style="'+(od?"border-color:var(--neg)":"")+'"><small>Overdue (open more than 1 day)</small><div style="'+(od?"color:var(--neg)":"")+'">'+od+'</div></div></div>';
- var L=A.filter(function(x){return OFV=="all"||(OFV=="open"?x.open:!x.open)}).filter(function(x){return!OFQ||x.e.det.toLowerCase().indexOf(OFQ)>=0}).sort(function(a,b){return a.e.date<b.e.date?1:a.e.date>b.e.date?-1:b.e.id-a.e.id}),h='<div class="card wrap"><table style="min-width:660px"><tr><th>Date</th><th>Receipt No</th><th>Name</th><th>Float Amount</th><th>Days Open</th><th>Status</th><th>Action</th></tr>';
- L.forEach(function(x){var late=x.open&&x.days>1,st=late?' style="color:var(--neg);font-weight:800"':'',nt=ftuOf(x.e).length;
-  h+='<tr'+st+'><td>'+dm2(x.e.date)+'</td><td>'+esc((x.r&&x.r.no)||"—")+'</td><td style="text-align:left">'+esc(x.e.det)+'</td><td>'+f0(x.tot)+(nt?'<div class="tag" style="font-size:11px">incl. '+nt+' top-up'+(nt>1?"s":"")+'</div>':'')+'</td><td>'+(x.open?x.days:"–")+'</td><td><span class="tb '+(x.open?(late?"low":"high"):"med")+'">'+(x.open?"OPEN":"SETTLED")+'</span></td><td style="white-space:nowrap">'+(x.open?'<button class="alt wr" data-ft="'+x.e.id+'" style="margin:0 4px 0 0;padding:6px 8px;width:auto">Top-up</button><button class="alt wr" data-fs="'+x.e.id+'" style="margin:0 4px 0 0;padding:6px 8px;width:auto">Settle</button>':'')+(x.r?'<button class="alt" data-fr="'+x.r.id+'" style="margin:0;padding:6px 8px;width:auto">🧾</button>':'')+'</td></tr>'});
- if(!L.length)h+='<tr><td colspan="7" class="hint" style="text-align:center">'+(OFV=="open"?"No open floats ✅":"Nothing to show")+'</td></tr>';
+function oflRender(){if(!$("of-l"))return;flNum();var A=flRows(),n=0,tt=0,od=0;A.forEach(function(x){if(x.open){n++;tt+=x.tot;if(flLate(x))od++}});
+ $("of-k").innerHTML='<div class="grid"><div class="stat"><small>Open floats</small><div>'+n+'</div></div><div class="stat"><small>Total out (MZN)</small><div>'+f0(tt)+'</div></div><div class="stat big" style="'+(od?"border-color:var(--neg)":"")+'"><small>Overdue (past settle-by date)</small><div style="'+(od?"color:var(--neg)":"")+'">'+od+'</div></div></div>';
+ var L=A.filter(function(x){return OFV=="all"||(OFV=="open"?x.open:!x.open)}).filter(function(x){return!OFQ||x.e.det.toLowerCase().indexOf(OFQ)>=0}).sort(function(a,b){return a.e.date<b.e.date?1:a.e.date>b.e.date?-1:b.e.id-a.e.id}),h='<div class="card wrap"><table style="min-width:660px"><tr><th>Date</th><th>Receipt No</th><th>Name</th><th>Float Amount</th><th>Days Open</th><th>Settle by</th><th>Status</th><th>Action</th></tr>';
+ L.forEach(function(x){var late=x.open&&flLate(x),st=late?' style="color:var(--neg);font-weight:800"':'',nt=ftuOf(x.e).length;
+  h+='<tr'+st+'><td>'+dm2(x.e.date)+'</td><td>'+esc((x.r&&x.r.no)||"—")+'</td><td style="text-align:left">'+esc(x.e.det)+'</td><td>'+f0(x.tot)+(nt?'<div class="tag" style="font-size:11px">incl. '+nt+' top-up'+(nt>1?"s":"")+'</div>':'')+'</td><td>'+(x.open?x.days:"–")+'</td><td>'+flDueTxt(x)+'</td><td><span class="tb '+(x.open?(late?"low":"high"):"med")+'">'+(x.open?"OPEN":"SETTLED")+'</span></td><td style="white-space:nowrap">'+(x.open?'<button class="alt wr" data-ft="'+x.e.id+'" style="margin:0 4px 0 0;padding:6px 8px;width:auto">Top-up</button><button class="alt wr" data-fs="'+x.e.id+'" style="margin:0 4px 0 0;padding:6px 8px;width:auto">Settle</button>':'')+(x.r?'<button class="alt" data-fr="'+x.r.id+'" style="margin:0;padding:6px 8px;width:auto">🧾</button>':'')+'</td></tr>'});
+ if(!L.length)h+='<tr><td colspan="8" class="hint" style="text-align:center">'+(OFV=="open"?"No open floats ✅":"Nothing to show")+'</td></tr>';
  $("of-l").innerHTML=h+'</table></div>'}
 function floatTopup(e,amt,note){var r=flRec(e)||mkFloat(e);if(!r.fh||!r.fh.length)r.fh=[{k:"init",amt:Math.abs(e.mzn),d:e.date,ts:e.ts||""}];
  var n=r.fh.filter(function(k){return k.k=="top"}).length+1,en=add("ftu",today(),e.det+" · float top-up "+n,0,0,0,-amt,{br:e.br,note:"Top-up",tup:e.id});
@@ -7660,7 +7723,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=214,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=215,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
