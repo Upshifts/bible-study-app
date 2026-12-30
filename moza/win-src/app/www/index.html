@@ -21,7 +21,18 @@ try{
    c.onerror=function(){try{db.close()}catch(e){}}}catch(e){try{db.close()}catch(_){}}};
   q.onerror=function(){}})},function(){})
 }catch(e){}
-})();</script><script src="fb.js"></script>
+})();</script><script src="fb.js"></script><script>
+/* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
+var MZ_OWNB=224,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
+function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
+function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
+function mzPut(h){return mzDb().then(function(d){return new Promise(function(ok,no){var tx=d.transaction("f","readwrite");tx.objectStore("f").put(h,"html");tx.oncomplete=function(){ok()};tx.onerror=function(){no(tx.error)}})})}
+(function(){if(!MZ_INAPP||window.__MZB)return;var c=0;try{c=+localStorage.getItem("mz_updb")||0}catch(e){}
+ if(c>MZ_OWNB){window.__MZB=1;document.write('<plaintext style="display:none">');
+  mzGet().then(function(h){if(!h||h.indexOf("MZ_OWNB="+c)<0)throw 0;document.open();document.write(h);document.close()}).catch(function(){try{localStorage.setItem("mz_updb","0")}catch(e){}location.reload()})}})();
+</script>
+
 <meta name="theme-color" content="#6a2fa8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MOZA BUYING</title>
@@ -2441,6 +2452,19 @@ function capMount(){var cu=document.getElementById("t-cu");if(!cu)return;var d=d
 setInterval(function(){try{capMount();capPush(false);var d=document.getElementById("cap221");if(d&&d.open&&!document.hidden&&document.getElementById("t-cu").classList.contains("on"))capLoad()}catch(e){}},20000);
 setTimeout(function(){try{capMount();capPush(false)}catch(e){}},3000);
 var _rn221=render;render=function(){var r=_rn221.apply(this,arguments);try{capMount();setTimeout(function(){capPush(false)},500)}catch(e){}return r};
+
+/* ===== v1.4.224: background self-update check (phone and computer app) ===== */
+var MZU={hid:0,busy:0};
+function mzUpdCheck(){if(!MZ_INAPP||MZU.busy)return;MZU.busy=1;
+ fetch(MZ_SRC+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(h){MZU.busy=0;var m=h.match(/var MZ_OWNB=(\d+)/);if(!m)return;var b=+m[1],c=0;try{c=+localStorage.getItem("mz_updb")||0}catch(e){}
+  if(b<=MZ_OWNB||b<=c||h.length<500000||h.indexOf("</html>")<0)return;
+  return mzPut(h).then(function(){try{localStorage.setItem("mz_updb",String(b))}catch(e){}try{toast("✨ Update ready (1.4."+b+") · it opens next time you open the app")}catch(e){}})}).catch(function(){MZU.busy=0})}
+function mzQuiet(){try{var a=document.getElementById("f-amt"),d=document.getElementById("f-det");return!(a&&a.value)&&!(d&&d.value)&&!document.querySelector(".sheet,.modal.on")}catch(e){return true}}
+document.addEventListener("visibilitychange",function(){if(!MZ_INAPP)return;if(document.hidden){MZU.hid=Date.now();return}
+ var c=0;try{c=+localStorage.getItem("mz_updb")||0}catch(e){}
+ if(c>MZ_OWNB&&MZU.hid&&Date.now()-MZU.hid>60000&&mzQuiet()){location.reload();return}
+ setTimeout(mzUpdCheck,2000)});
+setTimeout(mzUpdCheck,8000);setInterval(function(){if(!document.hidden)mzUpdCheck()},30*60000);
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8109,7 +8133,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=223,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=224,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
