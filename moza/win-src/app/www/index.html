@@ -2229,7 +2229,11 @@ try{var _vq=document.querySelector("#lgn .lc");if(_vq&&!_vq.querySelector(".vod"
 /* ===== v1.4.217: Gold desk / Gold ledger themes + market strip ===== */
 try{THEMES.splice(1,0,["golddesk","Gold desk","dark · professional","#0a0c11","#11141b","#d4a537"],["goldledger","Gold ledger","light · professional","#f5f3ee","#ffffff","#a87412"])}catch(e){}
 /* switch to the new professional look once on every device (can be changed with 🎨) */
-setTimeout(function(){try{if(localStorage.getItem("pro217"))return;localStorage.setItem("pro217","1");S.theme="golddesk";theme();save()}catch(e){}},1200);
+/* v1.4.218: the professional look stays on until you pick another theme yourself (cloud or saved settings can no longer switch it back) */
+function pro218(){try{return localStorage.getItem("pro218")||""}catch(e){return""}}
+var _th218=theme;theme=function(){try{if(pro218()!="user"){var t=pro218()||"golddesk";if(t!="golddesk"&&t!="goldledger")t="golddesk";S.theme=t}}catch(e){}return _th218.apply(this,arguments)};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#thm-g [data-t]");if(!b)return;try{var t=b.dataset.t;localStorage.setItem("pro218",(t=="golddesk"||t=="goldledger")?t:"user")}catch(er){}},true);
+try{theme()}catch(e){}setInterval(function(){try{var a=document.documentElement.getAttribute("data-theme");if(pro218()!="user"&&a!="golddesk"&&a!="goldledger")theme()}catch(e){}},2000);
 
 /* ===== v1.4.216: float reminders · due today (call them, settle by 18:00), 18:00 not settled, and late ===== */
 function fl216Items(){var t=today(),h=new Date().getHours(),out=[];try{flRows().forEach(function(x){if(!x.open)return;var due=flDue(x.e),c=custBy(x.e.det)||{},it={e:x.e,r:x.r,amt:x.tot,due:due,ph:c.phone||x.e.ph||(x.r&&x.r.ph)||"",days:fdDays(x.e.date,due)};
@@ -7795,7 +7799,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=217,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=218,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
