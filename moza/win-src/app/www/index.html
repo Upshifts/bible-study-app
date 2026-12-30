@@ -523,6 +523,16 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 #lgn.held .ldw .ps,#lgn.held .ldw .vgo{display:block}#lgn.held .ldbar,#lgn.held .vh{display:none}
 #lgn.held .vx:before{animation-play-state:paused}
 </style>
+<style>
+#fla216{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(20,8,40,.55);padding:12px}
+#fla216.on{display:flex}
+#fla216 .fb{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--card,#fff);border-radius:22px;padding:18px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#fla216 h3{margin:0 0 4px;font-size:20px}#fla216 .it{border:1px solid var(--ln,#e6dff2);border-radius:16px;padding:12px;margin:10px 0}
+#fla216 .it.late{border-color:#e5484d;background:color-mix(in srgb,#e5484d 7%,var(--card,#fff))}#fla216 .it.due{border-color:#f0a020;background:color-mix(in srgb,#f0a020 8%,var(--card,#fff))}
+#fla216 .it b.n{font-size:17px}#fla216 .it .m{font-size:14px;margin:4px 0 8px;line-height:1.4}
+#fla216 .bt{display:flex;gap:6px;flex-wrap:wrap}#fla216 .bt a,#fla216 .bt button{flex:1;min-width:90px;margin:0;padding:9px 8px;font-size:14px;text-align:center;text-decoration:none;border-radius:12px}
+#fla216 .bt a{background:#1f8a4c;color:#fff;font-weight:700}#fla216 .bt a.wa{background:#25d366}
+</style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="ldbar"><i></i></div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
 <div id="flm" class="mdl"><div class="mdc" id="flm-c"></div></div>
@@ -603,7 +613,7 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
    <div class="calc" id="calc">Enter DWT and WT to get Perc and FWT.</div><div id="pur-w"></div>
    <button class="alt" id="addpc" type="button" style="margin-top:8px">＋ Add this piece, then enter another</button><div id="tray"></div>
   </div>
-  <div id="fpw" style="display:none"><label>Price</label><div class="seg" id="fpk" style="margin:4px 0"><button type="button" data-fk="now" class="on">Set price now</button><button type="button" data-fk="later">Set when gold comes</button></div><div id="fpnw"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div><div class="calc" id="fplh" style="display:none">No price now. The price per g is set on the day the customer brings the gold.</div><label>Terms · float must be settled by</label><div class="seg" id="fdk" style="margin:4px 0"><button type="button" data-fd="1">1 day</button><button type="button" data-fd="2" class="on">2 days</button><button type="button" data-fd="3">3 days</button><button type="button" data-fd="7">7 days</button></div><input id="f-due" type="date"><div class="hint" id="f-dueh"></div></div>
+  <div id="fpw" style="display:none"><label>Price</label><div class="seg" id="fpk" style="margin:4px 0"><button type="button" data-fk="now" class="on">Set price now</button><button type="button" data-fk="later">Set when product comes</button></div><div id="fpnw"><label>Price per g (MZN)</label><input id="f-fp" type="number" inputmode="decimal"></div><div class="calc" id="fplh" style="display:none">No price now. The price per g is set on the day the customer brings the product (PZ).</div><label>Terms · float must be settled by</label><div class="seg" id="fdk" style="margin:4px 0"><button type="button" data-fd="0" class="on">Same day</button><button type="button" data-fd="1">1 day</button><button type="button" data-fd="2">2 days</button><button type="button" data-fd="3">3 days</button></div><input id="f-due" type="date"><div class="hint" id="f-dueh"></div></div>
   <label id="l-amt">Amount (MZN)</label><input id="f-amt" type="number" inputmode="decimal"><div id="mg-w"></div>
   <div id="pc-w" style="display:none"><label>Pay with</label><div class="seg" id="pc-k" style="margin:4px 0"><button type="button" data-pc="mzn" class="on">MZN cash</button><button type="button" data-pc="usd">US dollars $</button></div><div id="pc-u" style="display:none"><label>Amount paid ($)</label><input id="pc-d" type="number" inputmode="decimal" step="any" placeholder="e.g. 1000"><input id="pc-r" type="hidden"><div class="calc" id="pc-c"></div></div></div>
   <div id="usdw"><label>US dollars ($) · + in, − out (optional)</label><input id="f-usd" type="number" inputmode="decimal" step="any" placeholder="e.g. 500 bought · -200 sold or spent"></div>
@@ -1018,7 +1028,7 @@ function seg(){var h="";["buy","flt","exp","cash","tr","open"].forEach(function(
  $("wtw").style.display=$("pcw").style.display=T=="tr"?"none":"block";$("tow").style.display=T=="tr"?"block":"none";$("f-det").removeAttribute("list");$("fpw").style.display=T=="flt"?"block":"none";$("l-br").textContent=T=="tr"?"From branch":"Branch";
  $("l-det").textContent=T=="flt"?"Customer":T=="buy"?"Seller":T=="exp"?"Details":T=="cash"?"Source":T=="tr"?"Details (optional)":"Details";
  $("l-amt").textContent=T=="tr"?"Money sent (MZN, optional)":T=="flt"?"Float given (MZN)":"Amount (MZN)";
- $("amt-h").textContent=T=="buy"?"Auto: FWT × price, to nearest 100. You can overwrite.":T=="tr"?"Fill money, gold, or both. It leaves one branch and arrives at the other.":T=="flt"?"Cash leaves the Cash Book now. Settle it later from the receipt when the gold arrives.":"";
+ $("amt-h").textContent=T=="buy"?"Auto: FWT × price, to nearest 100. You can overwrite.":T=="tr"?"Fill money, gold, or both. It leaves one branch and arrives at the other.":T=="flt"?"Cash leaves the Cash Book now. Settle it later from the receipt when the product (PZ) arrives.":"";
  $("expx").style.display=T=="exp"?"block":"none";$("chips").innerHTML=(T=="exp"||T=="cash")?NOTES.map(function(x){return'<span class="chip" data-n="'+x+'">'+x+'</span>'}).join(""):""}
 function calc(src){
  var dwt=num("f-dwt"),wt=num("f-wt"),c=$("calc");if(T=="tr")return;
@@ -1159,7 +1169,7 @@ function drawT(){var c=$("rc"),x=c.getContext("2d"),W=900,F="system-ui,-apple-sy
  rtxt(x,"MOZA BUYING",W/2,y+225,"20px "+F,"#7a6d8f","center")}
 function setSettle(){if(!R||R.kind!="flt")return;var T0=totals(),pr=nv(R.price),val=Math.round(T0.f*pr/100)*100,g=fgiven(R),d=val-g;
  $("rsettle").textContent=R.settled?"Update settlement in Cash Book":"Settle float → post to Cash Book";
- $("rset").textContent=T0.f>0?"Gold value "+f0(val)+" − float "+f0(g)+" = "+(d>0?"TOP UP "+f0(d):d<0?"CHANGE "+f0(-d):"even")+(R.settled?" · posted":""):"Add the pieces he brings, then settle."}
+ $("rset").textContent=T0.f>0?"Product value "+f0(val)+" − float "+f0(g)+" = "+(d>0?"TOP UP "+f0(d):d<0?"CHANGE "+f0(-d):"even")+(R.settled?" · posted":""):"Add the pieces he brings, then settle."}
 function mkFloat(e){var px=e.px||{w:S.px.world,d:S.px.disc,r:S.px.rate};return rec({kind:"flt",no:nextNo("flt"),eid:e.id,ts:e.ts||"",ph:(custBy(e.det)||{}).phone||"",dt:e.date,from:e.det,to:"PZ "+e.br.replace(/ PZ$/,""),pcs:[],w:String(px.w),d:String(px.d),r:String(px.r),price:String(e.price||Math.round(buyPx()/10)*10),paid:String(Math.abs(e.mzn))})}
 function settle(){var T0=totals();if(!(T0.f>0)){$("rset").textContent="Add the pieces he brings first.";return}
  var pr=nv(R.price),val=Math.round(T0.f*pr/100)*100,net=val-fgiven(R),fe=S.entries.filter(function(x){return x.id==R.eid})[0];
@@ -1177,7 +1187,7 @@ function ptWords(v){v=Math.round(Math.abs(+v||0)*100)/100;var n=Math.floor(v),c=
 function wrapW(x,t,font,mw){x.font=font;var a=t.split(" "),L=[],c="";a.forEach(function(w){var q=c?c+" "+w:w;if(x.measureText(q).width>mw&&c){L.push(c);c=w}else c=q});if(c)L.push(c);return L}
 function drawR(){
  if(!R)return;if(R.kind=="tr"){drawT();return}if(R.kind=="exp"||R.kind=="inc"||R.kind=="ftu"){drawE();return}setSettle();var c=$("rc"),x=c.getContext("2d"),W=900,n=R.pcs.length,T0=totals(),F="system-ui,-apple-system,'Segoe UI',sans-serif",RH=52,cu=RV=="cu",C=cu?{a:"#0b4f5c",b:"#1f8a8a",hd:"#17707a",soft:"#e9f5f5",ln:"#cde4e4",tx2:"#4b6f73",ttl:"#0f3a42",paid:"#0b4f5c",pt:"#c4e8e6"}:{a:"#45207f",b:"#7b3fbf",hd:"#6a2fa8",soft:"#f5effc",ln:"#e4dbf0",tx2:"#7a6d8f",ttl:"#2a1745",paid:"#45207f",pt:"#e4d3fa"};
- var L=cu?{rc:"RECIBO DE COMPRA",cp:"VIA DO CLIENTE",fl:"RECIBO DE ADIANTAMENTO",st:"RECIBO DE ACERTO",dt:"Data",fr:"DE",to:"PARA",h:["#","PESO SECO","PESO ÁGUA","PERCENTAGEM\n(%)","PESO FINO"],tot:"TOTAL",amt:"VALOR",pg:"Preço por g (MZN)",fx:"Peso fino × preço",eq:"Equivalente em ouro fino",vg:"Valor do ouro",lf:"Menos adiantamento",paid:"PAGO",flt:"ADIANTAMENTO",top:"COMPLEMENTO",chg:"DEVOLUÇÃO",bal:"SALDO",note:"O complemento ou a devolução é acertado na entrega do ouro.",sig:"Assinatura autorizada",csig:"Assinatura do cliente",ty:"Obrigado pelo seu apoio",cl:"CLIENTE",tu:"REFORÇO",ini:"Adiantamento inicial",tup:"Reforço",ftot:"TOTAL ADIANTADO"}:{rc:"PURCHASE RECEIPT",cp:"COMPANY COPY",fl:"FLOAT RECEIPT",st:"SETTLEMENT RECEIPT",dt:"Date",fr:"FROM",to:"TO",h:["#","DWT","WT","PERC %","FWT"],tot:"TOTAL",amt:"PRICING",pg:"Price per g (MZN)",fx:"Fine weight × price",eq:"Fine gold equivalent",vg:"Value of gold",lf:"Less float given",paid:"PAID",flt:"FLOAT GIVEN",top:"TOP UP",chg:"CHANGE",bal:"BALANCE",note:"Top up or change is settled when the gold is delivered.",sig:"Authorised signature",csig:"Customer signature",ty:"Thank you · MOZA BUYING",cl:"",tu:"TOP-UP",ini:"Initial float",tup:"Top-up",ftot:"TOTAL FLOAT GIVEN"};
+ var L=cu?{rc:"RECIBO DE COMPRA",cp:"VIA DO CLIENTE",fl:"RECIBO DE ADIANTAMENTO",st:"RECIBO DE ACERTO",dt:"Data",fr:"DE",to:"PARA",h:["#","PESO SECO","PESO ÁGUA","PERCENTAGEM\n(%)","PESO FINO"],tot:"TOTAL",amt:"VALOR",pg:"Preço por g (MZN)",fx:"Peso fino × preço",eq:"Equivalente em ouro fino",vg:"Valor do ouro",lf:"Menos adiantamento",paid:"PAGO",flt:"ADIANTAMENTO",top:"COMPLEMENTO",chg:"DEVOLUÇÃO",bal:"SALDO",note:"O complemento ou a devolução é acertado na entrega do produto.",sig:"Assinatura autorizada",csig:"Assinatura do cliente",ty:"Obrigado pelo seu apoio",cl:"CLIENTE",tu:"REFORÇO",ini:"Adiantamento inicial",tup:"Reforço",ftot:"TOTAL ADIANTADO"}:{rc:"PURCHASE RECEIPT",cp:"COMPANY COPY",fl:"FLOAT RECEIPT",st:"SETTLEMENT RECEIPT",dt:"Date",fr:"FROM",to:"TO",h:["#","DWT","WT","PERC %","FWT"],tot:"TOTAL",amt:"PRICING",pg:"Price per g (MZN)",fx:"Fine weight × price",eq:"Fine gold equivalent",vg:"Value of gold",lf:"Less float given",paid:"PAID",flt:"FLOAT GIVEN",top:"TOP UP",chg:"CHANGE",bal:"BALANCE",note:"Top up or change is settled when the product is delivered.",sig:"Authorised signature",csig:"Customer signature",ty:"Thank you · MOZA BUYING",cl:"",tu:"TOP-UP",ini:"Initial float",tup:"Top-up",ftot:"TOTAL FLOAT GIVEN"};
  var AL=alOf(R),fl=R.kind=="flt",has=!fl||T0.f>0,pr=AL?AL.lp:nv(R.price),given=(fl&&has)?fgiven(R):nv(R.paid),val=Math.round(T0.f*pr/100)*100,diff=val-given,note=fl&&!has;var fe0=fl&&S.entries.filter(function(x){return x.id==R.eid})[0],tops=fl&&has&&fe0?ftuOf(fe0):[],hasTop=false,ttl=(fl?(has?L.st:L.fl):R.kind=="rcg"?(cu?"OURO RECEBIDO":"GOLD RECEIVED"):R.kind=="lab"?(cu?"RECIBO DE LABORATÓRIO":"LAB RECEIPT"):L.rc);
  var P=[];if(!cu&&nv(R.w)){var wm0=nv(R.w)*nv(R.r),pg0=(!fl&&!AL&&!R.pm&&R.kind!="rcg"&&R.kind!="lab"&&given>0&&T0.f>0)?given/T0.f:pr,ef0=wm0>0&&pg0>0?(1-pg0/wm0)*100:null,df0=ef0!==null&&Math.abs(ef0-nv(R.d))>0.005;
  P.push(["World price per g",R.w]);P.push(["Less "+R.d+"%"+(df0?"  ("+ef0.toFixed(2)+"% real)":""),f2(tr2(nv(R.w)*(1-nv(R.d)/100))),0,df0?"#c0182d":0]);P.push(["Rate (MZN)","× "+R.r])}
@@ -2182,46 +2192,69 @@ function vodHTML(){try{var v=vodPick();if(!document.getElementById("vodcss")){va
  return'<div class="vod" style="margin:16px 4px 4px;padding:22px 18px 16px;border-radius:24px;border:1px solid rgba(130,96,230,.38);background:linear-gradient(135deg,rgba(168,85,247,.14),rgba(255,255,255,.55) 45%,rgba(34,211,238,.18));box-shadow:0 12px 30px rgba(90,50,170,.22),inset 0 1px 0 rgba(255,255,255,.7);text-align:center"><div class="vdv"></div><div class="vdt"><div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#6a4fc0;font-weight:700;margin-bottom:10px">✦ Verse of the day ✦</div><div style="font-size:16px;line-height:1.55;font-style:italic;font-weight:600;color:#2a1a55">“'+esc(v[1])+'”</div><div style="margin-top:10px;font-size:12.5px;font-weight:800;color:#5b3fb8;letter-spacing:.04em">'+esc(v[0])+' · KJV</div></div></div>'}catch(e){return""}}
 try{var _vq=document.querySelector("#lgn .lc");if(_vq&&!_vq.querySelector(".vod"))_vq.insertAdjacentHTML("beforeend",vodHTML())}catch(e){}
 
+/* ===== v1.4.216: float reminders · due today (call them, settle by 18:00), 18:00 not settled, and late ===== */
+function fl216Items(){var t=today(),h=new Date().getHours(),out=[];try{flRows().forEach(function(x){if(!x.open)return;var due=flDue(x.e),c=custBy(x.e.det)||{},it={e:x.e,r:x.r,amt:x.tot,due:due,ph:c.phone||x.e.ph||(x.r&&x.r.ph)||"",days:fdDays(x.e.date,due)};
+ if(t>due){it.k="late";it.late=fdDays(due,t);out.push(it)}
+ else if(t==due){if(h>=18){it.k="six";out.push(it)}else if(it.days>0){it.k="call";out.push(it)}}})}catch(e){}return out}
+function fl216Key(it){return "fla216|"+today()+"|"+it.e.id+"|"+it.k}
+function fl216Seen(it){try{return!!localStorage.getItem(fl216Key(it))}catch(e){return false}}
+function fl216Mark(L){try{L.forEach(function(it){localStorage.setItem(fl216Key(it),"1")})}catch(e){}}
+function fl216Msg(it){var nm=it.e.det,a="MZN "+f0(it.amt);if(it.k=="call")return"<b>"+esc(nm)+"</b> has a float of <b>"+a+"</b> to settle <b>today</b>. Please give them a call so they settle today, latest <b>18:00</b>.";
+ if(it.k=="six")return"<b>"+esc(nm)+"</b> was supposed to settle a float of <b>"+a+"</b> today by 18:00. It is still open.";return"<b>"+esc(nm)+"</b> is <b>"+it.late+" day"+(it.late>1?"s":"")+" late</b> on a float of <b>"+a+"</b> (settle by was "+dm2(it.due)+")."}
+function fl216Show(L){var m=document.getElementById("fla216");if(!m){m=document.createElement("div");m.id="fla216";document.body.appendChild(m);
+  m.addEventListener("click",function(e){if(e.target===m||e.target.id=="fla216x"){m.classList.remove("on");return}var o=e.target.closest("[data-fla]");if(o){m.classList.remove("on");try{viewRcp(o.dataset.fla)}catch(er){}return}if(e.target.id=="fla216o"){m.classList.remove("on");show("ofl")}})}
+ var ttl=L.some(function(i){return i.k=="six"})?"⏰ Floats not settled (18:00)":L.some(function(i){return i.k=="call"})?"📞 Floats to settle today":"⚠ Late floats";
+ m.innerHTML='<div class="fb"><h3>'+ttl+'</h3><div class="hint" style="margin:0">'+L.length+' float'+(L.length>1?"s":"")+' · '+f0(L.reduce(function(a,i){return a+i.amt},0))+' MZN</div>'+L.map(function(it){var ph=String(it.ph||"").replace(/[^\d+]/g,""),wa=ph.replace(/^\+/,"");if(wa&&wa.length<=9)wa="258"+wa.replace(/^0/,"");
+  var txt=encodeURIComponent("Olá "+it.e.det+", lembrete: o seu adiantamento de MZN "+f0(it.amt)+(it.k=="late"?" já passou do prazo ("+dm2(it.due)+")":" deve ser acertado hoje até às 18:00")+". Obrigado · MOZA BUYING");
+  return'<div class="it '+(it.k=="late"||it.k=="six"?"late":"due")+'"><b class="n">'+esc(it.e.det)+'</b> <span class="tag">'+esc((it.r&&it.r.no)||"")+' · '+esc(it.e.br||"")+'</span><div class="m">'+fl216Msg(it)+'</div><div class="bt">'+(ph?'<a href="tel:'+ph+'">📞 Call</a><a class="wa" href="https://wa.me/'+wa+'?text='+txt+'" target="_blank">WhatsApp</a>':'<span class="hint" style="flex:1;margin:0">No phone number saved</span>')+(it.r?'<button class="alt" type="button" data-fla="'+it.r.id+'">🧾 Receipt</button>':'')+'</div></div>'}).join("")+
+  '<div class="bt" style="margin-top:6px"><button class="go" type="button" id="fla216o">Open floats</button><button class="alt" type="button" id="fla216x">OK</button></div></div>';m.classList.add("on")}
+function fl216Push(L){try{if(!("Notification" in window))return;var go=function(){var it=L[0],b=L.length>1?L[0].e.det+" + "+(L.length-1)+" more · ":"";try{new Notification("MOZA BUYING · Floats",{body:b+fl216Msg(it).replace(/<[^>]+>/g,""),tag:"fla216"})}catch(e){}};
+ if(Notification.permission=="granted")go();else if(Notification.permission=="default")Notification.requestPermission().then(function(p){if(p=="granted")go()})}catch(e){}}
+function fl216Check(force){try{if(document.body.classList.contains("lk")||typeof S=="undefined"||!S.entries)return;var A=fl216Items(),L=force?A:A.filter(function(i){return!fl216Seen(i)});if(!L.length){if(force)toast("No floats due ✅");return}
+ fl216Mark(L);fl216Show(L);fl216Push(L);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}catch(e){}}
+setInterval(function(){fl216Check(false)},60000);setTimeout(function(){fl216Check(false)},4000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(function(){fl216Check(false)},1500)});
+
 /* ===== v1.4.215: floats with the price set on delivery, and settle-by terms (default 2 days), shown on the receipt ===== */
-var FPK="now",FDD=2;
+var FPK="now",FDD=0;
 function fdAdd(d,n){var t=new Date((d||today())+"T12:00:00");t.setDate(t.getDate()+n);return ymd(t)}
 function fdDays(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)}
 function fdNice(d,cu){try{return new Date(d+"T12:00:00").toLocaleDateString(cu?"pt-PT":"en-GB",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})}catch(e){return dmy(d)}}
 function fp215Sync(){var k=FPK=="later";document.querySelectorAll("#fpk button").forEach(function(b){b.classList.toggle("on",b.dataset.fk==FPK)});$("fpnw").style.display=k?"none":"block";$("fplh").style.display=k?"block":"none";
  var base=$("f-date").value||today(),due=$("f-due").value;document.querySelectorAll("#fdk button").forEach(function(b){b.classList.toggle("on",due==fdAdd(base,+b.dataset.fd))});
- var n=due?fdDays(base,due):0;$("f-dueh").textContent=due?"Settle by "+fdNice(due)+" · "+(n==1?"1 day":n+" days")+" from the float date.":""}
-function fpReset(){FPK="now";FDD=2;if($("f-due"))$("f-due").value=fdAdd($("f-date").value||today(),2);fp215Sync()}
+ var n=due?fdDays(base,due):0;$("f-dueh").textContent=due?(n<=0?"Settle the same day, latest 18:00.":"Settle by "+fdNice(due)+", latest 18:00 · "+(n==1?"1 day":n+" days")+" from the float date."):""}
+function fpReset(){FPK="now";FDD=0;if($("f-due"))$("f-due").value=fdAdd($("f-date").value||today(),0);fp215Sync()}
 $("fpk").onclick=function(e){var b=e.target.closest("[data-fk]");if(!b)return;FPK=b.dataset.fk;fp215Sync()};
 $("fdk").onclick=function(e){var b=e.target.closest("[data-fd]");if(!b)return;FDD=+b.dataset.fd;$("f-due").value=fdAdd($("f-date").value||today(),FDD);fp215Sync()};
 $("f-due").addEventListener("input",fp215Sync);
-$("f-date").addEventListener("change",function(){if(T=="flt"){$("f-due").value=fdAdd($("f-date").value||today(),FDD||2);fp215Sync()}});
+$("f-date").addEventListener("change",function(){if(T=="flt"){$("f-due").value=fdAdd($("f-date").value||today(),FDD||0);fp215Sync()}});
 var _rs215=reset;reset=function(){var r=_rs215.apply(this,arguments);try{fpReset()}catch(e){}return r};
 setTimeout(function(){try{fpReset()}catch(e){}},300);
 /* saving: remember the terms on the Cash Book row and on the float receipt */
 var FPEND=null;
-$("save").addEventListener("click",function(){FPEND=T=="flt"?{pl:FPK=="later",due:$("f-due").value||fdAdd($("f-date").value||today(),2)}:null;setTimeout(function(){FPEND=null},0)},true);
+$("save").addEventListener("click",function(){FPEND=T=="flt"?{pl:FPK=="later",due:$("f-due").value||fdAdd($("f-date").value||today(),0)}:null;setTimeout(function(){FPEND=null},0)},true);
 var _add215=add;add=function(ty){var e=_add215.apply(this,arguments);try{if(ty=="flt"&&FPEND&&e){e.due=FPEND.due;if(FPEND.pl){e.pl=1;e.price=0}else delete e.pl}}catch(er){}return e};
 var _mk215=mkFloat;mkFloat=function(e){var r=_mk215.apply(this,arguments);try{if(e.due)r.due=e.due;if(e.pl){r.pl=1;r.price="";r.w="";r.d="";r.r=""}}catch(er){}return r};
 /* old floats: settle-by = float date + 2 days */
-function flDue(e){var r=flRec(e);return(r&&r.due)||e.due||fdAdd(e.date,2)}
+function flDue(e){var r=flRec(e);return(r&&r.due)||e.due||e.date}
 function flLate(x){return!!(x.open&&today()>flDue(x.e))}
-function flDueTxt(x){var d=flDue(x.e);if(!x.open)return dm2(d);var n=fdDays(today(),d);return dm2(d)+'<div class="tag" style="font-size:11px">'+(n<0?"⚠ "+(-n)+" day"+(n==-1?"":"s")+" late":n==0?"due today":"in "+n+" day"+(n==1?"":"s"))+'</div>'}
+function flDueTxt(x){var d=flDue(x.e);if(!x.open)return dm2(d);var n=fdDays(today(),d);return dm2(d)+'<div class="tag" style="font-size:11px">'+(n<0?"⚠ "+(-n)+" day"+(n==-1?"":"s")+" late":n==0?"due today 18:00":"in "+n+" day"+(n==1?"":"s"))+'</div>'}
 /* price on delivery: the price is taken from today's price when the first piece comes in (can be changed on the receipt) */
 function fpFill(){if(!R||R.kind!="flt"||!R.pl||R.settled||nv(R.price))return;var f=0;(R.pcs||[]).forEach(function(p){f+=nv(p.fwt)});if(!(f>0))return;
  R.price=String(Math.round(buyPx()/10)*10);R.w=String(S.px.world||"");R.d=String(S.px.disc||"");R.r=String(S.px.rate||"");R.pxd=today();
  ["price","w","d","r"].forEach(function(k){var i=document.querySelector('#rcform [data-k="'+k+'"]');if(i)i.value=R[k]});try{persist()}catch(e){}}
 /* drawing: no price line while the price is open, plus the settle-by terms */
 var _dr215=drawR;drawR=function(){if(!R||R.kind!="flt"){return _dr215.apply(this,arguments)}try{fpFill()}catch(e){}
- var x0=CanvasRenderingContext2D.prototype,fT=x0.fillText,cu=RV=="cu",open=!R.settled,pl=R.pl&&!nv(R.price),due=R.due||(function(){var e=S.entries.filter(function(q){return q.id==R.eid})[0];return e?(e.due||fdAdd(e.date,2)):""})();
+ var x0=CanvasRenderingContext2D.prototype,fT=x0.fillText,cu=RV=="cu",open=!R.settled,pl=R.pl&&!nv(R.price),due=R.due||(function(){var e=S.entries.filter(function(q){return q.id==R.eid})[0];return e?(e.due||e.date):""})();
  var settledLate=R.settled&&due&&R.sdt&&R.sdt>due;
  R.__fx={pl:pl,due:due,cu:cu,open:open};var r;try{r=_dr215.apply(this,arguments)}finally{delete R.__fx}
  try{if(due)fpTerms(cu,due,pl,open)}catch(e){}return r};
 /* adds a terms panel under the receipt (re-draws taller canvas copy) */
 function fpTerms(cu,due,pl,open){var c=$("rc");if(!c||!c.width)return;var W=c.width,H=c.height,F="system-ui,-apple-system,'Segoe UI',sans-serif",n=fdDays(R.dt||today(),due);
  var L1=cu?"TERMOS":"TERMS",lines=[];
- if(open){lines.push([cu?"Acertar até":"Settle by",fdNice(due,cu)+"  ("+(n==1?(cu?"1 dia":"1 day"):n+(cu?" dias":" days"))+")",1]);
-  if(pl)lines.push([cu?"Preço por g":"Price per g",cu?"Definido na entrega do ouro":"Set when the gold is delivered",0]);
-  var t=cu?(pl?"O adiantamento deve ser acertado com ouro até "+fdNice(due,cu)+". O preço por grama é definido no dia da entrega.":"O adiantamento deve ser acertado com ouro até "+fdNice(due,cu)+"."):(pl?"This float must be settled with gold by "+fdNice(due,cu)+". The price per gram is set on the day the gold is delivered.":"This float must be settled with gold by "+fdNice(due,cu)+".");lines.push(["",t,2])}
+ if(open){lines.push([cu?"Acertar até":"Settle by",fdNice(due,cu)+" · 18:00",1]);lines.push([cu?"Prazo":"Terms",n<=0?(cu?"No mesmo dia":"Same day"):(n==1?(cu?"1 dia":"1 day"):n+(cu?" dias":" days")),0]);
+  if(pl)lines.push([cu?"Preço por g":"Price per g",cu?"Definido na entrega do produto":"Set when the product is delivered",0]);
+  var dd=fdNice(due,cu)+(cu?", até às 18:00":", latest 18:00"),t=cu?("O adiantamento deve ser acertado com produto (PZ) até "+dd+"."+(pl?" O preço por grama é definido no dia da entrega.":"")+" O produto é registado no dia em que é entregue."):("This float must be settled with product (PZ) by "+dd+"."+(pl?" The price per gram is set on the day the product is delivered.":"")+" The product is recorded on the day it is delivered.");lines.push(["",t,2])}
  else{var sd=R.sdt||R.dt;lines.push([cu?"Prazo":"Due",fdNice(due,cu),0]);lines.push([cu?"Acertado":"Settled",fdNice(sd,cu)+(sd>due?(cu?"  · atrasado ":"  · late ")+fdDays(due,sd)+(cu?" d":" d"):(cu?"  · no prazo":"  · on time")),sd>due?1:3]);if(R.pxd)lines.push([cu?"Preço definido":"Price set",fdNice(R.pxd,cu)+" · "+f0(nv(R.price))+" /g",0])}
  var tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;tmp.getContext("2d").drawImage(c,0,0);
  var x=c.getContext("2d");x.font="italic 22px "+F;var wrap=[];lines.forEach(function(l){if(l[2]==2){wrap=wrapW(x,l[1],"italic 22px "+F,740)}});
@@ -2236,7 +2269,7 @@ function fpTerms(cu,due,pl,open){var c=$("rc");if(!c||!c.width)return;var W=c.wi
 var _rt215=rtxt;rtxt=function(x,t,a,b,f,col,al){if(R&&R.__fx&&R.__fx.pl&&typeof t=="string"){var cu=R.__fx.cu;
   if(t==(cu?"Preço por g (MZN)":"Price per g (MZN)")){R.__fx.skip=1;return _rt215.call(this,x,t,a,b,f,col,al)}
   if(R.__fx.skip==1&&al=="right"){R.__fx.skip=0;return _rt215.call(this,x,cu?"Na entrega":"On delivery",a,b,f,col,al)}
-  if(t==(cu?"Equivalente em ouro fino":"Fine gold equivalent")){R.__fx.skip=2;return _rt215.call(this,x,cu?"Ouro a entregar":"Gold to bring",a,b,f,col,al)}
+  if(t==(cu?"Equivalente em ouro fino":"Fine gold equivalent")){R.__fx.skip=2;return _rt215.call(this,x,cu?"Produto a entregar":"Product to bring",a,b,f,col,al)}
   if(R.__fx.skip==2&&al=="right"){R.__fx.skip=0;return _rt215.call(this,x,cu?"ao preço do dia":"at the day's price",a,b,f,col,al)}}
  return _rt215.apply(this,arguments)};
 /* settling: price must be there */
@@ -7723,7 +7756,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=215,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=216,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
