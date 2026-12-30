@@ -571,6 +571,9 @@ body.ro .dayh .dact .x.wr,body.na .dayh .dact .x.wr{display:none}
 /* v1.4.219 command center */
 #cc219{margin:0 0 12px}
 body.cchome #lvg{display:none!important}
+#dmore{padding:0;overflow:hidden}#dmore>summary{list-style:none;cursor:pointer;padding:14px;font-weight:800;font-size:14.5px;display:flex;align-items:center}#dmore>summary::-webkit-details-marker{display:none}#dmore>summary:after{content:"▾";margin-left:auto;color:var(--mut)}#dmore[open]>summary:after{transform:rotate(180deg)}#dmore>#dstats{padding:0 10px 10px}
+#dmore #dstats .tdb>.thd,#dmore #dstats .tdb>.tk4,#dmore #dstats .tdb>.tk4+.tg2{display:none!important}
+#t-dash>#smart,#t-dash>.px2,#t-dash>#upd-chk,#t-dash>#boss-b{margin-bottom:8px}
 .cc{position:relative;border-radius:16px;padding:14px;margin-bottom:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--card) 92%,var(--gold) 8%),var(--card));border:1px solid var(--line);overflow:hidden}
 .cc:after{content:"";position:absolute;inset:0;border-radius:16px;padding:1px;background:linear-gradient(120deg,transparent 20%,color-mix(in srgb,var(--gold) 70%,transparent),transparent 60%);background-size:250% 100%;animation:ccb 6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 @keyframes ccb{0%{background-position:150% 0}100%{background-position:-100% 0}}
@@ -616,6 +619,62 @@ body.cchome #lvg{display:none!important}
 .cctk b{color:var(--tx)}.cctk b.p{color:var(--pos)}.cctk b.n{color:var(--neg)}
 .cctw{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:-2px -14px 10px;padding:0 14px;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 @keyframes cct{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+</style>
+<style id="p2css">
+/* v1.4.220 stock position & P/L redesign */
+#pos41{background:linear-gradient(160deg,color-mix(in srgb,var(--card) 92%,var(--gold) 8%),var(--card))!important}
+#pos41 .p2hero{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;margin:2px 0 6px;position:relative;overflow:hidden}
+#pos41 .p2hero.up{background:radial-gradient(120% 140% at 0 0,color-mix(in srgb,var(--pos) 22%,transparent),color-mix(in srgb,var(--pos) 6%,transparent));border:1px solid color-mix(in srgb,var(--pos) 35%,transparent)}
+#pos41 .p2hero.dn{background:radial-gradient(120% 140% at 0 0,color-mix(in srgb,var(--neg) 24%,transparent),color-mix(in srgb,var(--neg) 6%,transparent));border:1px solid color-mix(in srgb,var(--neg) 35%,transparent)}
+#pos41 .p2hero.fl{background:var(--soft);border:1px solid var(--line)}
+#pos41 .p2hero:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%);background-size:250% 100%;animation:p2sh 5s linear infinite;pointer-events:none}
+@keyframes p2sh{0%{background-position:150% 0}100%{background-position:-100% 0}}
+#pos41 .p2ring{width:78px;height:78px;flex:none;transform:rotate(-90deg)}
+#pos41 .p2ring circle{fill:none;stroke-width:7}#pos41 .p2ring .t{stroke:color-mix(in srgb,var(--tx) 10%,transparent)}
+#pos41 .p2ring .v{stroke-linecap:round;transition:stroke-dasharray 1s;filter:drop-shadow(0 0 6px currentColor)}
+#pos41 .p2hero.up .p2ring .v{stroke:var(--pos);color:var(--pos)}#pos41 .p2hero.dn .p2ring .v{stroke:var(--neg);color:var(--neg)}#pos41 .p2hero.fl .p2ring .v{stroke:var(--mut)}
+#pos41 .p2ring text{transform:rotate(90deg);transform-origin:42px 42px;font-size:12.5px;font-weight:900;fill:var(--tx);font-variant-numeric:tabular-nums}
+#pos41 .p2hv small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--mut)}
+#pos41 .p2hv b{display:block;font-size:28px;font-weight:900;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+#pos41 .p2hv b i{font-style:normal;font-size:13px;font-weight:700;opacity:.7}
+#pos41 .p2hero.up .p2hv b{color:var(--pos)}#pos41 .p2hero.dn .p2hv b{color:var(--neg)}
+#pos41 .p2hv span{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+#pos41 .p2hero.sm{padding:10px 14px}#pos41 .p2hero.sm .p2hv b{font-size:20px}
+#pos41 .p2h{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--mut);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+#pos41 .p2h:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+#pos41 .p2flow{display:flex;align-items:stretch;gap:4px}
+#pos41 .p2flow>div{flex:1;min-width:0;padding:8px 6px;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-align:center}
+#pos41 .p2flow>div.gd{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 30%,var(--soft)),var(--soft));border-color:color-mix(in srgb,var(--gold) 60%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 20%,transparent)}
+#pos41 .p2flow small{display:block;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pos41 .p2flow b{display:block;font-size:14px;font-weight:900;margin:2px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pos41 .p2flow .gd b{color:var(--acc);font-size:15px}
+#pos41 .p2flow i{font-style:normal;font-size:9.5px;color:var(--mut)}
+#pos41 .p2flow em{font-style:normal;align-self:center;color:var(--acc);font-weight:900;font-size:13px}
+#pos41 .p2t{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:900px){#pos41 .p2t{grid-template-columns:repeat(4,1fr)}}
+#pos41 .p2t>div{padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);position:relative;overflow:hidden}
+#pos41 .p2t>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--g1,var(--gold)),var(--g2,var(--gold)))}
+#pos41 .p2t small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700}
+#pos41 .p2t b{display:block;font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px}
+#pos41 .p2t i{font-style:normal;font-size:11px;color:var(--mut)}
+#pos41 .p2cmp{padding:44px 14px 12px}
+#pos41 .p2cmp .ln{position:relative;height:8px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+#pos41 .p2cmp .gap{position:absolute;top:-1px;bottom:-1px;border-radius:6px}#pos41 .p2cmp .gap.up{background:color-mix(in srgb,var(--pos) 60%,transparent)}#pos41 .p2cmp .gap.dn{background:color-mix(in srgb,var(--neg) 60%,transparent)}
+#pos41 .p2cmp .mk{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--card)}
+#pos41 .p2cmp .mk.a{background:var(--mut)}#pos41 .p2cmp .mk.n{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+#pos41 .p2cmp .mk i{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;color:var(--mut);white-space:nowrap;text-align:center;line-height:1.2}
+#pos41 .p2cmp .mk.a i{bottom:auto;top:16px}
+#pos41 .p2cmp .mk i b{font-size:11.5px;color:var(--tx)}
+#pos41 .p2cmp{padding-bottom:34px}
+#pos41 .p2d .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+#pos41 .p2d .r:last-child{border-bottom:0}
+#pos41 .p2d .l b{font-size:14px}#pos41 .p2d .l span,#pos41 .p2d .v span{display:block;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+#pos41 .p2d .v{text-align:right}#pos41 .p2d .v b{font-size:15px;font-variant-numeric:tabular-nums}
+#pos41 .p2d .v.up b{color:var(--pos)}#pos41 .p2d .v.dn b{color:var(--neg)}
+#pos41 .p2d .bar{grid-column:1/-1;height:4px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:4px}
+#pos41 .p2d .bar i{display:block;height:100%;border-radius:3px}#pos41 .p2d .bar i.up{background:var(--pos)}#pos41 .p2d .bar i.dn{background:var(--neg)}#pos41 .p2d .bar i.fl{background:var(--mut)}
+#pos41 .p2empty{padding:14px;border-radius:12px;border:1px dashed var(--line);text-align:center;color:var(--mut);font-size:13px}
+#pos41 .pn{font-size:11px;opacity:.85}
 </style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="ldbar"><i></i></div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
@@ -2363,7 +2422,7 @@ setInterval(function(){try{if(!document.hidden)ccPaint()}catch(e){}},2000);
 setInterval(function(){try{var c=document.getElementById("cc-lc");if(c&&!document.hidden&&document.getElementById("t-dash").classList.contains("on"))ccLive(c)}catch(e){}},90);
 setTimeout(function(){try{ccPaint()}catch(e){}},700);
 window.addEventListener("resize",function(){try{CC.anim=1;ccPaint()}catch(e){}});
-function cc219Home(){try{document.body.classList.toggle("cchome",document.getElementById("t-dash").classList.contains("on"))}catch(e){}}
+function cc219Home(){try{var ds=document.getElementById("dstats");if(ds&&(!ds.parentElement||ds.parentElement.id!="dmore")){var dm=document.createElement("details");dm.id="dmore";dm.className="card";try{dm.open=localStorage.getItem("dmore220")=="1"}catch(e){}dm.innerHTML='<summary>📋 More · weekly target, recent activity, branches</summary>';ds.parentNode.insertBefore(dm,ds);dm.appendChild(ds);dm.addEventListener("toggle",function(){try{localStorage.setItem("dmore220",dm.open?"1":"0")}catch(e){}})}var p4=document.getElementById("pos41"),c9=document.getElementById("cc219");if(p4&&c9&&p4.previousElementSibling!==c9)c9.insertAdjacentElement("afterend",p4);document.body.classList.toggle("cchome",document.getElementById("t-dash").classList.contains("on"))}catch(e){}}
 var _sh219=show;show=function(){var r=_sh219.apply(this,arguments);cc219Home();return r};setInterval(cc219Home,1000);cc219Home();
 
 /* ===== v1.4.216: float reminders · due today (call them, settle by 18:00), 18:00 not settled, and late ===== */
@@ -5295,14 +5354,17 @@ function tabOKm(){return true}
   s.innerHTML='<span class="'+cls(c.gl)+'">'+sg(c.gl,0)+' MZN</span>';
   if(!d.open)return;
   var U=function(m){return"≈ $"+fm(Math.abs(m)/c.rt,0)},P=function(a,b2){return b2>0?sg(a/b2*100)+"%":""};
-  var h='<div class="pg" style="border-top:0;padding-top:0"><h4>Our buy price right now</h4>'+row("Live world price","$"+fm(c.wl)+" /g")+row("Less "+fm(c.dc)+"%","$"+fm(c.net)+" /g")+row("× "+c.rt+" MZN/USD","<span style=\"color:var(--acc)\">"+fm(c.now,0)+" MZN/g</span>")+'</div>';
-  h+='<div class="pg"><h4>Stock still in our books</h4>'+row("Fine gold",fm(c.T.f)+" g")+row("Actually paid for it",fm(c.T.cost,0)+" MZN",U(c.T.cost))+row("Average paid",c.T.f>0?fm(c.T.cost/c.T.f,0)+" MZN/g":"–")+row("Worth at buy price now",fm(c.val,0)+" MZN",U(c.val))
-  +'<div class="gl '+cls(c.gl)+'"><div><small>'+(c.gl>=0?"GAIN":"LOSS")+' ON STOCK</small><b>'+sg(c.gl,0)+' MZN</b></div><div style="text-align:right"><small>'+P(c.gl,c.T.cost)+'</small><b>'+sg(c.gl/c.rt,0)+' $</b></div></div>'
-  +(c.T.nc>0.005?'<div class="pn">'+fm(c.T.nc)+' g of opening stock has no recorded price, so it is not counted in the gain or loss.</div>':'')+'</div>';
-  if(c.rows.length){h+='<div class="pg"><h4>By day bought</h4>'+c.rows.slice(0,12).map(function(r){var gl=r.f*c.now-r.cost;return'<div class="pr"><span>'+dd(r.date)+(r.date==today()?" · today":"")+' · '+fm(r.f)+' g<small>paid '+fm(r.cost,0)+' · avg '+(r.f>0?fm(r.cost/r.f,0):"–")+'/g</small></span><b class="'+cls(gl)+'">'+sg(gl,0)+' MZN<small class="'+cls(gl)+'">'+sg(gl/c.rt,0)+' $ · '+P(gl,r.cost)+'</small></b></div>'}).join("")+'</div>'}
-  h+='<div class="pg"><h4>Bought today</h4>'+(c.nb?row("Purchases",c.nb)+row("Fine gold bought",fm(c.tf)+" g")+row("Average price paid",c.tf>0?fm(c.tc/c.tf,0)+" MZN/g":"–")+row("Total paid today",fm(c.tc,0)+" MZN",U(c.tc))+row("Worth at buy price now",fm(c.tv,0)+" MZN",U(c.tv))
-  +'<div class="gl '+cls(c.tgl)+'"><div><small>'+(c.tgl>=0?"GAIN":"LOSS")+' ON TODAY\'S BUYS</small><b>'+sg(c.tgl,0)+' MZN</b></div><div style="text-align:right"><small>'+P(c.tgl,c.tc)+'</small><b>'+sg(c.tgl/c.rt,0)+' $</b></div></div>':'<div class="pn" style="margin:0">Nothing bought yet today.</div>')+'</div>';
-  h+='<div class="pn">Worth = fine grams × (live world price − '+fm(c.dc)+'%) × rate, the same as your buy price formula. Paid = the real amounts on the purchases that are still in stock. Pieces already sent or sold are not counted in the stock figure. Information only; nothing here changes your prices.</div>';
+  var pc=c.T.cost>0?c.gl/c.T.cost*100:0,k=cls(c.gl),R=34,C=2*Math.PI*R,fr=Math.min(1,Math.abs(pc)/5),avg=c.T.f>0?c.T.cost/c.T.f:0;
+  var h='<div class="p2hero '+k+'"><svg viewBox="0 0 84 84" class="p2ring"><circle cx="42" cy="42" r="'+R+'" class="t"/><circle cx="42" cy="42" r="'+R+'" class="v" style="stroke-dasharray:'+(C*fr).toFixed(1)+' '+C.toFixed(1)+'"/><text x="42" y="46" text-anchor="middle">'+(pc>=0?"+":"−")+Math.abs(pc).toFixed(2)+'%</text></svg>'
+   +'<div class="p2hv"><small>'+(c.gl>=0?"Gain":"Loss")+' on stock · live</small><b>'+sg(c.gl,0)+' <i>MZN</i></b><span>'+sg(c.gl/c.rt,0)+' $ &nbsp;·&nbsp; '+fm(c.T.f)+' g fine</span></div></div>';
+  h+='<div class="p2h">Our buy price right now</div><div class="p2flow"><div><small>World</small><b>$'+fm(c.wl)+'</b><i>per g</i></div><em>→</em><div><small>−'+fm(c.dc)+'%</small><b>$'+fm(c.net)+'</b><i>per g</i></div><em>×</em><div><small>Rate</small><b>'+c.rt+'</b><i>MZN/USD</i></div><em>=</em><div class="gd"><small>Buy</small><b>'+fm(c.now,0)+'</b><i>MZN/g</i></div></div>';
+  var lo=Math.min(avg||c.now,c.now)*0.995,hi=Math.max(avg||c.now,c.now)*1.005,pos=function(v){return((v-lo)/(hi-lo)*100).toFixed(1)};
+  h+='<div class="p2h">Stock still in our books</div><div class="p2t"><div><small>Fine gold</small><b>'+fm(c.T.f)+' g</b></div><div><small>Paid for it</small><b>'+fm(c.T.cost,0)+'</b><i>'+U(c.T.cost)+'</i></div><div><small>Average paid</small><b>'+(avg?fm(avg,0):"–")+'</b><i>MZN/g</i></div><div><small>Worth now</small><b>'+fm(c.val,0)+'</b><i>'+U(c.val)+'</i></div></div>';
+  if(avg)h+='<div class="p2cmp"><div class="ln"><span class="mk a" style="left:'+pos(avg)+'%"><i>Avg paid<br><b>'+fm(avg,0)+'</b></i></span><span class="mk n" style="left:'+pos(c.now)+'%"><i>Buy now<br><b>'+fm(c.now,0)+'</b></i></span><span class="gap '+k+'" style="left:'+Math.min(pos(avg),pos(c.now))+'%;width:'+Math.abs(pos(avg)-pos(c.now)).toFixed(1)+'%"></span></div></div>';
+  if(c.T.nc>0.005)h+='<div class="pn">'+fm(c.T.nc)+' g of opening stock has no recorded price, so it is not counted in the gain or loss.</div>';
+  if(c.rows.length){var mx=0;c.rows.slice(0,12).forEach(function(r){mx=Math.max(mx,Math.abs(r.f*c.now-r.cost))});h+='<div class="p2h">By day bought</div><div class="p2d">'+c.rows.slice(0,12).map(function(r){var gl=r.f*c.now-r.cost,kk=cls(gl);return'<div class="r"><div class="l"><b>'+dd(r.date)+(r.date==today()?" · today":"")+'</b><span>'+fm(r.f)+' g · avg '+(r.f>0?fm(r.cost/r.f,0):"–")+'/g · paid '+fm(r.cost,0)+'</span></div><div class="v '+kk+'"><b>'+sg(gl,0)+'</b><span>'+sg(gl/c.rt,0)+' $ · '+P(gl,r.cost)+'</span></div><div class="bar"><i class="'+kk+'" style="width:'+(mx?Math.abs(gl)/mx*100:0).toFixed(1)+'%"></i></div></div>'}).join("")+'</div>'}
+  h+='<div class="p2h">Bought today</div>'+(c.nb?'<div class="p2t"><div><small>Purchases</small><b>'+c.nb+'</b></div><div><small>Fine gold</small><b>'+fm(c.tf)+' g</b></div><div><small>Avg paid</small><b>'+(c.tf>0?fm(c.tc/c.tf,0):"–")+'</b><i>MZN/g</i></div><div><small>Paid today</small><b>'+fm(c.tc,0)+'</b><i>'+U(c.tc)+'</i></div></div><div class="p2hero sm '+cls(c.tgl)+'"><div class="p2hv"><small>'+(c.tgl>=0?"Gain":"Loss")+' on today\'s buys</small><b>'+sg(c.tgl,0)+' <i>MZN</i></b><span>'+sg(c.tgl/c.rt,0)+' $ · '+P(c.tgl,c.tc)+'</span></div></div>':'<div class="p2empty">Nothing bought yet today.</div>');
+  h+='<div class="pn">Worth = fine grams × (live world price − '+fm(c.dc)+'%) × rate, the same as your buy price formula. Paid = the real amounts on the purchases still in stock. Pieces already sent or sold are not counted. Information only; nothing here changes your prices.</div>';
   b.innerHTML=h}
  d.addEventListener("toggle",render);
  setInterval(render,5000);setTimeout(render,2500);
@@ -7930,7 +7992,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=219,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=220,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
