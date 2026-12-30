@@ -676,6 +676,26 @@ body.cchome #lvg{display:none!important}
 #pos41 .p2empty{padding:14px;border-radius:12px;border:1px dashed var(--line);text-align:center;color:var(--mut);font-size:13px}
 #pos41 .pn{font-size:11px;opacity:.85}
 </style>
+<style id="cap221css">
+#cap221{padding:0;overflow:hidden;border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+#cap221>summary{list-style:none;cursor:pointer;padding:14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+#cap221>summary::-webkit-details-marker{display:none}#cap221>summary em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mut);font-weight:700;text-align:right}
+#cap221 .cb{padding:0 14px 14px}
+#cap221 .k3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+#cap221 .k3 div{padding:10px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#cap221 .k3 small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700}#cap221 .k3 b{font-size:20px}
+#cap221 .now{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 18%,var(--soft)),var(--soft));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);margin-bottom:10px}
+#cap221 .now b{font-size:22px;color:var(--acc)}#cap221 .now small{display:block;color:var(--mut);font-size:11.5px}#cap221 .now button{margin:0 0 0 auto;width:auto;padding:9px 12px;font-size:12.5px;flex:none}
+#cap221 .sh{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}#cap221 .sh a,#cap221 .sh button{flex:1;min-width:110px;margin:0;padding:10px 8px;border-radius:11px;font-size:12.5px;font-weight:700;text-align:center;text-decoration:none;border:1px solid var(--line);background:var(--soft);color:var(--tx)}
+#cap221 .cr{padding:11px 0;border-bottom:1px solid var(--line)}#cap221 .cr:last-child{border-bottom:0}
+#cap221 .cr .t{display:flex;align-items:center;gap:8px}#cap221 .cr .t b{font-size:15px}#cap221 .cr .t .bk{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
+#cap221 .cr .t .on{width:8px;height:8px;border-radius:50%;background:var(--pos);box-shadow:0 0 8px var(--pos)}
+#cap221 .cr .m{font-size:12px;color:var(--mut);margin:3px 0 6px}
+#cap221 .cr .vw{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}#cap221 .cr .vw span{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+#cap221 .cr .ac{display:flex;gap:6px;flex-wrap:wrap}#cap221 .cr .ac button,#cap221 .cr .ac a{margin:0;width:auto;padding:7px 11px;border-radius:9px;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--tx);text-decoration:none}
+#cap221 .cr .ac .blk{color:var(--neg);border-color:color-mix(in srgb,var(--neg) 45%,transparent)}#cap221 .cr .ac .ub{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 45%,transparent)}
+#cap221 .cr.isb{opacity:.65}
+#cap221 .pwb label{margin-top:8px}
+</style>
 </head><body class="lk">
 <div id="lgn"><div class="lc"><div class="lg1"><div class="lo">◆</div><h2 class="gr"><span id="grs">Welcome</span></h2></div><div class="ldbar"><i></i></div></div></div><script>(function(){var h=new Date().getHours(),e=document.getElementById("grs");if(e)e.textContent=h<12?"Good morning":h<17?"Good afternoon":"Good evening"})()</script>
 <div id="flm" class="mdl"><div class="mdc" id="flm-c"></div></div>
@@ -2344,6 +2364,58 @@ function pro218(){try{return localStorage.getItem("pro218")||""}catch(e){return"
 var _th218=theme;theme=function(){try{if(pro218()!="user"){var t=pro218()||"golddesk";if(t!="golddesk"&&t!="goldledger")t="golddesk";S.theme=t}}catch(e){}return _th218.apply(this,arguments)};
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#thm-g [data-t]");if(!b)return;try{var t=b.dataset.t;localStorage.setItem("pro218",(t=="golddesk"||t=="goldledger")?t:"user")}catch(er){}},true);
 try{theme()}catch(e){}setInterval(function(){try{var a=document.documentElement.getAttribute("data-theme");if(pro218()!="user"&&a!="golddesk"&&a!="goldledger")theme()}catch(e){}},2000);
+
+/* ===== v1.4.221: Customer app (PZ Clientes) · price sent to customers, who looked, block ===== */
+var CAP={api:"https://moza-clients.nnorest08.workers.dev",web:"https://upshifts.github.io/bible-study-app/moza/cliente/",apk:"https://upshifts.github.io/bible-study-app/moza/cliente/PZ-Clientes.apk",d:null,q:"",busy:0,sent:null,st:null};
+function capKey(){try{return localStorage.getItem("cap221k")||""}catch(e){return""}}
+function capOn(){return !!window.ADM&&!document.body.classList.contains("na")}
+function capReq(p,b,k){return fetch(CAP.api+p,{method:b?"POST":"GET",headers:Object.assign({"X-Key":k!=null?k:capKey()},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,cache:"no-store"}).then(function(r){return r.json()})}
+function capPx(){var bp=0;try{bp=buyPx()}catch(e){}var p=S.px||{};return{price:bp,locked:!!p.locked,lockedAt:String(p.lat||""),date:String(p.date||today())}}
+function capPush(force){if(!capOn()||!S||!S.px||!capKey())return;var o=capPx();if(!(o.price>0))return;var sig=JSON.stringify(o);var last="";try{last=localStorage.getItem("cap221s")||""}catch(e){}if(!force&&sig==last)return;
+ capReq("/admin/price",o).then(function(j){if(j&&j.ok){try{localStorage.setItem("cap221s",sig)}catch(e){}CAP.sent=j.price;if(force)toast("✓ Customers now see "+f0(o.price)+" MZN/g");capPaint()}else if(j&&j.auth===false){CAP.st={set:true,auth:false};capPaint()}}).catch(function(){if(force)toast("Could not reach the customer app server")})}
+function capAgo(t){if(!t)return"never";var m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"}
+function capHm(t){return new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
+function capLoad(){if(!capOn()||CAP.busy)return;CAP.busy=1;var b=document.getElementById("cap-b");
+ capReq("/admin/state").then(function(st){CAP.st=st;if(!st.auth){CAP.busy=0;capPaint();return}
+  return capReq("/admin/customers").then(function(j){CAP.busy=0;if(j&&j.ok){CAP.d=j;CAP.sent=j.price;capPaint();capPush(false)}})}).catch(function(){CAP.busy=0;if(b&&!CAP.d)b.innerHTML='<div class="hint">Could not reach the customer app server. Check the internet.</div>'})}
+function capPw(){var b=document.getElementById("cap-b"),st=CAP.st||{};
+ b.innerHTML='<div class="pwb"><div class="hint" style="margin-top:0">'+(st.set?"Enter the customer app password to manage customers and send your price from this device.":"First time: create a password for the customer app. Only you (and devices you type it on) can change the price customers see, see who looked and block people.")+'</div>'+
+ '<label>Password</label><input id="cap-p1" type="password" autocomplete="new-password">'+(st.set?'':'<label>Repeat password</label><input id="cap-p2" type="password" autocomplete="new-password">')+
+ '<button class="go" type="button" id="cap-pgo">'+(st.set?"Unlock":"Create password")+'</button><div class="hint" id="cap-pe"></div></div>'}
+function capPaint(){var host=document.getElementById("cap221");if(!host)return;var b=document.getElementById("cap-b"),em=document.getElementById("cap-em");
+ if(CAP.st&&!CAP.st.auth){if(em)em.textContent=CAP.st.set?"🔒 locked on this device":"set up";if(!document.getElementById("cap-p1"))capPw();return}
+ var D=CAP.d;if(!D)return;
+ var t0=new Date();t0.setHours(0,0,0,0);var T=t0.getTime(),VS={};(D.views||[]).forEach(function(v){(VS[v.cid]=VS[v.cid]||[]).push(v.ts)});
+ var C=D.customers||[],lt=C.filter(function(c){return (VS[c.id]||[]).some(function(t){return t>=T})}).length,bl=C.filter(function(c){return c.blocked}).length,live=C.filter(function(c){return c.last_seen&&Date.now()-c.last_seen<90000&&!c.blocked}).length;
+ if(em)em.textContent=C.length+" customers · "+lt+" looked today"+(live?" · "+live+" online":"");
+ var sp=CAP.sent,cur=capPx(),same=sp&&sp.price==cur.price&&!!sp.locked==cur.locked;
+ var q=CAP.q.toLowerCase(),L=C.filter(function(c){return!q||(c.name+" "+c.phone).toLowerCase().indexOf(q)>=0});
+ var h='<div class="now"><div><small>Customers see now</small><b>'+(sp&&sp.price?f0(sp.price)+" MZN/g":"—")+'</b><small>'+(sp?(sp.locked?"🔒 locked"+(sp.lockedAt?" "+esc(sp.lockedAt):""):"price of the moment")+" · sent "+capAgo(sp.t):"not sent yet")+(same?" · ✓ same as your price":" · ⚠ your price is "+f0(cur.price))+'</small></div><button class="go" type="button" id="cap-send">Send price now</button></div>';
+ h+='<div class="k3"><div><small>Customers</small><b>'+C.length+'</b></div><div><small>Looked today</small><b>'+lt+'</b></div><div><small>Blocked</small><b style="color:'+(bl?"var(--neg)":"inherit")+'">'+bl+'</b></div></div>';
+ var msg=encodeURIComponent("Olá! Veja o nosso preço do dia e o mercado ao vivo na app PZ Clientes:\n"+CAP.web+"\nAndroid (app): "+CAP.apk);
+ h+='<div class="sh"><a href="https://wa.me/?text='+msg+'" target="_blank">💬 Send app on WhatsApp</a><button type="button" id="cap-cp">🔗 Copy link</button><a href="'+CAP.apk+'" target="_blank">📲 Android app</a></div>';
+ h+='<input id="cap-q" placeholder="Search name or phone" value="'+esc(CAP.q)+'" style="margin-bottom:6px">';
+ h+=L.length?L.map(function(c){var v=VS[c.id]||[],vt=v.filter(function(t){return t>=T}),on=c.last_seen&&Date.now()-c.last_seen<90000&&!c.blocked,ph=String(c.phone||"").replace(/[^\d]/g,"");if(ph&&ph.length<=9)ph="258"+ph;
+  return'<div class="cr'+(c.blocked?" isb":"")+'"><div class="t">'+(on?'<span class="on" title="Online now"></span>':'')+'<b>'+esc(c.name)+'</b>'+(c.blocked?'<span class="bk">BLOCKED</span>':'')+'</div>'+
+  '<div class="m">'+esc(c.phone||"")+' · 👀 last looked '+capAgo(c.last_seen)+' · '+vt.length+' today · '+(c.views||0)+' total · joined '+new Date(c.created).toLocaleDateString("en-GB")+'</div>'+
+  (vt.length?'<div class="vw">'+vt.slice(0,12).map(function(t){return'<span>'+capHm(t)+'</span>'}).join("")+(vt.length>12?'<span>+'+(vt.length-12)+'</span>':'')+'</div>':'')+
+  '<div class="ac">'+(c.blocked?'<button type="button" class="ub" data-cub="'+esc(c.id)+'">✓ Unblock</button>':'<button type="button" class="blk" data-cbk="'+esc(c.id)+'">⛔ Block</button>')+(ph?'<a href="https://wa.me/'+ph+'" target="_blank">💬 WhatsApp</a><a href="tel:+'+ph+'">📞 Call</a>':'')+'<button type="button" data-cdl="'+esc(c.id)+'" style="margin-left:auto">✕</button></div></div>'}).join(""):'<div class="hint" style="text-align:center">'+(C.length?"No match":"No customers yet. Send them the app.")+'</div>';
+ var qf=document.activeElement&&document.activeElement.id=="cap-q";b.innerHTML=h;if(qf){var qi=document.getElementById("cap-q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}}
+function capMount(){var cu=document.getElementById("t-cu");if(!cu)return;var d=document.getElementById("cap221");if(!d){d=document.createElement("details");d.id="cap221";d.className="card";d.innerHTML='<summary>📱 Customer app · PZ Clientes<em id="cap-em">tap to open</em></summary><div class="cb" id="cap-b"><div class="hint">Loading…</div></div>';cu.insertBefore(d,cu.firstChild);
+  d.addEventListener("toggle",function(){if(d.open)capLoad()});
+  d.addEventListener("input",function(e){if(e.target.id=="cap-q"){CAP.q=e.target.value;capPaint()}});
+  d.addEventListener("click",function(e){var t=e.target;if(t.id=="cap-send"){capPush(true);return}if(t.id=="cap-cp"){try{navigator.clipboard.writeText(CAP.web);toast("Link copied")}catch(er){prompt("Copy this link",CAP.web)}return}
+   if(t.id=="cap-pgo"){var p1=document.getElementById("cap-p1").value,p2e=document.getElementById("cap-p2"),pe=document.getElementById("cap-pe");if(p1.length<6){pe.textContent="Use at least 6 characters.";return}if(p2e&&p2e.value!==p1){pe.textContent="The two passwords are not the same.";return}
+    var go=function(){capReq("/admin/state",null,p1).then(function(st){if(st.auth){try{localStorage.setItem("cap221k",p1)}catch(er){}CAP.st=st;toast("🔓 Customer app unlocked");capLoad()}else pe.textContent="Wrong password."})};
+    if(p2e)capReq("/admin/setup",{},p1).then(function(j){if(j.ok)go();else pe.textContent=j.err=="already set"?"A password was already created. Enter it instead.":"Could not create the password."}).catch(function(){pe.textContent="No internet."});else go();return}
+   var bk=t.closest("[data-cbk]"),ub=t.closest("[data-cub]"),dl=t.closest("[data-cdl]");
+   if(bk){var c=(CAP.d.customers||[]).filter(function(x){return x.id==bk.dataset.cbk})[0];if(!confirm("Block "+(c?c.name:"")+"? They will no longer see your prices."))return;capReq("/admin/block",{id:bk.dataset.cbk,blocked:true}).then(function(){toast("⛔ Blocked");capLoad()});return}
+   if(ub){capReq("/admin/block",{id:ub.dataset.cub,blocked:false}).then(function(){toast("✓ Unblocked");capLoad()});return}
+   if(dl){var c2=(CAP.d.customers||[]).filter(function(x){return x.id==dl.dataset.cdl})[0];if(!confirm("Remove "+(c2?c2.name:"")+" and their history? They can sign up again (use Block to stop them)."))return;capReq("/admin/delete",{id:dl.dataset.cdl}).then(function(){toast("Removed");capLoad()})}})}
+ d.style.display=capOn()?"":"none"}
+setInterval(function(){try{capMount();capPush(false);var d=document.getElementById("cap221");if(d&&d.open&&!document.hidden&&document.getElementById("t-cu").classList.contains("on"))capLoad()}catch(e){}},20000);
+setTimeout(function(){try{capMount();capPush(false)}catch(e){}},3000);
+var _rn221=render;render=function(){var r=_rn221.apply(this,arguments);try{capMount();setTimeout(function(){capPush(false)},500)}catch(e){}return r};
 
 /* ===== v1.4.219: Command center on Home · live gold, KPI tiles with trends, charts, quick actions ===== */
 var CC={buf:[],rng:30,anim:0,seen:{},last:0};
@@ -7992,7 +8064,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=220,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=221,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
