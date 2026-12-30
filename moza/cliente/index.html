@@ -59,6 +59,24 @@ input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,165,55,.2)}
 .sk{display:inline-block;width:150px;height:46px;border-radius:12px;background:linear-gradient(90deg,var(--soft),#222838,var(--soft));background-size:200% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{to{background-position:-200% 0}}
 .out{display:block;margin:18px auto 0;border:0;background:none;color:var(--mut);font-size:12px;text-decoration:underline}
+
+.cm{border-radius:22px;padding:16px;margin-bottom:14px;background:linear-gradient(150deg,rgba(47,208,122,.14),rgba(47,208,122,.03)),var(--card);border:1px solid rgba(47,208,122,.35)}
+.cmb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px;border:0;border-radius:16px;font-size:17px;font-weight:900;color:#06210f;background:linear-gradient(180deg,#5ef0a0,#1fb866);box-shadow:0 10px 30px rgba(47,208,122,.3);animation:cmg 2.6s ease-in-out infinite}
+@keyframes cmg{50%{box-shadow:0 10px 40px rgba(47,208,122,.55)}}
+.cmb span{font-size:22px}
+.cm .sub{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1;min-width:46%;padding:11px 6px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--tx);font-weight:700;font-size:13.5px}
+.chips button.on{border-color:#2fd07a;background:rgba(47,208,122,.15);color:#7ff0b3}
+select{width:100%;padding:14px;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--tx)}
+.st{display:flex;gap:12px;align-items:flex-start}.st .ic{font-size:30px;line-height:1}.st b{display:block;font-size:17px}.st p{margin:4px 0 0;color:var(--mut);font-size:13.5px}
+.st .bd{display:inline-block;margin-top:8px;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800;background:rgba(212,165,55,.15);color:var(--g1)}.st .bd.ok{background:rgba(47,208,122,.15);color:var(--pos)}
+.lnk{border:0;background:none;color:var(--mut);text-decoration:underline;font-size:13px;margin-top:10px;padding:0}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.sheet .in{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.3}}
+.sheet h3{margin:0 0 4px;font-size:20px}.sheet .x{float:right;border:0;background:var(--soft);color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:16px}
+.btn.gr{background:linear-gradient(180deg,#5ef0a0,#1fb866);color:#06210f;box-shadow:0 10px 28px rgba(47,208,122,.3)}
+.btn.alt{background:var(--soft);color:var(--tx);box-shadow:none;border:1px solid var(--line);margin-top:8px}
 </style>
 </head>
 <body>
@@ -94,7 +112,7 @@ function main(){
  $("app").innerHTML='<div class="brand"><div class="lg">MOZA</div><div><b>MOZA BUYING</b><small>Preços para clientes</small></div><div class="lv"><span class="dot off" id="dt"></span><span id="lvt">…</span></div></div>'+
  '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div>'+
  '<div class="card"><div class="lab"><span>Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div class="sm" id="pu"></div></div>'+
- '<div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
+ '<div id="cmw"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
  '<div class="mk"><div class="v" id="mv">—</div><div class="c" id="mc"></div></div><div class="tr fl" id="trd"><span class="ar">•</span><span>A carregar o mercado…</span></div><canvas id="cv"></canvas><div class="sm">Preço internacional do mercado em dólares por onça. O nosso preço de compra é o de cima.</div></div>'+
  '<div class="ft">MOZA BUYING · <b>UPSHIFTS</b></div><button class="out" id="out">Sair</button>';
  $("gr").textContent=greet()+", "+first(ST.u.name);
@@ -108,7 +126,7 @@ function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*600
  gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")).then(function(j){
   if(j.blocked){ST.blocked=true;blocked();return}
   if(j.reg){logout();return}
-  if(v)ST.seenAt=Date.now();ST.price=j.price;paintPrice()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
+  if(v)ST.seenAt=Date.now();ST.price=j.price;ST.visit=j.visit||null;paintPrice();paintCm()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
 function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.innerHTML="—";$("pl").innerHTML='<span class="lk op">Preço ainda não definido hoje</span>';return}
  e.textContent=f0(p.price);
  var nd=new Date(),today=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0"),old=p.date&&p.date<today;
@@ -116,6 +134,25 @@ function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.i
  if(old)$("pl").innerHTML+=' <span class="lk op">de '+esc(p.date.split("-").reverse().join("/"))+'</span>';
  $("pu").textContent="Atualizado "+new Date(p.t||Date.now()).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})+(p.note?" · "+p.note:"")}
 
+
+var ETAS=[["Agora (até 30 min)","agora"],["Daqui a 1 hora","1h"],["Hoje à tarde","tarde"],["Amanhã","amanhã"]];
+function paintCm(){var w=$("cmw");if(!w)return;var v=ST.visit;
+ if(!v){w.innerHTML='<div class="cm"><button class="cmb" id="cmgo"><span>🚚</span>Vou levar produto</button><div class="sub">Avise-nos antes de vir. Assim estamos à sua espera.</div></div>';$("cmgo").onclick=sheet;return}
+ var seen=v.status=="seen",t=new Date(v.ts).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
+ w.innerHTML='<div class="cm"><div class="st"><div class="ic">'+(seen?"✅":"📨")+'</div><div><b>'+(seen?"A MOZA BUYING já viu o seu aviso":"Aviso enviado")+'</b><p>Vem a caminho'+(v.grams?" com cerca de <b style=\'display:inline;font-size:inherit\'>"+esc(v.grams)+" g</b>":"")+(v.eta?" · "+esc(v.eta):"")+(v.branch?" · "+esc(v.branch):"")+(v.note?"<br>“"+esc(v.note)+"”":"")+'</p><span class="bd'+(seen?" ok":"")+'">'+(seen?"Visto · estamos à sua espera":"Enviado às "+t)+'</span></div></div><div style="display:flex;gap:14px"><button class="lnk" id="cmed">Alterar</button><button class="lnk" id="cmcx">Cancelar aviso</button></div></div>';
+ $("cmed").onclick=sheet;$("cmcx").onclick=function(){if(!confirm("Cancelar o aviso?"))return;gj("/coming/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ST.u.id})}).then(function(){ST.visit=null;paintCm()})}}
+function sheet(){var p=ST.price||{},brs=(p.brs||[]).filter(Boolean),v=ST.visit||{},eta=v.eta||ETAS[0][0];
+ var d=document.createElement("div");d.className="sheet";d.innerHTML='<div class="in"><button class="x" id="sx">✕</button><h3>🚚 Vou levar produto</h3><div style="color:var(--mut);font-size:13.5px">Tudo opcional. Pode só tocar em “Só avisar”.</div>'+
+ '<label>Quantidade aproximada (g)</label><input id="sg" type="number" inputmode="decimal" placeholder="Ex.: 50" value="'+esc(v.grams||"")+'">'+
+ '<label>Quando vem?</label><div class="chips" id="se">'+ETAS.map(function(e){return'<button type="button" data-e="'+e[0]+'" class="'+(eta==e[0]?"on":"")+'">'+e[0]+'</button>'}).join("")+'</div>'+
+ (brs.length>1?'<label>Para que balcão?</label><select id="sb">'+brs.map(function(b){return'<option'+(v.branch==b?" selected":"")+'>'+esc(b)+'</option>'}).join("")+'</select>':'')+
+ '<label>Nota</label><input id="sn" placeholder="Opcional" value="'+esc(v.note||"")+'">'+
+ '<button class="btn gr" id="ss">Enviar aviso</button><button class="btn alt" id="sq">Só avisar que vou</button><div class="err" id="se2"></div></div>';
+ document.body.appendChild(d);var E=eta;
+ d.addEventListener("click",function(e){if(e.target===d||e.target.id=="sx"){d.remove();return}var c=e.target.closest("[data-e]");if(c){E=c.dataset.e;[].forEach.call(d.querySelectorAll("[data-e]"),function(b){b.classList.toggle("on",b===c)})}});
+ var send=function(o,btn){btn.disabled=true;btn.textContent="A enviar…";gj("/coming",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({id:ST.u.id},o))}).then(function(j){if(j.blocked){d.remove();blocked();return}if(!j.ok)throw 0;ST.visit=j.visit;d.remove();paintCm();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}).catch(function(){btn.disabled=false;btn.textContent="Tentar outra vez";$("se2").textContent="Sem ligação. Tente outra vez."})};
+ $("ss").onclick=function(){send({grams:$("sg").value.trim(),eta:E,branch:$("sb")?$("sb").value:"",note:$("sn").value.trim()},this)};
+ $("sq").onclick=function(){send({eta:"",grams:"",branch:$("sb")?$("sb").value:"",note:""},this)}}
 function loadMk(){gj("/m?tf="+ST.tf).then(function(j){if(!j.c||!j.c.length)throw 0;ST.mk=j;ST.last=Date.now();paintMk(true)}).catch(function(){var t=$("lvt");if(t)t.textContent="OFFLINE";var d=$("dt");if(d)d.className="dot off"})}
 function paintMk(anim){var m=ST.mk;if(!m||!$("cv"))return;var c=m.c,last=m.spot||c[c.length-1][4],open=c[0][1],ch=last-open,pc=ch/open*100,up=ch>0.01,dn=ch<-0.01;
  $("dt").className="dot";$("lvt").textContent="AO VIVO";
