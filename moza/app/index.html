@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=224,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=225,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2428,7 +2428,7 @@ function capPaint(){var host=document.getElementById("cap221");if(!host)return;v
  h+=L.length?L.map(function(c){var v=VS[c.id]||[],vt=v.filter(function(t){return t>=T}),on=c.last_seen&&Date.now()-c.last_seen<90000&&!c.blocked,ph=String(c.phone||"").replace(/[^\d]/g,"");if(ph&&ph.length<=9)ph="258"+ph;
   var spx=SP[c.id];return'<div class="cr'+(c.blocked?" isb":"")+(CAP.sm&&CAP.sel[c.id]?" sel":"")+'"><div class="t">'+(CAP.sm?'<input type="checkbox" class="ck" data-csel="'+esc(c.id)+'"'+(CAP.sel[c.id]?" checked":"")+'>':'')+(on?'<span class="on" title="Online now"></span>':'')+'<b>'+esc(c.name)+'</b>'+(spx?'<span class="sp">⭐ '+f0(spx.price)+' today</span>':'')+(c.blocked?'<span class="bk">BLOCKED</span>':'')+'</div>'+
   '<div class="m">'+esc(c.phone||"")+' · 👀 last looked '+capAgo(c.last_seen)+' · '+vt.length+' today · '+(c.views||0)+' total · joined '+new Date(c.created).toLocaleDateString("en-GB")+'</div>'+
-  (vt.length?'<div class="vw">'+vt.slice(0,12).map(function(t){return'<span>'+capHm(t)+'</span>'}).join("")+(vt.length>12?'<span>+'+(vt.length-12)+'</span>':'')+'</div>':'')+
+  capLinkH(c)+(vt.length?'<div class="vw">'+vt.slice(0,12).map(function(t){return'<span>'+capHm(t)+'</span>'}).join("")+(vt.length>12?'<span>+'+(vt.length-12)+'</span>':'')+'</div>':'')+
   '<div class="ac">'+(c.blocked?'<button type="button" class="ub" data-cub="'+esc(c.id)+'">✓ Unblock</button>':'<button type="button" class="blk" data-cbk="'+esc(c.id)+'">⛔ Block</button>')+(ph?'<a href="https://wa.me/'+ph+'" target="_blank">💬 WhatsApp</a><a href="tel:+'+ph+'">📞 Call</a>':'')+'<button type="button" data-cdl="'+esc(c.id)+'" style="margin-left:auto">✕</button></div></div>'}).join(""):'<div class="hint" style="text-align:center">'+(C.length?"No match":"No customers yet. Send them the app.")+'</div>';
  var qf=document.activeElement&&document.activeElement.id=="cap-q";b.innerHTML=h;try{cmPaint()}catch(e){}if(qf){var qi=document.getElementById("cap-q");qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}}
 function capMount(){var cu=document.getElementById("t-cu");if(!cu)return;var d=document.getElementById("cap221");if(!d){d=document.createElement("details");d.id="cap221";d.className="card";d.innerHTML='<summary>📱 Customer app · PZ Clientes<em id="cap-em">tap to open</em></summary><div class="cb" id="cap-b"><div class="hint">Loading…</div></div>';cu.insertBefore(d,cu.firstChild);
@@ -2465,6 +2465,26 @@ document.addEventListener("visibilitychange",function(){if(!MZ_INAPP)return;if(d
  if(c>MZ_OWNB&&MZU.hid&&Date.now()-MZU.hid>60000&&mzQuiet()){location.reload();return}
  setTimeout(mzUpdCheck,2000)});
 setTimeout(mzUpdCheck,8000);setInterval(function(){if(!document.hidden)mzUpdCheck()},30*60000);
+
+/* ===== v1.4.225: link app customers to the books + send their totals ===== */
+function capNorm(p){return String(p||"").replace(/[^\d]/g,"").replace(/^00/,"").replace(/^258(?=\d{9}$)/,"")}
+function capBook(c){if(c.bk){var m=(S.customers||[]).filter(function(x){return cname(x.name)==cname(c.bk)})[0];return{name:m?m.name:c.bk,how:"linked"}}
+ var id=capNorm(c.id||c.phone);if(id.length<7)return null;var a=(S.customers||[]).filter(function(x){return x.phone&&capNorm(x.phone)==id})[0];return a?{name:a.name,how:"same phone"}:null}
+function capDays(name){var k=cname(name),byId={},D={},y0=(new Date().getFullYear()-1)+"-01-01";S.entries.forEach(function(e){byId[e.id]=e});
+ S.entries.forEach(function(e){if(e.type!="buy"||!(e.fwt>0)||!e.date||e.date<y0)return;var o=e.alr?byId[e.alr]:e;if(!o)return;try{if(cjn(o))return}catch(er){}if(cname(o.det)!=k)return;
+  var r=D[e.date]||(D[e.date]=[e.date,0,0]);r[1]+=nv(e.fwt);r[2]+=(e.val!=null?+e.val:Math.max(0,-nv(e.mzn)))});
+ return Object.keys(D).sort().map(function(d){var r=D[d];return[d,Math.round(r[1]*100)/100,Math.round(r[2])]})}
+function capLinkH(c){var b=capBook(c),cur=c.bk||"",L=(S.customers||[]).map(function(x){return x.name}).filter(Boolean).sort(function(a,z){return a.localeCompare(z)});
+ var info="";if(b){var d=capDays(b.name),mo=today().slice(0,7),g=0;d.forEach(function(r){if(r[0].slice(0,7)==mo)g+=r[1]});info='📒 Books: <b>'+esc(b.name)+'</b> <span style="opacity:.7">('+b.how+')</span> · this month '+f2(g)+' g'}else info='📒 <span style="color:var(--neg)">Not linked to your books</span> · they won’t see their totals';
+ return'<div class="m" style="margin-top:4px">'+info+'</div><div class="m"><select data-clk="'+esc(c.id)+'" style="width:100%;margin-top:4px;padding:7px;border-radius:9px"><option value="">'+(b&&!cur?"Auto: "+esc(b.name)+" (same phone)":"Link to a customer in your books…")+'</option>'+L.map(function(n){return'<option value="'+esc(n)+'"'+(cname(n)==cname(cur)?" selected":"")+'>'+esc(n)+'</option>'}).join("")+'</select></div>'}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!t.dataset||!t.dataset.clk)return;var id=t.dataset.clk,v=t.value;t.disabled=true;
+ capReq("/admin/link",{id:id,bk:v}).then(function(j){t.disabled=false;if(!j||!j.ok){toast("Could not save the link");return}(CAP.d&&CAP.d.customers||[]).forEach(function(c){if(c.id==id)c.bk=v});toast(v?"🔗 Linked to "+v:"Link removed");capPaint();capStats(true)}).catch(function(){t.disabled=false;toast("No internet")})});
+function capStats(force){if(!capOn()||!capKey()||!CAP.d||!S||!S.entries)return;var o={};(CAP.d.customers||[]).forEach(function(c){var b=capBook(c);o[c.id]=b?{d:capDays(b.name)}:null});
+ var sig=JSON.stringify(o),last="";try{last=localStorage.getItem("cap225s")||""}catch(e){}if(!force&&sig==last)return;
+ capReq("/admin/stats",{stats:o}).then(function(j){if(j&&j.ok)try{localStorage.setItem("cap225s",sig)}catch(e){}}).catch(function(){})}
+(function(){var _l=capLoad;capLoad=function(){var r=_l.apply(this,arguments);try{Promise.resolve(r).then(function(){setTimeout(function(){capStats(false)},800)})}catch(e){}return r}})();
+setInterval(function(){if(document.hidden||!capKey()||!capOn())return;if(!CAP.d){try{capLoad()}catch(e){}return}capStats(false)},5*60000);
+setTimeout(function(){try{if(capKey()&&capOn())capLoad()}catch(e){}},12000);
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8133,7 +8153,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=224,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=225,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}

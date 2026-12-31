@@ -31,6 +31,9 @@ h1 span{background:linear-gradient(90deg,var(--g1),var(--hi) 60%);-webkit-backgr
 .pz i{font-style:normal;font-size:16px;color:var(--mut);font-weight:700}
 .bx{margin-top:12px;border:1px solid rgba(var(--a),.4);border-radius:14px;padding:10px 12px;background:rgba(var(--a),.07)}.bxr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0;opacity:.8}.bxr s{font-weight:700;opacity:.85}.bxs{opacity:1;color:var(--g1);font-weight:800;font-size:14px}.bxs b{font-size:16px}.bxd{margin-top:6px;padding-top:7px;border-top:1px dashed rgba(var(--a),.35);font-size:13px;color:var(--pos);text-align:center}
 .hol{margin:10px 0 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--a),.22),rgba(var(--a),.06));border:1px solid rgba(var(--a),.45);font-weight:800;color:var(--g1);font-size:15px;display:flex;gap:10px;align-items:center}.hol small{display:block;font-weight:600;color:var(--mut);font-size:12px;margin-top:2px}.hol.nx{background:var(--soft);border-color:var(--line);color:var(--tx);font-size:13px}.hol i{font-style:normal;font-size:24px}.vd .lab{margin-bottom:8px}.vd p{margin:0;font-size:16px;line-height:1.55;font-family:Georgia,serif;font-style:italic}.vd .rf2{margin-top:8px;font-weight:800;color:var(--g1);font-size:13px;text-align:right}
+.thx{margin:10px 0 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--cr),.2),rgba(var(--cr),.05));border:1px solid rgba(var(--cr),.4);font-weight:800;font-size:14.5px;display:flex;gap:10px;align-items:center}.thx small{display:block;font-weight:600;color:var(--mut);font-size:12px;margin-top:2px}.thx i{font-style:normal;font-size:24px}
+.sth{border-radius:16px;padding:14px;margin:10px 0 12px;background:linear-gradient(135deg,rgba(var(--a),.2),rgba(var(--a),.05));border:1px solid rgba(var(--a),.4)}.sth small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--mut)}.sth b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;margin-top:4px;color:var(--g1)}.sth em{font-style:normal;font-size:14px;font-weight:800;color:var(--tx)}.sth p{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.st3 div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px}.st3 small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--mut)}.st3 b{display:block;font-size:16px;font-weight:900;margin-top:4px}.st3 i{display:block;font-style:normal;font-size:11.5px;color:var(--mut);margin-top:2px}
 .lk{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:30px;font-size:12px;font-weight:800;letter-spacing:.06em;background:rgba(47,208,122,.12);color:var(--pos);border:1px solid rgba(47,208,122,.3)}
 .lk.op{background:rgba(var(--a),.12);color:var(--g1);border-color:rgba(var(--a),.35)}
 .sm{font-size:12px;color:var(--mut);margin-top:10px}
@@ -124,7 +127,7 @@ function thPick(){var c=thCur(),o=document.createElement("div");o.className="she
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=8,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=9,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -153,7 +156,7 @@ function login(){
  $("go").onclick=function(){var nm=$("nm").value.trim(),pn=$("pn").value.replace(/[^\d]/g,"");if(nm.length<2){$("er").textContent="Escreva o seu nome.";return}if(pn.length<9){$("er").textContent="Escreva um número de telefone válido.";return}
   $("go").disabled=true;$("go").textContent="A entrar…";
   gj("/reg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:nm,phone:"+258"+pn.replace(/^258/,""),dev:navigator.userAgent.slice(0,80)})}).then(function(j){
-   if(!j.ok)throw new Error(j.err||"erro");ST.u={id:j.id,name:nm};localStorage.setItem("mzc_u",JSON.stringify(ST.u));ST.seenAt=0;main()}).catch(function(){$("er").textContent="Sem ligação. Verifique a internet e tente outra vez.";$("go").disabled=false;$("go").textContent="Entrar"})}}
+   if(!j.ok)throw new Error(j.err||"erro");ST.u={id:j.id,name:nm,tok:j.tok||""};localStorage.setItem("mzc_u",JSON.stringify(ST.u));ST.seenAt=0;main()}).catch(function(){$("er").textContent="Sem ligação. Verifique a internet e tente outra vez.";$("go").disabled=false;$("go").textContent="Entrar"})}}
 
 function blocked(){$("app").innerHTML='<div class="bl"><div class="ic">🔒</div><h2>Acesso suspenso</h2><p>Por favor contacte a MOZA BUYING.</p><button class="out" id="out">Sair</button></div>';$("out").onclick=logout}
 function logout(){localStorage.removeItem("mzc_u");ST.u=null;login()}
@@ -171,16 +174,30 @@ function paintDay(){var d=new Date(),y=d.getFullYear(),H=holidays(y),t=new Date(
  if(e)e.innerHTML=h?'<div class="hol"><i>'+h.e+'</i><div>'+esc(h.n)+'<small>'+esc(h.m)+'</small></div></div>':n&&!/^Véspera/.test(n.n)?'<div class="hol nx"><i>📅</i><div>Amanhã é feriado: '+esc(n.n)+'</div></div>':'';
  var v=dayVerse(d),w=$("vd");if(w)w.innerHTML='<div class="lab"><span>📖 Palavra do dia</span></div><p>“'+esc(v[1])+'”</p><div class="rf2">'+esc(v[0])+'</div>'}
 
+var MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function paintStats(){var w=$("sts"),tx=$("thx"),S=ST.stats;if(!w)return;if(!S||!S.d||!S.d.length){w.innerHTML="";if(tx)tx.innerHTML="";return}
+ var d=new Date(),td=ymd(d),y=d.getFullYear(),mo=d.getMonth(),dd=d.getDate(),dw=(d.getDay()+6)%7,add=function(n){var x=new Date(y,mo,dd+n);return ymd(x)};
+ var sum=function(a,b){var g=0,m=0,n=0;S.d.forEach(function(r){if(r[0]>=a&&r[0]<=b){g+=+r[1]||0;m+=+r[2]||0;n++}});return{g:g,m:m,n:n}};
+ var ws=add(-dw),we=add(6-dw),lws=add(-dw-7),lwe=add(-dw-1),ms=ymd(new Date(y,mo,1)),me=ymd(new Date(y,mo+1,0)),lms=ymd(new Date(y,mo-1,1)),lme=ymd(new Date(y,mo,0)),ld=new Date(y,mo+1,0).getDate();
+ var W=sum(ws,we),M=sum(ms,me),Y=sum(y+"-01-01",y+"-12-31"),LY=sum((y-1)+"-01-01",(y-1)+"-12-31");
+ var last="";S.d.forEach(function(r){if(r[0]<=td&&r[0]>last)last=r[0]});
+ if(tx){var yd=add(-1),msg="";if(last==td)msg=["🙏","Obrigado pela sua visita de hoje!","Agradecemos muito o seu apoio."];else if(last==yd)msg=["🙏","Obrigado por nos trazer produto ontem!","Agradecemos muito o seu apoio."];else if(dw==0&&last==add(-2))msg=["🙏","Obrigado por nos trazer produto no sábado!","Agradecemos muito o seu apoio."];
+  tx.innerHTML=msg?'<div class="thx"><i>'+msg[0]+'</i><div>'+msg[1]+'<small>'+msg[2]+'</small></div></div>':""}
+ if(!(Y.n||LY.n||W.n||M.n)){w.innerHTML="";return}
+ var H=null;if(mo==11&&dd>=20)H=["O seu ano "+y,Y];else if(mo==0&&dd<=7&&LY.n)H=["O seu ano "+(y-1),LY];else if(dd>ld-4)H=["O seu mês de "+MESES[mo],M];else if(dd<=3){var L=sum(lms,lme);if(L.n)H=["O seu mês de "+MESES[(mo+11)%12],L]}if(!H&&dw>=4)H=["A sua semana",W];else if(!H&&dw==0){var LW=sum(lws,lwe);if(LW.n)H=["A sua semana passada",LW]}
+ var g=function(v){return f2(v)+" g"},t3=function(l,o){return'<div><small>'+l+'</small><b>'+g(o.g)+'</b><i>'+f0(o.m)+' MZN</i></div>'};
+ w.innerHTML='<div class="card"><div class="lab"><span>📊 O que nos vendeu</span></div>'+(H?'<div class="sth"><small>'+H[0]+'</small><b>'+g(H[1].g)+' <em>fino</em></b><p>'+f0(H[1].m)+' MZN recebidos · '+H[1].n+' visita'+(H[1].n==1?"":"s")+'</p></div>':'')+'<div class="st3">'+t3("Esta semana",W)+t3("Este mês",M)+t3("Ano "+y,Y)+'</div><div class="sm">Obrigado pela confiança. Os valores vêm dos nossos recibos.</div></div>'}
+
 function main(){
  var d=new Date();
  $("app").innerHTML='<div class="brand"><div class="lg">MOZA</div><div><b>MOZA BUYING</b><small>Preços para clientes</small></div><div class="lv"><span class="dot off" id="dt"></span><span id="lvt">…</span><button class="thb" id="thb" aria-label="Temas">🎨</button></div></div>'+
- '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div><div id="hol"></div>'+
+ '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div><div id="hol"></div><div id="thx"></div>'+
  '<div class="card"><div class="lab"><span>Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div id="pb"></div><div class="sm" id="pu"></div></div>'+
- '<div id="cmw"></div><div class="card vd" id="vd"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
+ '<div id="cmw"></div><div id="sts"></div><div class="card vd" id="vd"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
  '<div class="mk"><div class="v" id="mv">—</div><div class="c" id="mc"></div></div><div class="tr fl" id="trd"><span class="ar">•</span><span>A carregar o mercado…</span></div><canvas id="cv"></canvas><div class="sm">Preço internacional do mercado em dólares por onça. O nosso preço de compra é o de cima.</div></div>'+
  '<div class="ft">MOZA BUYING · <b>UPSHIFTS</b></div><button class="out" id="out">Sair</button>';
  $("gr").textContent=greet()+", "+first(ST.u.name);
- paintDay();$("thb").onclick=thPick;
+ paintDay();$("thb").onclick=thPick;paintStats();
  var ds=d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"});$("dd").textContent=ds.charAt(0).toUpperCase()+ds.slice(1);
  $("out").onclick=function(){if(confirm("Sair desta conta?"))logout()};
  $("rf").onclick=function(){loadPrice(true);loadMk()};
@@ -188,10 +205,11 @@ function main(){
  loadPrice(true);loadMk()}
 
 function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*60000;
- gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")).then(function(j){
+ if(!ST.u.tok&&!ST.tkTry){ST.tkTry=1;gj("/reg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ST.u.name,phone:"+258"+String(ST.u.id).replace(/^258/,""),dev:navigator.userAgent.slice(0,80)})}).then(function(j){if(j&&j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}loadPrice(false)}}).catch(function(){})}
+ gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")+(ST.u.tok?"&t="+encodeURIComponent(ST.u.tok):"")).then(function(j){
   if(j.blocked){ST.blocked=true;blocked();return}
   if(j.reg){logout();return}
-  if(v)ST.seenAt=Date.now();ST.price=j.price;ST.visit=j.visit||null;paintPrice();paintCm()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
+  if(v)ST.seenAt=Date.now();if(j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}}ST.price=j.price;ST.visit=j.visit||null;ST.stats=j.stats||null;paintPrice();paintCm();paintStats()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
 function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.innerHTML="—";$("pl").innerHTML='<span class="lk op">Preço ainda não definido hoje</span>';return}
  e.textContent=f0(p.price);
  var nd=new Date(),today=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0"),old=p.date&&p.date<today;
@@ -242,7 +260,7 @@ function draw(prog){var cv=$("cv");if(!cv||!ST.mk)return;var r=window.devicePixe
 
 setInterval(function(){if(ST.mk&&!document.hidden&&!ST.blocked)draw(1)},80);
 setInterval(function(){if(!document.hidden&&ST.u&&!ST.blocked)loadMk()},45000);
-setInterval(function(){if(!document.hidden&&ST.u&&!ST.blocked){loadPrice(true);var g=$("gr");if(g)g.textContent=greet()+", "+first(ST.u.name);paintDay()}},30000);
+setInterval(function(){if(!document.hidden&&ST.u&&!ST.blocked){loadPrice(true);var g=$("gr");if(g)g.textContent=greet()+", "+first(ST.u.name);paintDay();paintStats()}},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&ST.u&&!ST.blocked){loadPrice(true);loadMk()}});
 window.addEventListener("resize",function(){draw(1)});
 /* inside the Android app: switch off the owner price reminders of the shared app shell */
