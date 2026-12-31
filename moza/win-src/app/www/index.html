@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=229,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=230,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -7177,8 +7177,8 @@ function dbChartBox(D){var t=DBS.sel,B=t&&t!="1D"&&DBS.TF?DBS.TF[t]:null;
  var up=B.d>0,dn=B.d<0;return'<div class="mkn" style="margin:2px 2px 6px"><b>'+DBTN[B.tf]+' candles: bias '+(up?"UP":dn?"DOWN":"unclear")+'.</b> '+B.nm+'. Tap the button again to go back to the daily chart.</div>'+dbSvgTf(B)+'<div class="mkn" style="margin:6px 2px 10px">'+DBTN[B.tf]+' candles, prices in dollars per gram. C1 and C2 are the two candles that decide this bias. '+(B.T?'"Now" is the '+DBTN[B.tf].toLowerCase()+' candle still forming.':'')+'</div>'}
 
 /* ===== v1.4.141 the rules drawn ON the charts: book making cycle, stop hunt, entry zone, range efficiency, swept order block candidates, breakaway gap, EO/DO, overnight box. All follow the daily bias. ===== */
-function dbAoi(b,mf){/* v1.4.157 the 4:00 to 8:15 range: order block candidates (lowest closing down candle, highest closing up candle), the candles that close above and below the range, and the FVG of those candles */
- var i,j,i0=-1,i1=-1,hi=-1e18,lo=1e18,m;for(i=0;i<b.length;i++){m=mf(b[i]);if(m>=240&&m<495){if(i0<0)i0=i;i1=i;if(b[i].h>hi)hi=b[i].h;if(b[i].l<lo)lo=b[i].l}}
+function dbAoi(b,mf,E){E=E||495;/* v1.4.157 the 4:00 to 8:15 range: order block candidates (lowest closing down candle, highest closing up candle), the candles that close above and below the range, and the FVG of those candles */
+ var i,j,i0=-1,i1=-1,hi=-1e18,lo=1e18,m;for(i=0;i<b.length;i++){m=mf(b[i]);if(m>=240&&m<E){if(i0<0)i0=i;i1=i;if(b[i].h>hi)hi=b[i].h;if(b[i].l<lo)lo=b[i].l}}
  if(i0<0||i1-i0<6||i1>=b.length-1)return null;
  var bi=-1,si=-1,bc=1e18,sc=-1e18;for(i=i0;i<=i1;i++){if(b[i].c<b[i].o&&b[i].c<bc){bc=b[i].c;bi=i}if(b[i].c>b[i].o&&b[i].c>sc){sc=b[i].c;si=i}}
  var bsw=false,ssw=false,up=-1,dn=-1;for(j=i1+1;j<b.length;j++){if(b[j].l<lo)bsw=true;if(b[j].h>hi)ssw=true;if(up<0&&b[j].c>hi)up=j;if(dn<0&&b[j].c<lo)dn=j}
@@ -7940,10 +7940,60 @@ function pdCalc(){var on=ON.r;if(!on||!ST.res||!ST.res.E)return null;var src=nul
  function pdVerdict(r){/* v1.4.159 one line for a buyer */
   var bias=0;try{bias=window.DBT.calc().cls.d}catch(e){}var AO=window.DBAOI&&r.b?window.DBAOI(r.b,function(x){return x.m}):null,g=function(v){return"$"+fm(v/OZ)};
   if(r.old&&AO&&AO.bi>=0){var Bo=r.b[AO.bi];return["Last session ("+r.old+"): the range low was "+(AO.bsw?"swept":"not swept")+", so the buy order block (open "+g(Bo.o)+") was "+(AO.bsw?"active.":"never active."),"#6b7280"]}
-  if(bias<0)return["Daily bias DOWN: no buying.","#d1383d"];if(!bias)return["Daily bias unclear: hold, no signal.","#8a8f99"];
+  if(bias<0){if(!AO)return["Daily bias DOWN: look for sells only. The 4:00 to 8:15 range is not finished: wait.","#d1383d"];if(AO.si<0)return["Daily bias DOWN, but the range has no up candle, so there is no sell order block.","#8a8f99"];var Sg=r.b[AO.si];if(!AO.ssw)return["Daily bias DOWN: sells only. Sell order block open "+g(Sg.o)+" is not active yet: price has to sweep the range high "+g(AO.hi)+" first.","#d1383d"];return["Daily bias DOWN: sells only. Range high swept. Sell from the order block open "+g(Sg.o)+(r.px<Sg.o?": wait for price to come back up to it.":": price is at or above it, look for the first confirmation."),"#d1383d"]}if(!bias)return["Daily bias unclear: hold, no signal.","#8a8f99"];
   if(!AO)return["Daily bias UP. The 4:00 to 8:15 range is not finished: wait.","#0e9f6e"];if(AO.bi<0)return["Daily bias UP, but the range has no down candle, so there is no buy order block.","#8a8f99"];
   var B=r.b[AO.bi];if(!AO.bsw)return["Daily bias UP. Buy order block open "+g(B.o)+" is not active yet: price has to sweep the range low "+g(AO.lo)+" first.","#0e9f6e"];
   return["Daily bias UP. Range low swept. Buy from the order block open "+g(B.o)+(r.px>B.o?": wait for price to come back to it.":": price is at or below it, look for the first confirmation."),"#0e9f6e"]}
+
+/* ===== v1.4.230: three 4:00 ranges (to 6:00, 7:20, 8:15), which one to trade, bias decides buy or sell ===== */
+var RG3={E:[360,440,495],key:"",at:0};
+function rg3T(m){return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function rg3Days(){var E=ST.res&&ST.res.E,c=E&&E["5m"]&&E["5m"].c,by={},ds=[];if(!c)return{by:by,ds:ds};c.forEach(function(x){var z=nyp(x.t);if(z.m>=240&&z.m<960){if(!by[z.d]){by[z.d]=[];ds.push(z.d)}by[z.d].push({t:x.t,o:x.o,h:x.h,l:x.l,c:x.c,m:z.m})}});ds=ds.filter(function(d){return by[d].length>=12&&by[d][0].m<=300});return{by:by,ds:ds}}
+function rg3One(b,E){var A=window.DBAOI(b,function(x){return x.m},E),o={E:E};if(!A){o.forming=true;return o}
+ o.hi=A.hi;o.lo=A.lo;o.mid=(A.hi+A.lo)/2;o.bo=A.bi>=0?b[A.bi].o:null;o.so=A.si>=0?b[A.si].o:null;o.bm=A.bi>=0?b[A.bi].m:null;o.sm=A.si>=0?b[A.si].m:null;
+ var j,side=function(dn){var sw=-1;for(j=A.i1+1;j<b.length;j++){if(dn?b[j].l<A.lo:b[j].h>A.hi){sw=j;break}}if(sw<0)return null;var r={m:b[sw].m,back:null,mid:null,far:null,ob:null};
+  for(j=sw;j<b.length;j++){var x=b[j];if(r.back==null&&x.c<=A.hi&&x.c>=A.lo&&j>sw)r.back=x.m;if(r.mid==null&&(dn?x.h>=o.mid:x.l<=o.mid))r.mid=x.m;if(r.far==null&&(dn?x.h>A.hi:x.l<A.lo))r.far=x.m;var op=dn?o.bo:o.so;if(r.ob==null&&op!=null&&x.l<=op&&x.h>=op)r.ob=x.m}return r};
+ o.lw=side(true);o.hw=side(false);o.done=b[b.length-1].m>=955;return o}
+function rg3Stats(){var D=rg3Days(),L={};try{L=JSON.parse(localStorage.getItem("rg3j")||"{}")}catch(e){}var td=ON.r&&ON.r.date;
+ D.ds.forEach(function(d){if(d==td||L[d])return;var b=D.by[d];if(b[b.length-1].m<955)return;var rec={};RG3.E.forEach(function(E){var o=rg3One(b,E);if(o.forming)return;rec[E]={l:o.lw?[o.lw.mid!=null?1:0,o.lw.far!=null?1:0]:null,h:o.hw?[o.hw.mid!=null?1:0,o.hw.far!=null?1:0]:null}});L[d]=rec});
+ try{var ks=Object.keys(L).sort();while(ks.length>120)delete L[ks.shift()];localStorage.setItem("rg3j",JSON.stringify(L))}catch(e){}
+ var S={};RG3.E.forEach(function(E){var n=0,m=0,f=0;Object.keys(L).forEach(function(d){var r=L[d][E];if(!r)return;[r.l,r.h].forEach(function(x){if(x){n++;m+=x[0];f+=x[1]}})});S[E]={n:n,mid:m,far:f,days:Object.keys(L).length}});return S}
+function rg3Calc(){if(!ON.r||!ST.res||!ST.res.E)return null;var wd=new Date().getDay();var D=rg3Days(),td=ON.r.date,b=D.by[td],old=null;
+ if(!b||b.length<4||b[b.length-1].m<360){for(var q=D.ds.length-1;q>=0;q--){var d=D.ds[q];if(d!=td&&D.by[d][D.by[d].length-1].m>=900){b=D.by[d];old=d;break}}}
+ if(!b||b.length<4)return{msg:"No candles yet. The ranges need today's session from 4:00 New York time."};
+ var bias=0;try{bias=window.DBT.calc().cls.d}catch(e){}var R=RG3.E.map(function(E){return rg3One(b,E)}),last=b[b.length-1];
+ var pick=null,why="";if(bias){var dn=bias>0;R.forEach(function(o){if(pick||o.forming)return;var w=dn?o.lw:o.hw;if(w&&w.back!=null)pick=o});
+  if(pick){var w=dn?pick.lw:pick.hw;why="The "+rg3T(240)+" to "+rg3T(pick.E)+" range is the one to trade: its "+(dn?"low":"high")+" was swept at "+rg3T(w.m)+" and price closed back inside at "+rg3T(w.back)+"."}
+  else{var sw=R.filter(function(o){return!o.forming&&(dn?o.lw:o.hw)})[0],fin=R.filter(function(o){return!o.forming});
+   if(sw)why="The "+rg3T(240)+" to "+rg3T(sw.E)+" range "+(dn?"low":"high")+" was swept at "+rg3T((dn?sw.lw:sw.hw).m)+", but price has not closed back inside yet. Wait.";
+   else if(fin.length)why="No range "+(dn?"low":"high")+" has been swept yet. Wait for a sweep of "+fin.map(function(o){return rg3T(o.E)+" range "+(dn?"low $"+fm(o.lo/OZ):"high $"+fm(o.hi/OZ))}).join(", ")+"/g.";
+   else why="The 4:00 to 6:00 range is still forming. Wait."}}
+ return{b:b,old:old,R:R,bias:bias,pick:pick,why:why,px:last.c,wknd:(wd==0||wd==6),S:rg3Stats()}}
+function rg3Svg(r){var b=r.b,W=340,H=190,pl=4,pr=56,pt=8,pb=16,n=b.length,hi=-1e18,lo=1e18;b.forEach(function(x){if(x.h>hi)hi=x.h;if(x.l<lo)lo=x.l});var pd=(hi-lo)*.06||1;hi+=pd;lo-=pd;
+ var X=function(i){return pl+(i+.5)*(W-pl-pr)/n},Y=function(v){return pt+(hi-v)/(hi-lo)*(H-pt-pb)},cw=Math.max(1,(W-pl-pr)/n*.6),ix=function(m){for(var i=0;i<n;i++)if(b[i].m>=m)return i;return n},h="";
+ var col={360:"#38bdf8",440:"#a855f7",495:"#ecc463"};
+ r.R.forEach(function(o){if(o.forming)return;var x0=X(0)-cw,x1=X(ix(o.E)-1)+cw,c=col[o.E],pk=r.pick&&r.pick.E==o.E;h+='<rect x="'+x0+'" y="'+Y(o.hi)+'" width="'+(x1-x0)+'" height="'+Math.max(1,Y(o.lo)-Y(o.hi))+'" fill="'+c+'" fill-opacity="'+(pk?.16:.06)+'" stroke="'+c+'" stroke-width="'+(pk?2:1)+'"'+(pk?'':' stroke-dasharray="4 3"')+'/>';
+  h+='<line x1="'+x1+'" x2="'+(W-pr)+'" y1="'+Y(o.hi)+'" y2="'+Y(o.hi)+'" stroke="'+c+'" stroke-dasharray="2 3"/><line x1="'+x1+'" x2="'+(W-pr)+'" y1="'+Y(o.lo)+'" y2="'+Y(o.lo)+'" stroke="'+c+'" stroke-dasharray="2 3"/>';
+  h+='<text x="'+(W-pr+3)+'" y="'+(Y(o.hi)+3)+'" font-size="9" fill="'+c+'">'+rg3T(o.E)+' H</text><text x="'+(W-pr+3)+'" y="'+(Y(o.lo)+3)+'" font-size="9" fill="'+c+'">'+rg3T(o.E)+' L</text>';
+  var op=r.bias>0?o.bo:r.bias<0?o.so:null;if(pk&&op!=null)h+='<line x1="'+X(0)+'" x2="'+(W-pr)+'" y1="'+Y(op)+'" y2="'+Y(op)+'" stroke="'+(r.bias>0?"#0e9f6e":"#d1383d")+'" stroke-width="1.5"/><text x="'+(X(0)+2)+'" y="'+(Y(op)-3)+'" font-size="9" font-weight="700" fill="'+(r.bias>0?"#0e9f6e":"#d1383d")+'">'+(r.bias>0?"Buy":"Sell")+' OB open $'+fm(op/OZ)+'/g</text>'});
+ b.forEach(function(x,i){var up=x.c>=x.o,c=up?"#0e9f6e":"#d1383d";h+='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+Y(x.h)+'" y2="'+Y(x.l)+'" stroke="'+c+'"/><rect x="'+(X(i)-cw/2)+'" y="'+Y(Math.max(x.o,x.c))+'" width="'+cw+'" height="'+Math.max(1,Math.abs(Y(x.o)-Y(x.c)))+'" fill="'+c+'"/>'});
+ [240,360,440,495,600,720,840].forEach(function(m){var i=ix(m);if(i<n)h+='<text x="'+X(i)+'" y="'+(H-4)+'" font-size="8.5" fill="#8a8f99" text-anchor="middle">'+rg3T(m)+'</text>'});
+ return'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block;background:rgba(127,127,127,.06);border-radius:10px">'+h+'</svg>'}
+function rg3HTML(){var r=RG3.r;if(!r)return'<div class="hint">Loading the ranges…</div>';if(r.msg)return'<div class="hint">'+esc(r.msg)+'</div>';
+ if(r.wknd)return'<div class="hint">Market closed for the weekend. The three ranges come back on Monday from 4:00 New York time.</div>';
+ var g=function(v){return v==null?"—":"$"+fm(v/OZ)},bc=r.bias>0?"#0e9f6e":r.bias<0?"#d1383d":"#8a8f99",bt=r.bias>0?"Daily bias UP: buys only":r.bias<0?"Daily bias DOWN: sells only":"Daily bias unclear: no trade";
+ var h='<div style="font-weight:900;color:'+bc+';margin-bottom:6px">'+bt+'</div>'+(r.old?'<div class="hint" style="margin-bottom:6px">Today\u2019s ranges are still forming, so this shows the last full session: '+esc(r.old)+'.</div>':'');
+ if(r.bias)h+='<div style="padding:9px 11px;border-radius:12px;border:1px solid '+bc+';background:'+(r.bias>0?"rgba(14,159,110,.08)":"rgba(209,56,61,.08)")+';margin-bottom:8px;font-size:13.5px">'+(r.pick?'✅ ':'⏳ ')+esc(r.why)+(r.pick?' '+(r.bias>0?"Buy":"Sell")+' from its order block open <b>'+g(r.bias>0?r.pick.bo:r.pick.so)+'/g</b>.':'')+'</div>';
+ h+=rg3Svg(r);
+ h+='<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;opacity:.75"><th>Range</th><th>High</th><th>Low</th><th>'+(r.bias<0?"Sell OB open":"Buy OB open")+'</th><th>'+(r.bias<0?"High swept":"Low swept")+'</th></tr>';
+ r.R.forEach(function(o){var pk=r.pick&&r.pick.E==o.E,w=r.bias<0?o.hw:o.lw;h+='<tr style="border-top:1px solid rgba(127,127,127,.2);'+(pk?"font-weight:800":"")+'"><td>'+(pk?"✅ ":"")+'4:00–'+rg3T(o.E)+'</td>'+(o.forming?'<td colspan="4" style="opacity:.7">still forming</td>':'<td>'+g(o.hi)+'</td><td>'+g(o.lo)+'</td><td>'+g(r.bias<0?o.so:o.bo)+'</td><td>'+(w?rg3T(w.m)+(w.back!=null?" · back in "+rg3T(w.back):" · not back in"):"no")+'</td>')+'</tr>'});
+ h+='</table></div>';
+ var S=r.S,any=RG3.E.some(function(E){return S[E].n});h+='<div style="margin-top:8px;font-size:12.5px"><b>Which range works best</b> (your saved days, after a range high or low is swept):<br>'+(any?RG3.E.map(function(E){var x=S[E];return'4:00–'+rg3T(E)+': '+x.n+' sweeps, reached the middle '+x.mid+' ('+(x.n?Math.round(x.mid/x.n*100):0)+'%), reached the other side '+x.far+' ('+(x.n?Math.round(x.far/x.n*100):0)+'%)'}).join("<br>")+'<br><span style="opacity:.7">'+S[495].days+' day'+(S[495].days==1?"":"s")+' saved. This gets more reliable every day.</span>':'<span style="opacity:.7">No finished days saved yet. Each finished day is added automatically.</span>')+'</div>';
+ return h}
+function rg3Tick(){var pd=document.getElementById("ic-pd");if(!pd)return;var el=document.getElementById("ic-rg3");if(!el){var card=document.createElement("div");card.className="card";card.innerHTML='<h3 style="margin:0 0 8px">⏱ Three ranges from 4:00 (6:00 · 7:20 · 8:15)</h3><div id="ic-rg3"></div>';var host=pd.closest(".card")||pd;host.parentNode.insertBefore(card,host.nextSibling);el=document.getElementById("ic-rg3")}
+ var r=null;try{r=rg3Calc()}catch(e){r={msg:"Could not read the ranges right now."}}var k=JSON.stringify(r&&{m:r.msg,o:r.old,b:r.bias,p:r.pick&&r.pick.E,n:r.b&&r.b.length,w:r.why,x:r.wknd});if(k!==RG3.key){RG3.key=k;RG3.r=r;el.innerHTML=rg3HTML()}}
+setInterval(rg3Tick,10000);setTimeout(rg3Tick,3000);window.RG3_={one:rg3One,svg:rg3Svg,html:rg3HTML,calc:rg3Calc,st:RG3};
+
  function pdJournal(r){/* v1.4.159 every finished day is saved: was the range low or high swept, and how far did price go after it */
   if(!r||!r.b||!window.DBAOI||!r.b.length)return;var b=r.b,last=b[b.length-1];if(!(last.m>=955||r.old))return;var AO=window.DBAOI(b,function(x){return x.m});if(!AO)return;var d=nyp(last.t).d,L;try{L=JSON.parse(localStorage.getItem("rj1")||"{}")}catch(e){L={}}if(L[d])return;
   var mid=(AO.hi+AO.lo)/2,rec={},j,j0=-1,mx=-1e18,mn=1e18;for(j=AO.i1+1;j<b.length;j++)if(b[j].l<AO.lo){j0=j;break}
@@ -8195,7 +8245,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=229,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=230,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
