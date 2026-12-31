@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=227,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=228,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2398,7 +2398,7 @@ var CAP={sel:{},sm:false,api:"https://moza-clients.nnorest08.workers.dev",web:"h
 function capKey(){try{return localStorage.getItem("cap221k")||""}catch(e){return""}}
 function capOn(){return !!window.ADM&&!document.body.classList.contains("na")}
 function capReq(p,b,k){return fetch(CAP.api+p,{method:b?"POST":"GET",headers:Object.assign({"X-Key":k!=null?k:capKey()},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,cache:"no-store"}).then(function(r){return r.json()})}
-function capPx(){var bp=0;try{bp=buyPx()}catch(e){}var p=S.px||{};var brs=[];try{brs=[].slice.call(document.getElementById("br").options).map(function(o){return o.value}).filter(function(v){return v&&v!="All"&&v!="all"})}catch(e){}return{price:bp,locked:!!p.locked,lockedAt:String(p.lat||""),date:String(p.date||today()),brs:brs}}
+function capPx(){var L=capLocked();if(L)return L;var bp=0;try{bp=buyPx()}catch(e){}var p=S.px||{};var brs=[];try{brs=[].slice.call(document.getElementById("br").options).map(function(o){return o.value}).filter(function(v){return v&&v!="All"&&v!="all"})}catch(e){}return{price:bp,locked:!!p.locked,lockedAt:String(p.lat||""),date:String(p.date||today()),brs:brs}}
 function capPush(force){if(!capOn()||!S||!S.px||!capKey())return;var o=capPx();if(!(o.price>0))return;var sig=JSON.stringify(o);var last="";try{last=localStorage.getItem("cap221s")||""}catch(e){}if(!force&&sig==last)return;
  capReq("/admin/price",o).then(function(j){if(j&&j.ok){try{localStorage.setItem("cap221s",sig)}catch(e){}CAP.sent=j.price;if(force)toast("✓ Customers now see "+f0(o.price)+" MZN/g");capPaint()}else if(j&&j.auth===false){CAP.st={set:true,auth:false};capPaint()}}).catch(function(){if(force)toast("Could not reach the customer app server")})}
 function capAgo(t){if(!t)return"never";var m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"}
@@ -2511,6 +2511,14 @@ function sfTick(){try{var o=sfScan();if(!o)return;var now=Date.now(),P=sfPending
  try{if(window.MozaApp&&MozaApp.alertNote)MozaApp.alertNote("🔒 Is the product in the safe?",P.length+" piece"+(P.length>1?"s":"")+" not yet confirmed. Open MOZA BUYING and tap Yes when it's in the safe.")}catch(e){}
  try{if(!window.MozaApp&&window.Notification&&Notification.permission=="granted")new Notification("🔒 Is the product in the safe?",{body:"Tap Yes in MOZA BUYING when it's in the safe."})}catch(e){}}catch(e){}}
 setInterval(sfTick,15000);setTimeout(sfTick,4000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sfTick()});
+
+/* ===== v1.4.228: customers only ever see the price you LOCKED (never a live, unlocked price) ===== */
+function capBrs(){try{return[].slice.call(document.getElementById("br").options).map(function(o){return o.value}).filter(function(v){return v&&v!="All"&&v!="all"})}catch(e){return[]}}
+function capLocked(){var t=today(),L=((window.S&&S.plog)||[]).filter(function(x){return x&&x.lk&&+x.m>0&&x.d}),best=null;
+ L.forEach(function(x){if(!best||x.d>best.d||(x.d==best.d&&String(x.t||"")>=String(best.t||"")))best=x});
+ var p=S.px||{};if(p.locked&&p.date==t){var bp=0;try{bp=buyPx()}catch(e){}if(bp>0&&(!best||best.d<t||String(p.lat||"")>=String(best.t||"")))best={d:t,t:p.lat||"",m:bp}}
+ if(!best)return{price:0,locked:false,lockedAt:"",date:"",brs:capBrs()};
+ return{price:+best.m,locked:true,lockedAt:String(best.t||""),date:String(best.d),brs:capBrs()}}
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8179,7 +8187,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=227,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=228,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}

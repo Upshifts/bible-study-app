@@ -128,7 +128,7 @@ function thPick(){var c=thCur(),o=document.createElement("div");o.className="she
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=11,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=12,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -214,6 +214,7 @@ function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*600
 function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.innerHTML="—";$("pl").innerHTML='<span class="lk op">Preço ainda não definido hoje</span>';return}
  e.textContent=f0(p.price);
  var nd=new Date(),today=ymd(nd),pd=p.date||(p.t?ymd(new Date(p.t)):today),old=pd<today,yd=ymd(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()-1));
+ if(!p.locked&&!p.own){e.textContent="—";var lb0=$("plab");if(lb0)lb0.textContent="Nosso preço de hoje";e.parentNode.classList.add("old");$("pl").innerHTML='<span class="lk op">⏳ O preço de hoje ainda não foi definido</span>';var pb1=$("pb");if(pb1)pb1.innerHTML="";$("pu").textContent="O preço aparece aqui assim que for definido.";return}
  var lb=$("plab");if(lb)lb.textContent=old?(pd==yd?"Preço de ontem":"Último preço · "+pd.split("-").reverse().join("/")):"Nosso preço de hoje";e.parentNode.classList.toggle("old",old);
  if(old){$("pl").innerHTML='<span class="lk op">⏳ O preço de hoje ainda não foi definido</span>';var pb0=$("pb");if(pb0)pb0.innerHTML="";$("pu").textContent=(pd==yd?"Este foi o preço de ontem.":"Este foi o último preço.")+" O novo preço aparece aqui assim que for definido.";return}
  $("pl").innerHTML=p.own?'<span class="lk" style="background:rgba(var(--a),.16);color:var(--g1);border-color:rgba(var(--a),.45)">⭐ Preço especial para si · hoje</span>':p.locked?'<span class="lk">🔒 Preço fixado'+(p.lockedAt?" às "+esc(p.lockedAt):"")+'</span>':'<span class="lk op">● Preço do momento</span>';
