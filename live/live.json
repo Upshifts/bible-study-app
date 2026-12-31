@@ -1,15 +1,12 @@
 {
- "v": 109,
+ "v": 110,
  "base": 107,
- "name": "9.0",
+ "name": "9.1",
  "files": {
-  "upgrade.css": "2c908533ca43d7b2a9dc08611b381c76c5954985968ad4d2c6a5d0be1133f148",
-  "upgrade.js": "cd122483fa72ad82b456360291fb1617528a462ac88f1c4a807d3eb4fff3fbe3"
+  "upgrade.css": "8eaba16fb46a6eb5000812ab3fddb07bc323f6b030767f512e4e3fc6ca4ef48b",
+  "upgrade.js": "2fe1d619b52edbb7242d57099dae8eb9d839ca88e74dcad882006ba6864ba277"
  },
  "notes": [
-  "Edit a group fast after planning it: name, start date, days, hours and how it ends",
-  "The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast",
-  "Prayer circles: make someone a leader to share the work",
-  "Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date"
+  "Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead"
  ]
 }

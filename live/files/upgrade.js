@@ -4580,6 +4580,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 110, n: '9.1', items: [["Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead", "home"]] },
       { v: 109, n: '9.0', items: [["Edit a group fast after planning it: name, start date, days, hours and how it ends", "prayer"], ["The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast", "prayer"], ["Prayer circles: make someone a leader to share the work", "prayer"], ["Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date", "plans"]] },
       { v: 108, n: '8.9', items: [["Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)", "prayer"], ["“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told", "prayer"], ["A reminder on the morning of each fast day, and everyone sees who has fasted today", "prayer"]] },
       { v: 107, n: '8.8', items: [["From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads", "home"], ["Fixed: a study tip could show an error if you left the page quickly", "shome"]] },
@@ -12685,6 +12686,31 @@
       return a0.apply(this, arguments);
     };
     window.__deep2 = { SS: SS, wod: function () { return wordFor(dayNo()); }, pool: buildPool };
+  })();
+
+  // 97. Updates apply as soon as they arrive: right after the app opens (before anything has been touched), or when the
+  // app comes back to the screen, or from a small "Restart" note. Nothing being typed is ever lost.
+  (function () {
+    var L = window.__live; if (!L || !L.check) return;
+    var t0 = Date.now(), touched = false, shown = false;
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { addEventListener(ev, function () { touched = true; }, { capture: true, passive: true }); });
+    var typing = function () { var a = document.activeElement; return !!(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' && !/button|checkbox|radio/.test(a.type) || a.isContentEditable)); };
+    var apply = function () { try { sessionStorage.setItem('live.applied', String(Date.now())); } catch (e) {} location.reload(); };
+    var note = function () {
+      if (shown || document.getElementById('lvnote')) return; shown = true;
+      var d = document.createElement('div'); d.id = 'lvnote'; d.setAttribute('role', 'status');
+      d.innerHTML = '<span>A new version is ready.</span><button type="button" id="lvgo">Restart</button><button type="button" id="lvx" aria-label="Later">×</button>';
+      document.body.appendChild(d);
+      d.querySelector('#lvgo').onclick = apply; d.querySelector('#lvx').onclick = function () { d.remove(); };
+    };
+    var ready = function () { if (!touched && !typing() && Date.now() - t0 < 30000) apply(); else note(); };
+    var go = function () { L.check().then(function (x) { if (x === 'ready') ready(); }); };
+    setTimeout(go, 1200);
+    var hid = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { hid = Date.now(); return; }
+      if (hid && Date.now() - hid > 60000) L.check().then(function (x) { if (x === 'ready' && !typing()) apply(); });
+    });
   })();
 
   // reopen a page the app's start-up list doesn't know about

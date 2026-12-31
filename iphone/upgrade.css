@@ -2741,3 +2741,7 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .rpstartf{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--bar,rgba(127,127,127,.3))}
 .rpstartf label{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .rpstartf input{padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}
+
+/* 9.1 update note */
+#lvnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:14px;background:#1f1747;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;max-width:calc(100% - 24px)}
+#lvnote button{border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}#lvgo{background:#fff;color:#1f1747;font-weight:600}#lvx{background:transparent;color:#fff;font-size:20px;padding:4px 8px}
