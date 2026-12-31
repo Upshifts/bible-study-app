@@ -29,6 +29,7 @@ h1 span{background:linear-gradient(90deg,var(--g1),#fff 60%);-webkit-background-
 .pz{margin:12px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pz b{font-size:52px;font-weight:900;letter-spacing:-.04em;line-height:1;background:linear-gradient(180deg,#fff3cf,var(--g1) 55%,var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(212,165,55,.25))}
 .pz i{font-style:normal;font-size:16px;color:var(--mut);font-weight:700}
+.bx{margin-top:12px;border:1px solid rgba(212,165,55,.4);border-radius:14px;padding:10px 12px;background:rgba(212,165,55,.07)}.bxr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0;opacity:.8}.bxr s{font-weight:700;opacity:.85}.bxs{opacity:1;color:var(--g1);font-weight:800;font-size:14px}.bxs b{font-size:16px}.bxd{margin-top:6px;padding-top:7px;border-top:1px dashed rgba(212,165,55,.35);font-size:13px;color:var(--pos);text-align:center}
 .lk{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:30px;font-size:12px;font-weight:800;letter-spacing:.06em;background:rgba(47,208,122,.12);color:var(--pos);border:1px solid rgba(47,208,122,.3)}
 .lk.op{background:rgba(212,165,55,.12);color:var(--g1);border-color:rgba(212,165,55,.35)}
 .sm{font-size:12px;color:var(--mut);margin-top:10px}
@@ -83,7 +84,7 @@ select{width:100%;padding:14px;font-size:16px;border-radius:14px;border:1px soli
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=5,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=6,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -121,7 +122,7 @@ function main(){
  var d=new Date();
  $("app").innerHTML='<div class="brand"><div class="lg">MOZA</div><div><b>MOZA BUYING</b><small>Preços para clientes</small></div><div class="lv"><span class="dot off" id="dt"></span><span id="lvt">…</span></div></div>'+
  '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div>'+
- '<div class="card"><div class="lab"><span>Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div class="sm" id="pu"></div></div>'+
+ '<div class="card"><div class="lab"><span>Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div id="pb"></div><div class="sm" id="pu"></div></div>'+
  '<div id="cmw"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
  '<div class="mk"><div class="v" id="mv">—</div><div class="c" id="mc"></div></div><div class="tr fl" id="trd"><span class="ar">•</span><span>A carregar o mercado…</span></div><canvas id="cv"></canvas><div class="sm">Preço internacional do mercado em dólares por onça. O nosso preço de compra é o de cima.</div></div>'+
  '<div class="ft">MOZA BUYING · <b>UPSHIFTS</b></div><button class="out" id="out">Sair</button>';
@@ -141,6 +142,7 @@ function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.i
  e.textContent=f0(p.price);
  var nd=new Date(),today=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0"),old=p.date&&p.date<today;
  $("pl").innerHTML=p.own?'<span class="lk" style="background:rgba(212,165,55,.16);color:var(--g1);border-color:rgba(212,165,55,.45)">⭐ Preço especial para si · hoje</span>':p.locked?'<span class="lk">🔒 Preço fixado'+(p.lockedAt?" às "+esc(p.lockedAt):"")+'</span>':'<span class="lk op">● Preço do momento</span>';
+ var pb=$("pb");if(pb){var bs=+p.base||0;pb.innerHTML=p.own&&bs>0?'<div class="bx"><div class="bxr"><span>Preço de hoje para todos</span><s>'+f0(bs)+' MZN/g</s></div><div class="bxr bxs"><span>⭐ O seu preço especial</span><b>'+f0(p.price)+' MZN/g</b></div>'+(p.price>bs?'<div class="bxd">Recebe mais <b>+'+f0(p.price-bs)+' MZN</b> por grama</div>':'')+'</div>':''}
  if(old)$("pl").innerHTML+=' <span class="lk op">de '+esc(p.date.split("-").reverse().join("/"))+'</span>';
  $("pu").textContent="Atualizado "+new Date(p.t||Date.now()).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})+(p.note?" · "+p.note:"")}
 
