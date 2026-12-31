@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 108, n: '8.9', items: [["Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)", "prayer"], ["“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told", "prayer"], ["A reminder on the morning of each fast day, and everyone sees who has fasted today", "prayer"]] },
       { v: 107, n: '8.8', items: [["From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads", "home"], ["Fixed: a study tip could show an error if you left the page quickly", "shome"]] },
       { v: 106, n: '8.7', items: [["Hear each Hebrew and Greek word: tap the speaker on a word card, a flashcard or the word of the day (needs the new Android app 8.2 or a phone browser with the voice)", "shome"], ["Word of the day: a new Hebrew or Greek word every day in Study home, and on your home-screen widget with the new Android app", "shome"], ["Study together: share your answers to a 5-step study with your husband or wife or your group, and read them side by side", "pstudy"], ["Eight more sentence flows, including Romans 8, Hebrews 11, John 17, Isaiah 53 and Psalm 1", "pstudy"], ["Fixed: some Hebrew words showed the wrong meaning in the word lists (for example “city”)", "langs"]] },
       { v: 105, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
@@ -9041,8 +9042,8 @@
       if (P.pend) { var pg = P.pend; P.pend = null; P.tab = 'together'; seenCircle(pg); C.gid = pg; C.dash = null; C.sig = ''; C.ctab = 'chat'; P.sub = { k: 'circle', id: pg }; loadCircle(); }
       var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', together: 'Pray together', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
       if (s) {
-        body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
-        title = s.k === 'circle' ? 'Prayer circle' : s.k === 'newcircle' ? 'New prayer circle' : s.k === 'newcp' ? 'Prayer request' : s.k === 'canswer' ? 'God answered' : s.k === 'newgf' ? 'Plan a group fast' : s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
+        body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'gfclose' ? gfClose(s.id, s.how) : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
+        title = s.k === 'circle' ? 'Prayer circle' : s.k === 'newcircle' ? 'New prayer circle' : s.k === 'newcp' ? 'Prayer request' : s.k === 'canswer' ? 'God answered' : s.k === 'newgf' ? 'Plan a group fast' : s.k === 'gfclose' ? (s.how === 'end' ? 'End the fast' : 'God answered') : s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
         return '<div class="prpage" ' + st + '>' + head(title, 1) + '<div class="prbody2">' + body + '</div></div>';
       }
       body = P.tab === 'today' ? todayPage() : P.tab === 'prayers' ? prayersPage() : P.tab === 'together' ? togetherPage() : P.tab === 'rem' ? remPage() : P.tab === 'fast' ? fastPage() : setPage();
@@ -9373,7 +9374,21 @@
     clearInterval(C.poll); C.poll = setInterval(function () { if (view === 'prayer' && P.key && P.sub && P.sub.k === 'circle' && document.visibilityState === 'visible') loadCircle(true); }, 20000);
     var initials = function (n) { return es(String(n || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()); };
     var avatar = function (m) { return '<span class="prav">' + (m.photo ? '<img src="' + es(m.photo) + '" alt="" loading="lazy">' : initials(m.name)) + '</span>'; };
-    var fastState = function (f) { var s = new Date(f.starts_at).getTime(), e = s + f.hours * 3600e3, n = Date.now(); return n < s ? 'soon' : n < e ? 'now' : 'past'; };
+    // a group fast: one continuous fast, or chosen weekdays; it ends after its hours, on a date, or when God answers
+    var fastEnd = function (f) { return f.closed_at ? new Date(f.closed_at).getTime() : f.end_mode === 'date' && f.ends_at ? new Date(f.ends_at).getTime() : f.end_mode === 'answer' ? null : new Date(f.starts_at).getTime() + f.hours * 3600e3; };
+    var fastState = function (f) { var s = new Date(f.starts_at).getTime(), e = fastEnd(f), n = Date.now(); if (f.days && f.days.length) { var sd = new Date(s); sd.setHours(0, 0, 0, 0); if (n < sd.getTime()) return 'soon'; } else if (n < s) return 'soon'; return e != null && n >= e ? 'past' : 'now'; };
+    var WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var ymdL = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var isFastDay = function (f, d) { if (!f.days || !f.days.length || f.days.indexOf(d.getDay()) < 0) return false; var sd = new Date(f.starts_at); sd.setHours(0, 0, 0, 0); var x = new Date(d); x.setHours(0, 0, 0, 0); if (x < sd) return false; var e = fastEnd(f); return e == null || x.getTime() <= e; };
+    var nextFastDay = function (f) { var d = new Date(); for (var i = 1; i <= 8; i++) { d.setDate(d.getDate() + 1); if (isFastDay(f, d)) return d; } return null; };
+    var daysLabel = function (ds) { ds = (ds || []).slice().sort(); if (ds.length === 7) return 'Every day'; if (ds.length === 5 && ds.indexOf(0) < 0 && ds.indexOf(6) < 0) return 'Weekdays'; var n = ds.map(function (x) { return WDN[x] + 's'; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]; };
+    var hm12 = function (t) { var a = String(t || '06:00').split(':'), d = new Date(); d.setHours(+a[0] || 0, +a[1] || 0, 0, 0); return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+    var dayDate = function (t) { return new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); };
+    var fastPlanText = function (f) {
+      var endTxt = f.end_mode === 'answer' ? 'until God answers' : f.end_mode === 'date' && f.ends_at ? 'until ' + dayDate(f.ends_at) : null;
+      if (f.days && f.days.length) return daysLabel(f.days) + ' · from ' + hm12(f.day_start) + ' for ' + f.hours + ' hours' + (endTxt ? ' · ' + endTxt : '');
+      return endTxt ? endTxt.charAt(0).toUpperCase() + endTxt.slice(1) : f.hours + ' hours';
+    };
     var when = function (t) { return new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
     var togetherPage = function () {
       if (!signedIn()) return '<div class="prcard prempty"><p>Sign in to your Upshifts account to pray and fast with others.</p><button class="prbtn pri" data-pr="signin">Sign in</button></div>';
@@ -9417,17 +9432,31 @@
       } else if (C.ctab === 'fasts') {
         h += '<button class="prbtn pri prwide" data-pr="newgf">Plan a group fast</button>';
         h += d.fasts.length ? d.fasts.map(function (f) {
-          var st = fastState(f), my = f.my, s0 = new Date(f.starts_at).getTime(), e0 = s0 + f.hours * 3600e3;
-          var btn = !my ? '<button class="prbtn pri" data-pr="gf" data-a="join" data-id="' + f.id + '">Join this fast</button>' :
-            my.status === 'done' ? '<span class="prtag ok">You completed it</span>' :
+          var st = fastState(f), my = f.my, s0 = new Date(f.starts_at).getTime(), e0 = fastEnd(f), sched = !!(f.days && f.days.length), lead = f.mine || d.admin;
+          var today = new Date(), fday = sched && isFastDay(f, today), nx = sched && !fday ? nextFastDay(f) : null;
+          var btn;
+          if (st === 'past') btn = !my ? '' : my.status === 'done' ? '<span class="prtag ok">You completed it</span>' : sched ? (my.days ? '<span class="prtag ok">You fasted ' + my.days + ' day' + (my.days === 1 ? '' : 's') + '</span>' : '') : '<button class="prbtn" data-pr="gf" data-a="done" data-id="' + f.id + '">I completed it</button>';
+          else if (!my) btn = '<button class="prbtn pri" data-pr="gf" data-a="join" data-id="' + f.id + '">Join this fast</button>';
+          else if (sched) btn = my.today === 'done' ? '<span class="prtag ok">You fasted today ✓</span>' :
+            my.today === 'fasting' ? '<button class="prbtn pri" data-pr="gf" data-a="done" data-id="' + f.id + '">I finished today’s fast</button><span class="prm">Fasting for ' + dur(Date.now() - new Date(my.today_started).getTime()) + '</span>' :
+            fday ? '<button class="prbtn pri" data-pr="gf" data-a="start" data-id="' + f.id + '">Start today’s fast</button>' :
+            (st === 'soon' ? '<span class="prm">You are in. The first fast day is ' + dayDate(s0) + '.</span>' : nx ? '<span class="prm">Next fast day: ' + WDN[nx.getDay()] + '</span>' : '');
+          else btn = my.status === 'done' ? '<span class="prtag ok">You completed it</span>' :
             my.status === 'fasting' ? '<button class="prbtn pri" data-pr="gf" data-a="done" data-id="' + f.id + '">I have finished</button><span class="prm">Fasting for ' + dur(Date.now() - new Date(my.started_at).getTime()) + '</span>' :
-            st === 'past' ? '<button class="prbtn" data-pr="gf" data-a="done" data-id="' + f.id + '">I completed it</button>' : '<button class="prbtn ' + (st === 'now' ? 'pri' : '') + '" data-pr="gf" data-a="start" data-id="' + f.id + '">Start my fast</button>';
-          return '<article class="prcard prcp"><span class="prtag' + (st === 'now' ? ' ok' : '') + '">' + (st === 'soon' ? 'Begins ' + when(s0) : st === 'now' ? 'Happening now · ends ' + when(e0) : 'Ended ' + when(e0)) + '</span>' +
-            '<h3>' + es(f.title) + '</h3><p class="prm">' + es(ftName(f.type)) + ' · ' + f.hours + ' hours' + (f.focus ? ' · ' + es(f.focus) : '') + '</p>' +
-            '<p class="prm">' + f.joined + ' joined' + (f.fasting ? ' · ' + f.fasting + ' fasting now' : '') + (f.done ? ' · ' + f.done + ' completed' : '') + '</p>' +
-            (f.people.length ? '<div class="prppl">' + f.people.map(function (p) { return '<span class="prpp ' + p.status + '">' + es(p.name) + (p.status === 'fasting' ? ' · fasting' : p.status === 'done' ? ' ✓' : '') + '</span>'; }).join('') + '</div>' : '') +
+            '<button class="prbtn ' + (st === 'now' ? 'pri' : '') + '" data-pr="gf" data-a="start" data-id="' + f.id + '">Start my fast</button>';
+          var tag = f.closed_at ? (f.answered ? 'God answered · ' + dayDate(f.closed_at) : 'Ended ' + when(e0)) :
+            st === 'soon' ? 'Begins ' + (sched ? dayDate(s0) + ' at ' + hm12(f.day_start) : when(s0)) :
+            st === 'past' ? 'Ended ' + when(e0) :
+            sched ? (fday ? 'Today is a fast day' : 'Fasting on ' + daysLabel(f.days).toLowerCase().replace(/^every day$/, 'every day')) : (e0 == null ? 'Happening now · until God answers' : 'Happening now · ends ' + when(e0));
+          return '<article class="prcard prcp' + (f.answered ? ' prgfans' : '') + '"><span class="prtag' + (st === 'now' || f.answered ? ' ok' : '') + '">' + tag + '</span>' +
+            '<h3>' + es(f.title) + '</h3><p class="prm">' + es(ftName(f.type)) + ' · ' + es(fastPlanText(f)) + (f.focus ? ' · ' + es(f.focus) : '') + '</p>' +
+            (f.answered ? '<div class="prgfa"><b>God answered!</b>' + (f.answer ? '<p>' + es(f.answer) + '</p>' : '') + '<small>' + es(f.closed_by_name || '') + '</small></div>' : '') +
+            '<p class="prm">' + f.joined + ' joined' + (sched ? (st === 'now' && fday ? ' · ' + (f.today_done || 0) + ' fasted today' : '') + (f.fasting ? ' · ' + f.fasting + ' fasting now' : '') + (f.day_count ? ' · ' + f.day_count + ' fast day' + (f.day_count === 1 ? '' : 's') + ' kept together' : '') : (f.fasting ? ' · ' + f.fasting + ' fasting now' : '') + (f.done ? ' · ' + f.done + ' completed' : '')) + '</p>' +
+            (f.people.length ? '<div class="prppl">' + f.people.map(function (p) { var stt = sched ? (p.today === 'fasting' ? ' · fasting' : p.today === 'done' ? ' ✓ today' : '') + (p.days ? ' · ' + p.days + (p.days === 1 ? ' day' : ' days') : '') : (p.status === 'fasting' ? ' · fasting' : p.status === 'done' ? ' ✓' : ''); return '<span class="prpp ' + (sched ? (p.today || p.status) : p.status) + '">' + es(p.name) + stt + '</span>'; }).join('') + '</div>' : '') +
+            (sched && my && my.days && st !== 'past' ? '<p class="prm">You have fasted ' + my.days + ' day' + (my.days === 1 ? '' : 's') + ' in this fast.</p>' : '') +
             '<div class="prcpf">' + btn + '</div>' +
-            '<div class="prmore">' + (my && my.status !== 'done' ? '<button class="prlink" data-pr="gf" data-a="leave" data-id="' + f.id + '">Leave this fast</button>' : '') + ((f.mine || d.admin) ? '<button class="prlink danger" data-pr="gfdel" data-id="' + f.id + '">' + (C.cdel === f.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></article>';
+            (lead && !f.closed_at && st !== 'past' ? '<div class="prcpf"><button class="prbtn" data-pr="gfclose" data-id="' + f.id + '" data-a="answer">God answered</button><button class="prlink" data-pr="gfclose" data-id="' + f.id + '" data-a="end">End this fast</button></div>' : '') +
+            '<div class="prmore">' + (my && my.status !== 'done' && st !== 'past' ? '<button class="prlink" data-pr="gf" data-a="leave" data-id="' + f.id + '">Leave this fast</button>' : '') + (lead && f.closed_at ? '<button class="prlink" data-pr="gfreopen" data-id="' + f.id + '">Reopen the fast</button>' : '') + (lead ? '<button class="prlink danger" data-pr="gfdel" data-id="' + f.id + '">' + (C.cdel === f.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></article>';
         }).join('') : '<div class="prcard prempty"><p>No group fasts yet. Plan one and everyone in the circle can join, start and complete it together.</p></div>';
       } else {
         h += '<div class="prcard prlistc">' + d.members.map(function (m) { return '<div class="prli">' + avatar(m) + '<span class="prlt"><b>' + es(m.name) + (m.user_id === me ? ' (you)' : '') + '</b><small>' + (m.username ? '@' + es(m.username) + ' · ' : '') + (m.role === 'admin' ? 'leads the circle' : 'joined ' + ago(new Date(m.joined_at).getTime())) + '</small></span></div>'; }).join('') + '</div>' +
@@ -9438,14 +9467,43 @@
     var newCp = function () { return '<form class="prform" data-prform="cp"><label>Prayer request<input name="t" required maxlength="140" placeholder="What should the circle pray for?"></label><label>Details <small>(optional)</small><textarea name="b" rows="5" maxlength="2000"></textarea></label><p class="prm">Everyone in ' + es(C.dash ? C.dash.group.name : 'the circle') + ' will see this.</p>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Sharing…' : 'Share with the circle') + '</button></div></form>'; };
     var cAnswer = function (id) { return '<form class="prform" data-prform="canswer" data-id="' + id + '"><p class="prm">Praise God! Tell the circle how He answered.</p><label>How did God answer? <small>(optional)</small><textarea name="note" rows="5" maxlength="2000"></textarea></label><div class="prfoot"><button class="prbtn pri" type="submit">Mark as answered</button></div></form>'; };
     var newGf = function () {
-      return '<form class="prform" data-prform="gf"><label>Name<input name="t" required maxlength="80" placeholder="e.g. Wednesday fast for revival"></label>' +
+      var now = new Date(Date.now() + 36e5), loc = function (d) { return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+      var tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+      var chips = function (name, list, def) { return list.map(function (x) { return '<label><input type="radio" name="' + name + '" value="' + x[0] + '"' + (String(x[0]) === String(def) ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join(''); };
+      return '<form class="prform prgfform" data-prform="gf" data-sched="once" data-plan="24" data-dend="weeks"><label>Name<input name="t" required maxlength="80" placeholder="e.g. Wednesday fast for revival"></label>' +
         '<label>Kind of fast<select name="type">' + FT.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label>Starts<input type="datetime-local" name="start" required value="' + new Date(Date.now() + 36e5 - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 14) + '00"></label>' +
-        '<fieldset class="prchips"><legend>How long</legend>' + [[12, '12 hours'], [18, '18 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days'], [504, '21 days']].map(function (x) { return '<label><input type="radio" name="plan" value="' + x[0] + '"' + (x[0] === 24 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</fieldset>' +
-        '<label>Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000"></label>' +
+        '<fieldset class="prchips"><legend>Which days?</legend>' + chips('sched', [['once', 'One fast'], ['daily', 'Every day'], ['days', 'Chosen days']], 'once') + '</fieldset>' +
+        '<fieldset class="prchips prgf-wd"><legend>Fast on</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label><input type="checkbox" name="wd" value="' + x + '"' + (x === 3 ? ' checked' : '') + '><span>' + WDN[x].slice(0, 3) + '</span></label>'; }).join('') + '</fieldset>' +
+        // one continuous fast
+        '<div class="prgf-once"><label>Starts<input type="datetime-local" name="start" value="' + loc(now).slice(0, 14) + '00"></label>' +
+        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('plan', [[12, '12 hours'], [18, '18 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days'], [504, '21 days'], ['date', 'On a date'], ['answer', 'When God answers']], 24) + '</fieldset>' +
+        '<label class="prgf-hrs">Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000"></label>' +
+        '<label class="prgf-enddt">Ends<input type="datetime-local" name="ends" value="' + loc(new Date(now.getTime() + 3 * 864e5)).slice(0, 14) + '00"></label></div>' +
+        // a fast on chosen days
+        '<div class="prgf-days"><label>First fast day<input type="date" name="fday" value="' + ymdL(tmr) + '"></label>' +
+        '<label>Each fast day begins at<input type="time" name="dstart" value="06:00"></label>' +
+        '<fieldset class="prchips"><legend>Each fast day lasts</legend>' + chips('dh', [[6, '6 hours'], [12, '12 hours'], [18, '18 hours'], [24, '24 hours']], 12) + '</fieldset>' +
+        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('dend', [['weeks', 'After some weeks'], ['date', 'On a date'], ['answer', 'When God answers']], 'weeks') + '</fieldset>' +
+        '<label class="prgf-wk">How many weeks?<input type="number" name="weeks" min="1" max="52" value="3"></label>' +
+        '<label class="prgf-edate">Last fast day<input type="date" name="edate" value="' + ymdL(new Date(Date.now() + 21 * 864e5)) + '"></label></div>' +
+        '<p class="prm prgf-ansnote">Whoever plans the fast, or a circle leader, can mark it “God answered” and tell everyone how He answered.</p>' +
         '<label>What are we seeking God for? <small>(optional)</small><textarea name="focus" rows="3" maxlength="400"></textarea></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') +
         '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Planning…' : 'Plan the fast') + '</button></div></form>';
     };
+    var gfClose = function (id, how) {
+      var f = C.dash && C.dash.fasts.filter(function (x) { return x.id === id; })[0]; if (!f) return '<p class="prm">This fast is no longer here.</p>';
+      var ans = how !== 'end';
+      return '<form class="prform" data-prform="gfclose" data-id="' + id + '" data-how="' + (ans ? 'answer' : 'end') + '"><h3>' + es(f.title) + '</h3>' +
+        (ans ? '<p class="prm">Praise God! Tell the circle how He answered. The fast ends for everyone and they will hear the news.</p><label>How did God answer? <small>(optional)</small><textarea name="note" rows="5" maxlength="2000"></textarea></label>'
+             : '<p class="prm">End this fast for everyone now. Anyone fasting today is marked as finished.</p>') +
+        (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Saving…' : ans ? 'God answered' : 'End the fast') + '</button></div></form>';
+    };
+    document.addEventListener('change', function (e) {
+      var fm = e.target && e.target.form; if (!fm || !fm.classList || !fm.classList.contains('prgfform')) return;
+      var val = function (n) { var x = fm.querySelector('[name="' + n + '"]:checked'); return x ? x.value : ''; };
+      fm.dataset.sched = val('sched'); fm.dataset.plan = val('plan'); fm.dataset.dend = val('dend');
+    });
     var share = function (code) {
       var url = JOIN + code, name = C.dash ? C.dash.group.name : 'my prayer circle', text = 'Pray with me in "' + name + '" on Upshifts Bible: ' + url;
       try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText('Prayer circle', text); return; } } catch (e) {}
@@ -9479,11 +9537,14 @@
         }
         case 'creopen': rpc('prayer_answer', { p_item: id, p_answer: '', p_reopen: true }).then(function () { loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'cdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('prayer_remove', { p_item: id }).then(function () { toast('Prayer removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
+        case 'gfclose': go2({ k: 'gfclose', id: id, how: b.dataset.a }); return true;
+        case 'gfreopen': rpc('fast_close', { p_fast: id, p_answered: false, p_note: '', p_undo: true }).then(function () { toast('The fast is open again'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'gfdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('fast_remove', { p_fast: id }).then(function () { toast('Fast removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'cleave': if (C.cdel !== 'leave') { C.cdel = 'leave'; draw(); return true; } C.cdel = null; rpc('together_leave', { p_group: C.gid }).then(function () { toast('You left the circle'); C.gid = null; C.dash = null; C.groups = null; P.tab = 'together'; go2(null); }, function (e) { toast(errText(e)); }); return true;
         case 'gf': {
           var a2 = b.dataset.a, f = C.dash && C.dash.fasts.filter(function (x) { return x.id === id; })[0];
-          rpc('fast_mark', { p_fast: id, p_action: a2 }).then(function () {
+          var sched2 = !!(f && f.days && f.days.length);
+          rpc('fast_mark', sched2 ? { p_fast: id, p_action: a2, p_day: ymdL(new Date()) } : { p_fast: id, p_action: a2 }).then(function () {
             // keep your own fasting record and goals in step with the circle's fast
             var D = P.D; if (D && f) {
               if (a2 === 'start' && !D.active) D.active = { type: f.type, name: f.title, plan: f.hours, focus: f.focus, start: Date.now(), circleFast: f.id };
@@ -9491,7 +9552,7 @@
               if (a2 === 'leave' && D.active && D.active.circleFast === f.id) D.active = null;
               save();
             }
-            toast(a2 === 'join' ? 'You joined the fast' : a2 === 'start' ? 'Your fast has begun. The circle can see you are fasting.' : a2 === 'done' ? 'Well done. Marked as completed.' : 'You left the fast');
+            toast(a2 === 'join' ? 'You joined the fast' : a2 === 'start' ? (sched2 ? 'Today’s fast has begun. The circle can see you are fasting.' : 'Your fast has begun. The circle can see you are fasting.') : a2 === 'done' ? (sched2 ? 'Well done. Today’s fast is kept.' : 'Well done. Marked as completed.') : 'You left the fast');
             loadCircle();
           }, function (e) { toast(errText(e)); });
           return true;
@@ -9525,10 +9586,43 @@
       }
       if (k === 'canswer') { rpc('prayer_answer', { p_item: f.dataset.id, p_answer: v('note'), p_reopen: false }).then(function () { if (window.__push) window.__push(C.gid, 'answered'); toast('Praise God! The circle can see it was answered.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail); return true; }
       if (k === 'gf') {
-        var hours = +v('hours') || +((f.querySelector('[name="plan"]:checked') || {}).value || 24), st = new Date(v('start')).getTime();
-        if (!(st > 0)) { C.msg = 'Choose when the fast starts.'; draw(); return true; }
+        var sched = (f.querySelector('[name="sched"]:checked') || {}).value || 'once', P0 = { title: v('t'), type: v('type'), focus: v('focus') };
+        var bad = function (m) { C.msg = m; draw(); return true; };
+        if (sched === 'once') {
+          var st = new Date(v('start')).getTime(), plan = (f.querySelector('[name="plan"]:checked') || {}).value || '24';
+          if (!(st > 0)) return bad('Choose when the fast starts.');
+          P0.starts = new Date(st).toISOString();
+          if (plan === 'answer') { P0.end_mode = 'answer'; }
+          else if (plan === 'date') { var en = new Date(v('ends')).getTime(); if (!(en > st + 36e5)) return bad('Choose an end after the start.'); P0.end_mode = 'date'; P0.ends = new Date(en).toISOString(); }
+          else { P0.end_mode = 'hours'; P0.hours = +v('hours') || +plan; }
+        } else {
+          var ds = sched === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [].slice.call(f.querySelectorAll('[name="wd"]:checked')).map(function (x) { return +x.value; });
+          if (!ds.length) return bad('Choose at least one day to fast.');
+          var fd = v('fday'), tm = v('dstart') || '06:00'; if (!/^\d{4}-\d{2}-\d{2}$/.test(fd)) return bad('Choose the first fast day.');
+          var a = fd.split('-'), b = tm.split(':'), first = new Date(+a[0], +a[1] - 1, +a[2], +b[0] || 0, +b[1] || 0);
+          // start on the first chosen weekday on or after that date
+          for (var g = 0; g < 7 && ds.indexOf(first.getDay()) < 0; g++) first.setDate(first.getDate() + 1);
+          P0.starts = first.toISOString(); P0.days = ds; P0.day_start = ('0' + (+b[0] || 0)).slice(-2) + ':' + ('0' + (+b[1] || 0)).slice(-2);
+          P0.hours = +((f.querySelector('[name="dh"]:checked') || {}).value || 12);
+          var de = (f.querySelector('[name="dend"]:checked') || {}).value || 'weeks';
+          if (de === 'answer') P0.end_mode = 'answer';
+          else {
+            var last;
+            if (de === 'weeks') { var w = Math.max(1, Math.min(52, +v('weeks') || 3)); last = new Date(first); last.setDate(last.getDate() + w * 7 - 1); }
+            else { var e2 = v('edate'); if (!/^\d{4}-\d{2}-\d{2}$/.test(e2)) return bad('Choose the last fast day.'); var c2 = e2.split('-'); last = new Date(+c2[0], +c2[1] - 1, +c2[2]); }
+            last.setHours(23, 59, 0, 0);
+            if (last.getTime() <= first.getTime()) return bad('The last fast day must be after the first.');
+            P0.end_mode = 'date'; P0.ends = last.toISOString();
+          }
+        }
         C.busy = true; C.msg = ''; draw();
-        rpc('fast_create', { p_group: C.gid, p_title: v('t'), p_type: v('type'), p_starts: new Date(st).toISOString(), p_hours: hours, p_focus: v('focus') }).then(function () { if (window.__push) window.__push(C.gid, 'fast'); C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        rpc('fast_plan', { p_group: C.gid, p: P0 }).then(function () { if (window.__push) window.__push(C.gid, 'fast'); C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        return true;
+      }
+      if (k === 'gfclose') {
+        var fid = f.dataset.id, isAns = f.dataset.how !== 'end';
+        C.busy = true; C.msg = ''; draw();
+        rpc('fast_close', { p_fast: fid, p_answered: isAns, p_note: isAns ? v('note') : '', p_undo: false }).then(function () { if (isAns && window.__push) window.__push(C.gid, 'answered'); C.busy = false; C.ctab = 'fasts'; toast(isAns ? 'Praise God! The circle will hear the news.' : 'The fast has ended.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
         return true;
       }
       return false;

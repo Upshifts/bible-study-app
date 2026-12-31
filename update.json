@@ -9,5 +9,7 @@
  "notes": "• From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads\n• Fixed: a study tip could show an error if you left the page quickly",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.8"
+ "webName": "8.8",
+ "live": 108,
+ "liveName": "8.9"
 }

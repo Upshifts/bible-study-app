@@ -1,10 +1,14 @@
 {
- "v": 107,
+ "v": 108,
  "base": 107,
- "name": "8.8",
- "files": {},
+ "name": "8.9",
+ "files": {
+  "upgrade.css": "5c7f9721907520ecdfa2925c2e256831658ee819461ba457f798380c08b11234",
+  "upgrade.js": "7151ef36fef18c4b75ac9f8c44cc421e2972cbe125ce702605ce017cae39ba6d"
+ },
  "notes": [
-  "From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads",
-  "Fixed: a study tip could show an error if you left the page quickly"
+  "Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)",
+  "“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told",
+  "A reminder on the morning of each fast day, and everyone sees who has fasted today"
  ]
 }

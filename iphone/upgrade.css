@@ -2714,3 +2714,18 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .dscol small{display:block;font-weight:600;opacity:.8;margin-bottom:4px}.dscol p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .dserr{color:#dc2626}
 @media (max-width:420px){.dscols{grid-template-columns:1fr}}
+
+/* 8.9 group fast: which days, and how it ends */
+.prgfform .prgf-days,.prgfform .prgf-wd,.prgfform .prgf-enddt,.prgfform .prgf-edate,.prgfform .prgf-ansnote{display:none}
+.prgfform[data-sched="daily"] .prgf-once,.prgfform[data-sched="days"] .prgf-once{display:none}
+.prgfform[data-sched="daily"] .prgf-days,.prgfform[data-sched="days"] .prgf-days{display:block}
+.prgfform[data-sched="days"] .prgf-wd{display:flex}
+.prgfform[data-plan="date"] .prgf-enddt{display:flex}
+.prgfform[data-plan="date"] .prgf-hrs,.prgfform[data-plan="answer"] .prgf-hrs{display:none}
+.prgfform[data-dend="date"] .prgf-edate{display:flex}
+.prgfform[data-dend="date"] .prgf-wk,.prgfform[data-dend="answer"] .prgf-wk{display:none}
+.prgfform[data-sched="once"][data-plan="answer"] .prgf-ansnote,.prgfform[data-sched="daily"][data-dend="answer"] .prgf-ansnote,.prgfform[data-sched="days"][data-dend="answer"] .prgf-ansnote{display:block}
+.prgfform .prgf-days>label,.prgfform .prgf-once>label{margin-top:10px}
+.prgfa{margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.35)}
+.prgfa b{display:block;color:#15803d}.prgfa p{margin:6px 0 4px;white-space:pre-wrap;line-height:1.5}.prgfa small{opacity:.7}
+.prpp.fasting{font-weight:600}
