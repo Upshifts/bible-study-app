@@ -28,6 +28,7 @@ h1 span{background:linear-gradient(90deg,var(--g1),var(--hi) 60%);-webkit-backgr
 .lab{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pz{margin:12px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pz b{font-size:52px;font-weight:900;letter-spacing:-.04em;line-height:1;background:linear-gradient(180deg,var(--hi2),var(--g1) 55%,var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(var(--a),.25))}
+.pz.old b{opacity:.45;filter:grayscale(.6)}.pz.old:after{content:"";}
 .pz i{font-style:normal;font-size:16px;color:var(--mut);font-weight:700}
 .bx{margin-top:12px;border:1px solid rgba(var(--a),.4);border-radius:14px;padding:10px 12px;background:rgba(var(--a),.07)}.bxr{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0;opacity:.8}.bxr s{font-weight:700;opacity:.85}.bxs{opacity:1;color:var(--g1);font-weight:800;font-size:14px}.bxs b{font-size:16px}.bxd{margin-top:6px;padding-top:7px;border-top:1px dashed rgba(var(--a),.35);font-size:13px;color:var(--pos);text-align:center}
 .hol{margin:10px 0 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--a),.22),rgba(var(--a),.06));border:1px solid rgba(var(--a),.45);font-weight:800;color:var(--g1);font-size:15px;display:flex;gap:10px;align-items:center}.hol small{display:block;font-weight:600;color:var(--mut);font-size:12px;margin-top:2px}.hol.nx{background:var(--soft);border-color:var(--line);color:var(--tx);font-size:13px}.hol i{font-style:normal;font-size:24px}.vd .lab{margin-bottom:8px}.vd p{margin:0;font-size:16px;line-height:1.55;font-family:Georgia,serif;font-style:italic}.vd .rf2{margin-top:8px;font-weight:800;color:var(--g1);font-size:13px;text-align:right}
@@ -127,7 +128,7 @@ function thPick(){var c=thCur(),o=document.createElement("div");o.className="she
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=9,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=10,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -192,7 +193,7 @@ function main(){
  var d=new Date();
  $("app").innerHTML='<div class="brand"><div class="lg">MOZA</div><div><b>MOZA BUYING</b><small>Preços para clientes</small></div><div class="lv"><span class="dot off" id="dt"></span><span id="lvt">…</span><button class="thb" id="thb" aria-label="Temas">🎨</button></div></div>'+
  '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div><div id="hol"></div><div id="thx"></div>'+
- '<div class="card"><div class="lab"><span>Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div id="pb"></div><div class="sm" id="pu"></div></div>'+
+ '<div class="card"><div class="lab"><span id="plab">Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div id="pb"></div><div class="sm" id="pu"></div></div>'+
  '<div id="cmw"></div><div id="sts"></div><div class="card vd" id="vd"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
  '<div class="mk"><div class="v" id="mv">—</div><div class="c" id="mc"></div></div><div class="tr fl" id="trd"><span class="ar">•</span><span>A carregar o mercado…</span></div><canvas id="cv"></canvas><div class="sm">Preço internacional do mercado em dólares por onça. O nosso preço de compra é o de cima.</div></div>'+
  '<div class="ft">MOZA BUYING · <b>UPSHIFTS</b></div><button class="out" id="out">Sair</button>';
@@ -212,7 +213,9 @@ function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*600
   if(v)ST.seenAt=Date.now();if(j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}}ST.price=j.price;ST.visit=j.visit||null;ST.stats=j.stats||null;paintPrice();paintCm();paintStats()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
 function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.innerHTML="—";$("pl").innerHTML='<span class="lk op">Preço ainda não definido hoje</span>';return}
  e.textContent=f0(p.price);
- var nd=new Date(),today=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0")+"-"+String(nd.getDate()).padStart(2,"0"),old=p.date&&p.date<today;
+ var nd=new Date(),today=ymd(nd),pd=p.date||(p.t?ymd(new Date(p.t)):today),old=pd<today,yd=ymd(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()-1));
+ var lb=$("plab");if(lb)lb.textContent=old?(pd==yd?"Preço de ontem":"Último preço · "+pd.split("-").reverse().join("/")):"Nosso preço de hoje";e.parentNode.classList.toggle("old",old);
+ if(old){$("pl").innerHTML='<span class="lk op">⏳ O preço de hoje ainda não foi definido</span>';var pb0=$("pb");if(pb0)pb0.innerHTML="";$("pu").textContent=(pd==yd?"Este foi o preço de ontem.":"Este foi o último preço.")+" O novo preço aparece aqui assim que for definido.";return}
  $("pl").innerHTML=p.own?'<span class="lk" style="background:rgba(var(--a),.16);color:var(--g1);border-color:rgba(var(--a),.45)">⭐ Preço especial para si · hoje</span>':p.locked?'<span class="lk">🔒 Preço fixado'+(p.lockedAt?" às "+esc(p.lockedAt):"")+'</span>':'<span class="lk op">● Preço do momento</span>';
  var pb=$("pb");if(pb){var bs=+p.base||0;pb.innerHTML=p.own&&bs>0?'<div class="bx"><div class="bxr"><span>Preço de hoje para todos</span><s>'+f0(bs)+' MZN/g</s></div><div class="bxr bxs"><span>⭐ O seu preço especial</span><b>'+f0(p.price)+' MZN/g</b></div>'+(p.price>bs?'<div class="bxd">Recebe mais <b>+'+f0(p.price-bs)+' MZN</b> por grama</div>':'')+'</div>':''}
  if(old)$("pl").innerHTML+=' <span class="lk op">de '+esc(p.date.split("-").reverse().join("/"))+'</span>';
