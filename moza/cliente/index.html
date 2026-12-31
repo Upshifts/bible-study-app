@@ -35,6 +35,8 @@ h1 span{background:linear-gradient(90deg,var(--g1),var(--hi) 60%);-webkit-backgr
 .thx{margin:10px 0 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--cr),.2),rgba(var(--cr),.05));border:1px solid rgba(var(--cr),.4);font-weight:800;font-size:14.5px;display:flex;gap:10px;align-items:center}.thx small{display:block;font-weight:600;color:var(--mut);font-size:12px;margin-top:2px}.thx i{font-style:normal;font-size:24px}
 .sth{border-radius:16px;padding:14px;margin:10px 0 12px;background:linear-gradient(135deg,rgba(var(--a),.2),rgba(var(--a),.05));border:1px solid rgba(var(--a),.4)}.sth small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--mut)}.sth b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;margin-top:4px;color:var(--g1)}.sth em{font-style:normal;font-size:14px;font-weight:800;color:var(--tx)}.sth p{margin:6px 0 0;font-size:13px;color:var(--mut)}
 .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.st3 div{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px}.st3 small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--mut)}.st3 b{display:block;font-size:16px;font-weight:900;margin-top:4px}.st3 i{display:block;font-style:normal;font-size:11.5px;color:var(--mut);margin-top:2px}
+.rcr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 4px;border-top:1px solid var(--line);cursor:pointer}.rcr:first-of-type{border-top:0}.rcr b{display:block;font-size:14px}.rcr small{color:var(--mut);font-size:12px}.rcr em{font-style:normal;font-weight:900;color:var(--g1);white-space:nowrap}
+.rcv{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.85);display:flex;flex-direction:column;padding:14px;gap:10px}.rcv .im{flex:1;overflow:auto;border-radius:14px;background:#fff;display:flex;align-items:flex-start;justify-content:center}.rcv img{width:100%;height:auto;display:block}.rcv .bt{display:flex;gap:8px}.rcv .bt button{flex:1}
 .lk{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:30px;font-size:12px;font-weight:800;letter-spacing:.06em;background:rgba(47,208,122,.12);color:var(--pos);border:1px solid rgba(47,208,122,.3)}
 .lk.op{background:rgba(var(--a),.12);color:var(--g1);border-color:rgba(var(--a),.35)}
 .sm{font-size:12px;color:var(--mut);margin-top:10px}
@@ -128,7 +130,7 @@ function thPick(){var c=thCur(),o=document.createElement("div");o.className="she
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=12,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=13,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -189,12 +191,28 @@ function paintStats(){var w=$("sts"),tx=$("thx"),S=ST.stats;if(!w)return;if(!S||
  var g=function(v){return f2(v)+" g"},t3=function(l,o){return'<div><small>'+l+'</small><b>'+g(o.g)+'</b><i>'+f0(o.m)+' MZN</i></div>'};
  w.innerHTML='<div class="card"><div class="lab"><span>📊 O que nos vendeu</span></div>'+(H?'<div class="sth"><small>'+H[0]+'</small><b>'+g(H[1].g)+' <em>fino</em></b><p>'+f0(H[1].m)+' MZN recebidos · '+H[1].n+' visita'+(H[1].n==1?"":"s")+'</p></div>':'')+'<div class="st3">'+t3("Esta semana",W)+t3("Este mês",M)+t3("Ano "+y,Y)+'</div><div class="sm">Obrigado pela confiança. Os valores vêm dos nossos recibos.</div></div>'}
 
+function toast(t){var d=document.createElement("div");d.textContent=t;d.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;background:rgba(20,20,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700";document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
+var RCL={list:null,at:0};
+function rcUrl(r){return API+"/ri?id="+encodeURIComponent(ST.u.id)+"&t="+encodeURIComponent(ST.u.tok||"")+"&rid="+encodeURIComponent(r.rid)}
+function loadRcl(force){if(!ST.u||!ST.u.tok)return;if(!force&&Date.now()-RCL.at<60000)return;RCL.at=Date.now();gj("/rl?id="+encodeURIComponent(ST.u.id)+"&t="+encodeURIComponent(ST.u.tok)).then(function(j){if(j&&j.ok){RCL.list=j.list||[];paintRcl()}}).catch(function(){})}
+function dmy(d){return String(d||"").split("-").reverse().join("/")}
+function paintRcl(){var w=$("rcl");if(!w)return;var L=RCL.list;if(!L||!L.length){w.innerHTML="";return}
+ w.innerHTML='<div class="card"><div class="lab"><span>🧾 Os seus recibos</span><span class="sm" style="margin:0">'+L.length+'</span></div>'+L.slice(0,30).map(function(r,i){return'<div class="rcr" data-ri="'+i+'"><div><b>'+dmy(r.dt)+(r.no?' · Nº '+esc(r.no):'')+'</b><small>'+f2(r.g||0)+' g fino</small></div><em>'+f0(r.amt||0)+' MZN</em></div>'}).join("")+'<div class="sm">Toque num recibo para ver ou descarregar.</div></div>';
+ w.querySelectorAll("[data-ri]").forEach(function(el){el.onclick=function(){openRc(L[+el.dataset.ri])}})}
+function b64of(blob){return new Promise(function(ok,no){var f=new FileReader();f.onload=function(){ok(String(f.result).split(",")[1])};f.onerror=no;f.readAsDataURL(blob)})}
+function openRc(r){var o=document.createElement("div");o.className="rcv";var nm="Recibo-"+String(r.dt||"")+(r.no?"-"+String(r.no).replace(/[^\w-]+/g,""):"")+".jpg";
+ o.innerHTML='<div class="im"><img alt="Recibo" src="'+rcUrl(r)+'"></div><div class="bt"><button class="btn" id="rc-dl">⬇️ Descarregar</button><button class="btn alt" id="rc-sh">📤 Partilhar</button><button class="btn alt" id="rc-x">Fechar</button></div>';
+ document.body.appendChild(o);$("rc-x").onclick=function(){o.remove()};
+ var get=function(){return fetch(rcUrl(r),{cache:"no-store"}).then(function(x){if(!x.ok)throw 0;return x.blob()})};
+ $("rc-dl").onclick=function(){get().then(function(bl){if(window.MozaApp&&MozaApp.saveFile){return b64of(bl).then(function(x){var ok=MozaApp.saveFile(nm,"image/jpeg",x);toast(ok?"✓ Recibo guardado":"Não foi possível guardar")})}var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();a.remove();toast("✓ Recibo descarregado")}).catch(function(){toast("Sem internet. Tente de novo.")})};
+ $("rc-sh").onclick=function(){get().then(function(bl){if(window.MozaApp&&MozaApp.shareFile){return b64of(bl).then(function(x){MozaApp.shareFile(nm,"image/jpeg",x,"Recibo")})}var f=new File([bl],nm,{type:"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:"Recibo"});var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;a.click()}).catch(function(){})}}
+
 function main(){
  var d=new Date();
  $("app").innerHTML='<div class="brand"><div class="lg">H</div><div><b>HASHEM</b><small>Preços para clientes</small></div><div class="lv"><span class="dot off" id="dt"></span><span id="lvt">…</span><button class="thb" id="thb" aria-label="Temas">🎨</button></div></div>'+
  '<h1><span id="gr"></span></h1><div class="dt" id="dd"></div><div id="hol"></div><div id="thx"></div>'+
  '<div class="card"><div class="lab"><span id="plab">Nosso preço de hoje</span><button class="rf" id="rf">↻ Atualizar</button></div><div class="pz"><b id="pp"><span class="sk"></span></b><i>MZN / g</i></div><div id="pl"></div><div id="pb"></div><div class="sm" id="pu"></div></div>'+
- '<div id="cmw"></div><div id="sts"></div><div class="card vd" id="vd"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
+ '<div id="cmw"></div><div id="sts"></div><div id="rcl"></div><div class="card vd" id="vd"></div><div class="card"><div class="lab"><span>Mercado ao vivo · XAU/USD</span><div class="tf" id="tf"><button data-t="15m" class="on">15m</button><button data-t="1h">1H</button><button data-t="1d">1D</button></div></div>'+
  '<div class="mk"><div class="v" id="mv">—</div><div class="c" id="mc"></div></div><div class="tr fl" id="trd"><span class="ar">•</span><span>A carregar o mercado…</span></div><canvas id="cv"></canvas><div class="sm">Preço internacional do mercado em dólares por onça. O nosso preço de compra é o de cima.</div></div>'+
  '<div class="ft">HASHEM · <b>UPSHIFTS</b></div><button class="out" id="out">Sair</button>';
  $("gr").textContent=greet()+", "+first(ST.u.name);
@@ -210,7 +228,7 @@ function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*600
  gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")+(ST.u.tok?"&t="+encodeURIComponent(ST.u.tok):"")).then(function(j){
   if(j.blocked){ST.blocked=true;blocked();return}
   if(j.reg){logout();return}
-  if(v)ST.seenAt=Date.now();if(j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}}ST.price=j.price;ST.visit=j.visit||null;ST.stats=j.stats||null;paintPrice();paintCm();paintStats()}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
+  if(v)ST.seenAt=Date.now();if(j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}}ST.price=j.price;ST.visit=j.visit||null;ST.stats=j.stats||null;paintPrice();paintCm();paintStats();loadRcl(v)}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
 function paintPrice(){var p=ST.price,e=$("pp");if(!e)return;if(!p||!p.price){e.innerHTML="—";$("pl").innerHTML='<span class="lk op">Preço ainda não definido hoje</span>';return}
  e.textContent=f0(p.price);
  var nd=new Date(),today=ymd(nd),pd=p.date||(p.t?ymd(new Date(p.t)):today),old=pd<today,yd=ymd(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()-1));

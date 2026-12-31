@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=230,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=231,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2527,6 +2527,20 @@ function rcpFromEntry(id){var e=S.entries.filter(function(x){return x.id==id})[0
  if(e.px){r.w=String(e.px.w);r.d=String(e.px.d);r.r=String(e.px.r)}}
 (function(){var b=document.getElementById("save");if(!b)return;var _o=b.onclick;b.onclick=function(){var ed=typeof EID!="undefined"?EID:0,ty=T,out=_o.apply(this,arguments);if(ed&&ty=="buy"){try{rcpFromEntry(ed);save();rlist()}catch(e){}}return out}})();
 setTimeout(function(){try{if(localStorage.getItem("rfx229")||!(S.receipts||[]).length||!S.entries.length)return;var lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10),n=0;(S.receipts||[]).forEach(function(r){if(!r.eid||r.kind=="tr"||!r.dt||r.dt<lim)return;var e=S.entries.filter(function(x){return x.id==r.eid})[0];if(!e||e.type!="buy"||e.fid)return;var pr=String(Math.round((e.price||(e.fwt?Math.abs(e.mzn)/e.fwt:0))/10)*10);if(Math.abs(nv(r.paid)-Math.abs(nv(e.mzn)))>1||r.price!=pr){rcpFromEntry(e.id);n++}});localStorage.setItem("rfx229","1");if(n){save();rlist();toast("🧾 "+n+" receipt"+(n>1?"s":"")+" corrected to match the Cash Book")}}catch(e){}},15000);
+
+/* ===== v1.4.231: customer copy of each receipt goes to the customer's Hashem app ===== */
+function rcCust(r){if(!r||!CAP.d||!CAP.d.customers)return null;var k=cname(String(r.from||"").replace(/\s*@.*$/,""));if(!k)return null;return CAP.d.customers.filter(function(c){var b=capBook(c);return b&&cname(b.name)==k&&!c.blocked})[0]||null}
+function rcOk(r){return r&&r.kind!="tr"&&r.kind!="exp"&&r.kind!="inc"&&r.kind!="ftu"&&(r.pcs&&r.pcs.length)}
+function rcSig(r){var o=JSON.parse(JSON.stringify(r));delete o.sent231;return JSON.stringify(o).length+"|"+JSON.stringify(o).split("").reduce(function(h,ch){return(h*31+ch.charCodeAt(0))|0},7)}
+var RCQ={busy:0};
+function rcSend(r,force){if(!rcOk(r)||!capOn()||!capKey())return Promise.resolve(false);var c=rcCust(r);if(!c)return Promise.resolve(false);var sig=rcSig(r),M={};try{M=JSON.parse(localStorage.getItem("rcs231")||"{}")}catch(e){}if(!force&&M[r.id]==c.id+"|"+sig)return Promise.resolve(1);
+ var oR=R,oV=RV,img="";try{R=JSON.parse(JSON.stringify(r));RV="cu";drawR();var cv=document.getElementById("rc"),c2=document.createElement("canvas");c2.width=cv.width;c2.height=cv.height;var x=c2.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c2.width,c2.height);x.drawImage(cv,0,0);img=c2.toDataURL("image/jpeg",.88)}catch(e){img=""}R=oR;RV=oV;try{if(R)drawR()}catch(e){}
+ if(!img)return Promise.resolve(false);var g=0;(r.pcs||[]).forEach(function(p){g+=nv(p.fwt)});
+ return capReq("/admin/rcpt",{cid:c.id,rid:r.id,dt:r.dt||"",no:r.no||"",amt:nv(r.paid),g:Math.round(g*100)/100,img:img}).then(function(j){if(j&&j.ok){M[r.id]=c.id+"|"+sig;var ks=Object.keys(M);if(ks.length>400)delete M[ks[0]];try{localStorage.setItem("rcs231",JSON.stringify(M))}catch(e){}return 2}return false}).catch(function(){return false})}
+function rcSweep(){if(RCQ.busy||!capOn()||!capKey())return;if(!CAP.d){try{capLoad()}catch(e){}return}var lim=new Date(Date.now()-3*864e5).toISOString().slice(0,10),L=(S.receipts||[]).filter(function(r){return rcOk(r)&&(r.dt||"")>=lim&&rcCust(r)});if(!L.length)return;RCQ.busy=1;var i=0;(function nx(){if(i>=L.length){RCQ.busy=0;return}rcSend(L[i++]).then(function(){setTimeout(nx,400)})})()}
+(function(){var _v=viewRcp;viewRcp=function(rid){var out=_v.apply(this,arguments);setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==rid})[0];if(r)rcSend(r).then(function(ok){if(ok===2&&rcCust(r))toast("📲 Receipt sent to "+(rcCust(r).name||"the customer")+"'s Hashem app")})}catch(e){}},1200);return out};
+ var _p=persist,pt=0;persist=function(){var out=_p.apply(this,arguments);clearTimeout(pt);var id=R&&R.id;pt=setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==id})[0];if(r)rcSend(r)}catch(e){}},2500);return out}})();
+setInterval(rcSweep,10*60000);setTimeout(rcSweep,25000);
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8245,7 +8259,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=230,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=231,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
