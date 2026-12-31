@@ -6,6 +6,7 @@
 // The database decides who and writes the words (og_push_targets), and the phone shows it as a normal notification.
 // Reading plans together (8.5): "your turn", reminders to finish the day, and joins, worded by together_push_targets.
 // Evening reminders (8.6): the cron job posts {cron:"plan-reminders"}; plan_reminders_due (service role only) picks who.
+// Fast days (8.9): the same call also sends fast_reminders_due: the morning of each group fast day.
 // Needs the secret FCM_SERVICE_ACCOUNT: the Firebase service account JSON.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -65,10 +66,25 @@ Deno.serve(async (req) => {
   // due (evening where they are, not finished, once a day), so calling this early or often sends nothing extra.
   if (body.cron === "plan-reminders") {
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    // fast days (8.9): on the morning of each fast day, everyone who joined hears it; tapping opens the circle
+    let fastSent = 0;
+    try {
+      const fr = await svc.rpc("fast_reminders_due");
+      const fdue: any[] = (fr.data || []).slice(0, 1000);
+      if (fdue.length) {
+        const byTok: Record<string, any> = {}; fdue.forEach((x) => { byTok[x.token] = x; });
+        const r = await sendAll(sa, Object.keys(byTok), (tk) => { const x = byTok[tk]; return { message: { token: tk,
+          notification: { title: String(x.title).slice(0, 60), body: String(x.body).slice(0, 180) },
+          data: { circle: String(x.group) },
+          android: { priority: "high", ttl: "10800s", collapse_key: "fast-" + x.fast,
+            notification: { tag: "fast-" + x.fast, icon: "ic_stat_verse", color: "#5b21b6", sound: "default" } } } }; });
+        fastSent = r.sent; if (r.gone.length) await svc.rpc("push_gone", { p_tokens: r.gone });
+      }
+    } catch (_e) { /* the reading reminders still go out */ }
     const { data, error } = await svc.rpc("plan_reminders_due");
     if (error) return json(500, { error: error.message });
     const due: any[] = (data || []).slice(0, 1000);
-    if (!due.length) return json(200, { ok: true, sent: 0 });
+    if (!due.length) return json(200, { ok: true, sent: 0, fasts: fastSent });
     const byToken: Record<string, any> = {}; due.forEach((x) => { byToken[x.token] = x; });
     try {
       const { sent, gone } = await sendAll(sa, Object.keys(byToken), (tk) => { const x = byToken[tk]; return { message: { token: tk,
@@ -77,7 +93,7 @@ Deno.serve(async (req) => {
         android: { priority: "high", ttl: "10800s", collapse_key: "plan-" + x.group,
           notification: { tag: "plan-" + x.group, icon: "ic_stat_verse", color: "#5b21b6", sound: "default" } } } }; });
       if (gone.length) await svc.rpc("push_gone", { p_tokens: gone });
-      return json(200, { ok: true, sent, gone: gone.length });
+      return json(200, { ok: true, sent, gone: gone.length, fasts: fastSent });
     } catch (e) { return json(500, { error: String((e as Error).message) }); }
   }
   const auth = req.headers.get("Authorization") || "";
