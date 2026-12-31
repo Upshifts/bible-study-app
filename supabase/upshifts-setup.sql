@@ -3515,3 +3515,184 @@ begin
   update public.notify_devices set last_msg = greatest(d.last_msg, coalesce(top, 0)), last_poll = now_ts where id = d.id;
   return jsonb_build_object('ok', true, 'events', ev);
 end $function$;
+-- 8.10 Editing: change a fast after it is planned, give members permission to edit it, comment on it;
+-- change the start date of a reading group.
+create table if not exists public.fast_editors (
+  fast_id uuid not null references public.group_fasts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  added_by uuid references auth.users(id) on delete set null,
+  added_at timestamptz not null default now(),
+  primary key (fast_id, user_id)
+);
+alter table public.fast_editors enable row level security;
+revoke all on public.fast_editors from anon, authenticated;
+create table if not exists public.fast_comments (
+  id bigserial primary key,
+  fast_id uuid not null references public.group_fasts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists fast_comments_fast on public.fast_comments (fast_id, id);
+alter table public.fast_comments enable row level security;
+revoke all on public.fast_comments from anon, authenticated;
+
+-- who may change a fast: whoever planned it, a circle leader, or someone they gave permission to
+create or replace function public._fast_can_edit(p_fast uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_fasts f where f.id = p_fast and public._together_is_member(f.group_id) and (
+    f.created_by = auth.uid() or public._together_is_member(f.group_id, true)
+    or exists (select 1 from public.fast_editors e where e.fast_id = f.id and e.user_id = auth.uid())))
+$$;
+-- who may give or take that permission: whoever planned it, or a circle leader
+create or replace function public._fast_can_grant(p_fast uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_fasts f where f.id = p_fast and (f.created_by = auth.uid() or public._together_is_member(f.group_id, true)))
+$$;
+
+create or replace function public.fast_update(p_fast uuid, p jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); f public.group_fasts; t text := btrim(coalesce(p->>'title', '')); ty text := coalesce(p->>'type', '');
+  st timestamptz; en timestamptz; mode text := coalesce(p->>'end_mode', 'hours'); hrs int; ds smallint[]; dstart time;
+begin
+  select * into f from public.group_fasts where id = p_fast;
+  if not found then raise exception 'This fast is no longer here.'; end if;
+  if not public._fast_can_edit(p_fast) then raise exception 'Only the person who planned the fast, a circle leader, or someone they chose can change it.'; end if;
+  if char_length(t) not between 1 and 80 then raise exception 'Give the fast a name (up to 80 letters).'; end if;
+  if ty !~ '^[a-z]{2,12}$' then ty := 'custom'; end if;
+  begin st := (p->>'starts')::timestamptz; exception when others then st := null; end;
+  if st is null or st < least(f.starts_at, now()) - interval '7 days' or st > now() + interval '366 days' then raise exception 'Choose a start within the next year.'; end if;
+  if mode not in ('hours', 'date', 'answer') then raise exception 'Choose how the fast ends.'; end if;
+  begin hrs := (p->>'hours')::int; exception when others then hrs := null; end;
+  if jsonb_typeof(p->'days') = 'array' and jsonb_array_length(p->'days') > 0 then
+    select array_agg(distinct x::smallint order by x::smallint) into ds from jsonb_array_elements_text(p->'days') x where x ~ '^[0-6]$';
+    if ds is null or cardinality(ds) <> jsonb_array_length(p->'days') then raise exception 'Choose the days to fast.'; end if;
+    begin dstart := (p->>'day_start')::time; exception when others then dstart := null; end;
+    if dstart is null then raise exception 'Choose what time each fast day begins.'; end if;
+    if hrs is null or hrs not between 1 and 24 then raise exception 'Choose how many hours each fast day lasts (1 to 24).'; end if;
+    if mode = 'hours' then raise exception 'Choose an end date, or until God answers.'; end if;
+  else
+    ds := null; dstart := null;
+    if mode = 'hours' and (hrs is null or hrs not between 1 and 1000) then raise exception 'Choose how many hours the fast lasts.'; end if;
+    if mode <> 'hours' then hrs := least(greatest(coalesce(hrs, 24), 1), 1000); end if;
+  end if;
+  if mode = 'date' then
+    begin en := (p->>'ends')::timestamptz; exception when others then en := null; end;
+    if en is null or en <= st + interval '1 hour' or en > st + interval '366 days' then raise exception 'Choose an end date after the start, within a year.'; end if;
+  end if;
+  update public.group_fasts set title = t, fast_type = ty, starts_at = st, hours = hrs, focus = left(btrim(coalesce(p->>'focus', '')), 400),
+    end_mode = mode, ends_at = en, days = ds, day_start = dstart where id = p_fast;
+  -- a new start time means a new reminder
+  delete from public.fast_push_log where fast_id = p_fast and day >= current_date;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.fast_editor_set(p_fast uuid, p_user uuid, p_on boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid := public._fast_group(p_fast);
+begin
+  if g is null or not public._fast_can_grant(p_fast) then raise exception 'Only the person who planned the fast, or a circle leader, can choose who edits it.'; end if;
+  if not exists (select 1 from public.together_members where group_id = g and user_id = p_user) then raise exception 'That person is not in this circle.'; end if;
+  if p_on then insert into public.fast_editors (fast_id, user_id, added_by) values (p_fast, p_user, uid) on conflict do nothing;
+  else delete from public.fast_editors where fast_id = p_fast and user_id = p_user; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.fast_comment_add(p_fast uuid, p_body text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid := public._fast_group(p_fast); n bigint;
+begin
+  if g is null or not public._together_is_member(g) then raise exception 'You are not in this circle.'; end if;
+  if char_length(btrim(coalesce(p_body, ''))) not between 1 and 1000 then raise exception 'Write a comment (up to 1000 letters).'; end if;
+  if (select count(*) from public.fast_comments where user_id = uid and created_at > now() - interval '1 minute') >= 10 then raise exception 'Please wait a moment before commenting again.'; end if;
+  insert into public.fast_comments (fast_id, user_id, body) values (p_fast, uid, btrim(p_body)) returning id into n;
+  return jsonb_build_object('ok', true, 'id', n);
+end $$;
+
+create or replace function public.fast_comment_delete(p_id bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); c public.fast_comments;
+begin
+  select * into c from public.fast_comments where id = p_id;
+  if not found then return jsonb_build_object('ok', true); end if;
+  if c.user_id <> uid and not public._fast_can_edit(c.fast_id) then raise exception 'You can delete only your own comments.'; end if;
+  delete from public.fast_comments where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.fast_comments_get(p_fast uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._manna_uid(); g uuid := public._fast_group(p_fast); can boolean := public._fast_can_edit(p_fast);
+begin
+  if g is null or not public._together_is_member(g) then raise exception 'You are not in this circle.'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'body', c.body, 'at', c.created_at, 'mine', c.user_id = uid, 'can_delete', c.user_id = uid or can,
+      'name', coalesce(pr.display_name, m.display_name, 'A member'), 'photo', pr.photo_url) order by c.id)
+    from (select * from public.fast_comments where fast_id = p_fast order by id desc limit 200) c
+    left join public.together_members m on m.group_id = g and m.user_id = c.user_id left join public.profiles pr on pr.user_id = c.user_id), '[]'::jsonb);
+end $$;
+
+-- reading groups: a leader can move the start date (progress is kept by day number)
+create or replace function public.together_set_start(p_group uuid, p_start date)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform public._manna_uid();
+  if not public._together_is_member(p_group, true) then raise exception 'Only a group admin can change the start date.'; end if;
+  if p_start is null or p_start < current_date - 400 or p_start > current_date + 366 then raise exception 'Choose a start date within a year.'; end if;
+  update public.together_groups set start_date = p_start, wait_start = false where id = p_group;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.fast_update(uuid, jsonb), public.fast_editor_set(uuid, uuid, boolean), public.fast_comment_add(uuid, text), public.fast_comment_delete(bigint), public.fast_comments_get(uuid), public.together_set_start(uuid, date) from public, anon;
+grant execute on function public.fast_update(uuid, jsonb), public.fast_editor_set(uuid, uuid, boolean), public.fast_comment_add(uuid, text), public.fast_comment_delete(bigint), public.fast_comments_get(uuid), public.together_set_start(uuid, date) to authenticated;
+-- 8.10 the circle page (also: can_edit, can_grant, editors, comments, user ids) gets the new fast details: schedule, end, today's progress, God's answer
+create or replace function public.prayer_circle(p_group uuid)
+ returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare uid uuid := public._manna_uid(); gr public.together_groups; t date := public._together_today(uid); admin boolean;
+begin
+  if not public._together_is_member(p_group) then raise exception 'You are not in this circle.'; end if;
+  select * into gr from public.together_groups where id = p_group;
+  admin := public._together_is_member(p_group, true);
+  return jsonb_build_object(
+    'group', jsonb_build_object('id', gr.id, 'name', gr.name, 'description', gr.description, 'cover_url', gr.cover_url, 'kind', gr.kind),
+    'me', uid, 'admin', admin, 'now', now(), 'today', t,
+    'members', coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(pr.display_name, m.display_name), 'username', pr.username,
+        'photo', pr.photo_url, 'role', m.role, 'joined_at', m.joined_at) order by m.role, m.joined_at)
+      from public.together_members m left join public.profiles pr on pr.user_id = m.user_id where m.group_id = gr.id), '[]'::jsonb),
+    'prayers', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'title', i.title, 'body', i.body, 'status', i.status, 'answer', i.answer,
+        'answered_at', i.answered_at, 'created_at', i.created_at, 'author', i.author,
+        'author_name', coalesce((select display_name from public.profiles where user_id = i.author), (select display_name from public.together_members where group_id = gr.id and user_id = i.author), 'A member'),
+        'mine', i.author = uid,
+        'amens', (select count(*) from public.prayer_amens a where a.item_id = i.id),
+        'today', (select count(*) from public.prayer_amens a where a.item_id = i.id and a.day = t),
+        'prayed_by', (select count(distinct a.user_id) from public.prayer_amens a where a.item_id = i.id),
+        'i_prayed_today', exists (select 1 from public.prayer_amens a where a.item_id = i.id and a.user_id = uid and a.day = t))
+      order by (i.status = 'answered'), coalesce(i.answered_at, i.created_at) desc) from public.prayer_items i where i.group_id = gr.id), '[]'::jsonb),
+    'fasts', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'title', f.title, 'type', f.fast_type, 'starts_at', f.starts_at, 'hours', f.hours,
+        'focus', f.focus, 'created_by', f.created_by, 'mine', f.created_by = uid,
+        'end_mode', f.end_mode, 'ends_at', f.ends_at, 'days', f.days, 'day_start', to_char(f.day_start, 'HH24:MI'),
+        'closed_at', f.closed_at, 'answered', f.answered, 'answer', f.answer,
+        'can_edit', f.created_by = uid or admin or exists (select 1 from public.fast_editors e where e.fast_id = f.id and e.user_id = uid),
+        'can_grant', f.created_by = uid or admin,
+        'editors', coalesce((select jsonb_agg(e.user_id) from public.fast_editors e where e.fast_id = f.id), '[]'::jsonb),
+        'comments', (select count(*) from public.fast_comments c where c.fast_id = f.id),
+        'closed_by_name', case when f.closed_by is null then null else coalesce((select display_name from public.profiles where user_id = f.closed_by), (select display_name from public.together_members where group_id = gr.id and user_id = f.closed_by), 'A member') end,
+        'joined', (select count(*) from public.fast_joins j where j.fast_id = f.id),
+        'fasting', (select count(*) from public.fast_joins j where j.fast_id = f.id and j.status = 'fasting'),
+        'done', (select count(*) from public.fast_joins j where j.fast_id = f.id and j.status = 'done'),
+        'today_done', (select count(*) from public.fast_days x where x.fast_id = f.id and x.day = t and x.status = 'done'),
+        'day_count', (select count(*) from public.fast_days x where x.fast_id = f.id and x.status = 'done'),
+        'people', coalesce((select jsonb_agg(jsonb_build_object('user_id', j.user_id, 'name', coalesce(pr.display_name, m.display_name), 'status', j.status,
+              'today', (select x.status from public.fast_days x where x.fast_id = f.id and x.user_id = j.user_id and x.day = t),
+              'days', (select count(*) from public.fast_days x where x.fast_id = f.id and x.user_id = j.user_id and x.status = 'done')) order by j.status)
+            from public.fast_joins j join public.together_members m on m.group_id = gr.id and m.user_id = j.user_id left join public.profiles pr on pr.user_id = j.user_id where j.fast_id = f.id), '[]'::jsonb),
+        'my', (select jsonb_build_object('status', j.status, 'started_at', j.started_at, 'ended_at', j.ended_at,
+              'today', (select x.status from public.fast_days x where x.fast_id = f.id and x.user_id = uid and x.day = t),
+              'today_started', (select x.started_at from public.fast_days x where x.fast_id = f.id and x.user_id = uid and x.day = t),
+              'days', (select count(*) from public.fast_days x where x.fast_id = f.id and x.user_id = uid and x.status = 'done'))
+            from public.fast_joins j where j.fast_id = f.id and j.user_id = uid))
+      order by (public._fast_end(f) is not null and public._fast_end(f) < now()), f.starts_at desc) from public.group_fasts f
+      where f.group_id = gr.id and coalesce(public._fast_end(f), 'infinity'::timestamptz) > now() - interval '60 days'), '[]'::jsonb),
+    'invites', case when admin then coalesce((select jsonb_agg(jsonb_build_object('code', v.code, 'uses', v.uses) order by v.created_at desc)
+        from public.together_invites v where v.group_id = gr.id and v.revoked_at is null), '[]'::jsonb) else '[]'::jsonb end
+  );
+end $function$;
