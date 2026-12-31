@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=226,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=227,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2485,6 +2485,32 @@ function capStats(force){if(!capOn()||!capKey()||!CAP.d||!S||!S.entries)return;v
 (function(){var _l=capLoad;capLoad=function(){var r=_l.apply(this,arguments);try{Promise.resolve(r).then(function(){setTimeout(function(){capStats(false)},800)})}catch(e){}return r}})();
 setInterval(function(){if(document.hidden||!capKey()||!capOn())return;if(!CAP.d){try{capLoad()}catch(e){}return}capStats(false)},5*60000);
 setTimeout(function(){try{if(capKey()&&capOn())capLoad()}catch(e){}},12000);
+
+/* ===== v1.4.227: safe reminder - after each purchase, ask every 5 minutes until the piece is in the safe ===== */
+var SF_EVERY=5*60000;
+function sfGet(){try{return JSON.parse(localStorage.getItem("sf227")||"null")}catch(e){return null}}
+function sfPut(o){try{localStorage.setItem("sf227",JSON.stringify(o))}catch(e){}}
+function sfMine(e){return e&&e.type=="buy"&&!e.alr&&(e.dwt>0||e.fwt>0)&&(e.bu||"")==(window.UID||"")&&(e.by||"")==(window.ME||"")}
+function sfScan(){if(!window.S||!S.entries)return null;var t=today(),y=new Date(Date.now()-864e5),yd=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+ var o=sfGet(),now=Date.now(),L=S.entries.filter(function(e){return sfMine(e)&&(e.date==t||e.date==yd)});
+ if(!o){o={ok:{},due:{}};L.forEach(function(e){o.ok[e.id]=now});sfPut(o);return o}
+ var live={};L.forEach(function(e){live[e.id]=1;if(!o.ok[e.id]&&!o.due[e.id])o.due[e.id]=now+SF_EVERY});
+ Object.keys(o.due).forEach(function(k){if(!live[k])delete o.due[k]});Object.keys(o.ok).forEach(function(k){if(now-o.ok[k]>3*864e5)delete o.ok[k]});sfPut(o);return o}
+function sfPending(o){var byId={};S.entries.forEach(function(e){byId[e.id]=e});return Object.keys(o.due).map(function(k){return byId[k]}).filter(Boolean)}
+function sfBeep(){try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=new A(),o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.frequency.setValueAtTime(660,c.currentTime+.25);o.frequency.setValueAtTime(880,c.currentTime+.5);o.stop(c.currentTime+.8)}catch(e){}}
+function sfShow(P){var m=document.getElementById("sf227");if(!m){m=document.createElement("div");m.id="sf227";m.style.cssText="position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px";document.body.appendChild(m)}
+ var g=0;P.forEach(function(e){g+=nv(e.dwt)});
+ m.innerHTML='<div style="background:var(--card,#141821);color:var(--tx,#eee);border:2px solid #ecc463;border-radius:20px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)"><div style="font-size:44px;text-align:center">🔒</div><div style="font-size:20px;font-weight:900;text-align:center;margin:6px 0">Is the product in the safe?</div><div style="text-align:center;opacity:.8;font-size:14px;margin-bottom:12px">Don’t leave it on the table. I’ll ask again every 5 minutes until you say yes.</div>'+
+  P.map(function(e){return'<div style="display:flex;justify-content:space-between;padding:8px 10px;margin:4px 0;border-radius:10px;background:rgba(236,196,99,.1)"><span>'+esc(e.det||"Purchase")+(e.ts?' · '+esc(e.ts):'')+'</span><b>'+f2(nv(e.dwt))+' g</b></div>'}).join("")+
+  (P.length>1?'<div style="text-align:right;font-size:13px;opacity:.8;margin-top:4px">'+P.length+' pieces · '+f2(g)+' g</div>':'')+
+  '<button id="sf-yes" style="width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;font-size:17px;font-weight:900;background:linear-gradient(180deg,#5ef0a0,#1fb866);color:#06210f">✅ Yes, it’s in the safe</button><button id="sf-no" style="width:100%;margin-top:8px;padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:14px;font-size:15px;font-weight:700;background:transparent;color:inherit">Not yet · remind me in 5 min</button></div>';
+ document.getElementById("sf-yes").onclick=function(){var o=sfGet()||{ok:{},due:{}},now=Date.now();P.forEach(function(e){o.ok[e.id]=now;delete o.due[e.id]});sfPut(o);m.remove();toast("🔒 Thank you, product is safe")};
+ document.getElementById("sf-no").onclick=function(){var o=sfGet()||{ok:{},due:{}},n=Date.now()+SF_EVERY;P.forEach(function(e){o.due[e.id]=n});sfPut(o);m.remove()}}
+function sfTick(){try{var o=sfScan();if(!o)return;var now=Date.now(),P=sfPending(o),due=P.filter(function(e){return o.due[e.id]<=now});if(!due.length)return;if(document.getElementById("sf227"))return;
+ P.forEach(function(e){o.due[e.id]=now+SF_EVERY});sfPut(o);sfShow(P);sfBeep();
+ try{if(window.MozaApp&&MozaApp.alertNote)MozaApp.alertNote("🔒 Is the product in the safe?",P.length+" piece"+(P.length>1?"s":"")+" not yet confirmed. Open MOZA BUYING and tap Yes when it's in the safe.")}catch(e){}
+ try{if(!window.MozaApp&&window.Notification&&Notification.permission=="granted")new Notification("🔒 Is the product in the safe?",{body:"Tap Yes in MOZA BUYING when it's in the safe."})}catch(e){}}catch(e){}}
+setInterval(sfTick,15000);setTimeout(sfTick,4000);document.addEventListener("visibilitychange",function(){if(!document.hidden)sfTick()});
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8153,7 +8179,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=226,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=227,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
