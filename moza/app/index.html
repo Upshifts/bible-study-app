@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=228,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=229,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2399,7 +2399,7 @@ function capKey(){try{return localStorage.getItem("cap221k")||""}catch(e){return
 function capOn(){return !!window.ADM&&!document.body.classList.contains("na")}
 function capReq(p,b,k){return fetch(CAP.api+p,{method:b?"POST":"GET",headers:Object.assign({"X-Key":k!=null?k:capKey()},b?{"Content-Type":"application/json"}:{}),body:b?JSON.stringify(b):undefined,cache:"no-store"}).then(function(r){return r.json()})}
 function capPx(){var L=capLocked();if(L)return L;var bp=0;try{bp=buyPx()}catch(e){}var p=S.px||{};var brs=[];try{brs=[].slice.call(document.getElementById("br").options).map(function(o){return o.value}).filter(function(v){return v&&v!="All"&&v!="all"})}catch(e){}return{price:bp,locked:!!p.locked,lockedAt:String(p.lat||""),date:String(p.date||today()),brs:brs}}
-function capPush(force){if(!capOn()||!S||!S.px||!capKey())return;var o=capPx();if(!(o.price>0))return;var sig=JSON.stringify(o);var last="";try{last=localStorage.getItem("cap221s")||""}catch(e){}if(!force&&sig==last)return;
+function capPush(force){if(!force)return;if(!capOn()||!S||!S.px||!capKey())return;var o=capPx();if(!(o.price>0)){toast("🔒 Lock today’s price first, then tap Send");return}var sig=JSON.stringify(o);var last="";try{last=localStorage.getItem("cap221s")||""}catch(e){}if(!force&&sig==last)return;
  capReq("/admin/price",o).then(function(j){if(j&&j.ok){try{localStorage.setItem("cap221s",sig)}catch(e){}CAP.sent=j.price;if(force)toast("✓ Customers now see "+f0(o.price)+" MZN/g");capPaint()}else if(j&&j.auth===false){CAP.st={set:true,auth:false};capPaint()}}).catch(function(){if(force)toast("Could not reach the customer app server")})}
 function capAgo(t){if(!t)return"never";var m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"}
 function capHm(t){return new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
@@ -2419,7 +2419,7 @@ function capPaint(){var host=document.getElementById("cap221");if(!host)return;v
  var sp=CAP.sent,cur=capPx(),same=sp&&sp.price==cur.price&&!!sp.locked==cur.locked;
  var SP={};(D.cprices||[]).forEach(function(x){SP[x.cid]=x});var nsp=Object.keys(SP).length,nsel=Object.keys(CAP.sel).filter(function(k){return CAP.sel[k]}).length;
  var q=CAP.q.toLowerCase(),L=C.filter(function(c){return!q||(c.name+" "+c.phone).toLowerCase().indexOf(q)>=0});
- var h='<div id="cap-cm"></div><div class="now"><div><small>Customers see now</small><b>'+(sp&&sp.price?f0(sp.price)+" MZN/g":"—")+'</b><small>'+(sp?(sp.locked?"🔒 locked"+(sp.lockedAt?" "+esc(sp.lockedAt):""):"price of the moment")+" · sent "+capAgo(sp.t):"not sent yet")+(same?" · ✓ same as your price":" · ⚠ your price is "+f0(cur.price))+'</small></div><button class="go" type="button" id="cap-send">Send price now</button></div>';
+ var h='<div id="cap-cm"></div><div class="now"><div><small>Customers see now</small><b>'+(sp&&sp.price?f0(sp.price)+" MZN/g":"—")+'</b><small>'+(sp?(sp.locked?"🔒 locked"+(sp.lockedAt?" "+esc(sp.lockedAt):""):"price of the moment")+" · sent "+capAgo(sp.t):"not sent yet")+(same?" · ✓ same as your price":" · ⚠ your price is "+f0(cur.price))+'</small></div><button class="go" type="button" id="cap-send">Send price now</button></div><div class="hint" style="margin:-4px 0 10px">Customers only see a new price when you tap <b>Send price now</b>. Locking or changing the price in the app does not send it.</div>';
  h+='<div class="k3"><div><small>Customers</small><b>'+C.length+'</b></div><div><small>Looked today</small><b>'+lt+'</b></div><div><small>Blocked</small><b style="color:'+(bl?"var(--neg)":"inherit")+'">'+bl+'</b></div></div>';
  var msg=encodeURIComponent("Olá! Veja o nosso preço do dia e o mercado ao vivo na app Hashem:\n"+CAP.web+"\nAndroid (app): "+CAP.apk);
  h+='<div class="sh"><a href="https://wa.me/?text='+msg+'" target="_blank">💬 Send app on WhatsApp</a><button type="button" id="cap-cp">🔗 Copy link</button><a href="'+CAP.apk+'" target="_blank">📲 Android app</a></div>';
@@ -2519,6 +2519,14 @@ function capLocked(){var t=today(),L=((window.S&&S.plog)||[]).filter(function(x)
  var p=S.px||{};if(p.locked&&p.date==t){var bp=0;try{bp=buyPx()}catch(e){}if(bp>0&&(!best||best.d<t||String(p.lat||"")>=String(best.t||"")))best={d:t,t:p.lat||"",m:bp}}
  if(!best)return{price:0,locked:false,lockedAt:"",date:"",brs:capBrs()};
  return{price:+best.m,locked:true,lockedAt:String(best.t||""),date:String(best.d),brs:capBrs()}}
+
+/* ===== v1.4.229: when a purchase is edited, its receipt follows (price, pieces, amount) ===== */
+function rcpFromEntry(id){var e=S.entries.filter(function(x){return x.id==id})[0];if(!e||e.type!="buy"||e.fid)return;var r=S.receipts.filter(function(x){return x.eid==id&&x.kind!="tr"})[0];if(!r)return;
+ r.pcs=e.pieces?JSON.parse(JSON.stringify(e.pieces)):[{dwt:nv(e.dwt).toFixed(2),wt:e.wt?String(e.wt):"",perc:e.perc?nv(e.perc).toFixed(2):(e.dwt?tr2(e.fwt/e.dwt*100).toFixed(2):""),fwt:nv(e.fwt).toFixed(2)}];
+ r.price=String(Math.round((e.price||(e.fwt?Math.abs(e.mzn)/e.fwt:0))/10)*10);r.paid=String(Math.abs(nv(e.mzn)));if(r.val!=null&&e.val!=null)r.val=String(e.val);r.dt=e.date;r.from=String(e.det||"").replace(/\s*@.*$/,"");
+ if(e.px){r.w=String(e.px.w);r.d=String(e.px.d);r.r=String(e.px.r)}}
+(function(){var b=document.getElementById("save");if(!b)return;var _o=b.onclick;b.onclick=function(){var ed=typeof EID!="undefined"?EID:0,ty=T,out=_o.apply(this,arguments);if(ed&&ty=="buy"){try{rcpFromEntry(ed);save();rlist()}catch(e){}}return out}})();
+setTimeout(function(){try{if(localStorage.getItem("rfx229")||!(S.receipts||[]).length||!S.entries.length)return;var lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10),n=0;(S.receipts||[]).forEach(function(r){if(!r.eid||r.kind=="tr"||!r.dt||r.dt<lim)return;var e=S.entries.filter(function(x){return x.id==r.eid})[0];if(!e||e.type!="buy"||e.fid)return;var pr=String(Math.round((e.price||(e.fwt?Math.abs(e.mzn)/e.fwt:0))/10)*10);if(Math.abs(nv(r.paid)-Math.abs(nv(e.mzn)))>1||r.price!=pr){rcpFromEntry(e.id);n++}});localStorage.setItem("rfx229","1");if(n){save();rlist();toast("🧾 "+n+" receipt"+(n>1?"s":"")+" corrected to match the Cash Book")}}catch(e){}},15000);
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8187,7 +8195,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=228,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=229,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
