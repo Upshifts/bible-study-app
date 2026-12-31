@@ -1,0 +1,10 @@
+{
+ "v": 107,
+ "base": 107,
+ "name": "8.8",
+ "files": {},
+ "notes": [
+  "From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads",
+  "Fixed: a study tip could show an error if you left the page quickly"
+ ]
+}

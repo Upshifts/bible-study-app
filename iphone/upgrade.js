@@ -367,7 +367,7 @@
   // games and colouring) still run here, with a bar that returns to Kingdom Games; the Rebus Challenge runs inside it.
   var FROMKG = false, KGHASH = '', KGFORCE = false; var KGV = (function () { try { var m = /[?&]v=(\d+)/.exec((document.currentScript && document.currentScript.src) || ''); return m ? m[1] : '1'; } catch (e) { return '1'; } })();
   kingdomHtml = function () {
-    var src = 'kingdom-games.html?v=' + KGV + (KGHASH ? '#' + KGHASH : ''); KGHASH = '';
+    var src = 'kingdom-games.html?v=' + KGV + (KGHASH ? '#' + KGHASH : ''); KGHASH = ''; if (window.__liveURL) src = window.__liveURL(src);
     return '<div class="rebus"><div class="rbar"><b>Kingdom Games</b><span class="dim" style="font-size:12px">Play. Learn. Discern. Grow.</span></div><iframe id="kgf" src="' + src + '" title="Kingdom Games" style="flex:1;border:0;width:100%;min-height:0;background:#0E1626" allow="fullscreen"></iframe></div>';
   };
   function openKG(hash) { KGHASH = hash || ''; KGFORCE = true; FROMKG = false; view = 'kingdom'; side = false; KGOK = false; sv(); render(); }
@@ -4570,6 +4570,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 107, n: '8.8', items: [["From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads", "home"], ["Fixed: a study tip could show an error if you left the page quickly", "shome"]] },
       { v: 106, n: '8.7', items: [["Hear each Hebrew and Greek word: tap the speaker on a word card, a flashcard or the word of the day (needs the new Android app 8.2 or a phone browser with the voice)", "shome"], ["Word of the day: a new Hebrew or Greek word every day in Study home, and on your home-screen widget with the new Android app", "shome"], ["Study together: share your answers to a 5-step study with your husband or wife or your group, and read them side by side", "pstudy"], ["Eight more sentence flows, including Romans 8, Hebrews 11, John 17, Isaiah 53 and Psalm 1", "pstudy"], ["Fixed: some Hebrew words showed the wrong meaning in the word lists (for example “city”)", "langs"]] },
       { v: 105, n: '8.6', items: [["Hebrew and Greek under every verse: tap “Original words” in the reader, then tap any word to see its grammar explained in plain English", "shome"], ["“Go deeper” at the end of every chapter: commands, words English hides (like the two loves in John 21), names and their meanings, idioms, and Old Testament quotations with the Greek Old Testament", "shome"], ["Study a passage in 5 steps, Track a word through the Bible, and Sentence flow for long passages", "pstudy"], ["Learn Hebrew and Greek: the letters, the first 100 words, Word Detective, Verse Rebuild, and a weekly word challenge for couples. Also in Kingdom Games", "langs"], ["A new Study home, with everything for studying in one place", "shome"]] },
       { v: 103, n: '8.5', items: [["Reading together, in step: on guided plans, Day 1 starts the day your spouse or group joins, and nobody moves to the next day until everyone has finished", "plans"], ["When you finish a day, the others get a notification that it’s their turn. Tap Remind, or let the app remind them automatically once a day", "plans"], ["Fixed: adding a cover picture to a Together group on Android", "together"]] },
@@ -11920,7 +11921,7 @@
     };
     var TR = { k: null, i: 0 };
     var tourHtml = function () { if (!TR.k) return ''; var t = TOURS[TR.k], i = TR.i; return '<div class="dstour" role="dialog" aria-label="Tips"><div class="dstcard"><small>Tip ' + (i + 1) + ' of ' + t.length + '</small><p>' + e9(t[i]) + '</p><div class="dsrow"><button class="dsb" data-act="dstourx">Skip</button><button class="dsb pri" data-act="dstourn">' + (i < t.length - 1 ? 'Next' : 'Got it') + '</button></div></div></div>'; };
-    var tour = function (k) { var s = store2('tourseen', {}); if (s[k] || TR.k) return; TR.k = k; TR.i = 0; paintTour(); };
+    var tour = function (k) { var s = store2('tourseen', {}); if (!TOURS[k] || s[k] || TR.k) return; TR.k = k; TR.i = 0; paintTour(); };
     var paintTour = function () { var o = document.getElementById('dstourw'); if (!o) { o = document.createElement('div'); o.id = 'dstourw'; document.body.appendChild(o); } o.innerHTML = tourHtml(); };
     var endTour = function () { var s = store2('tourseen', {}); s[TR.k] = 1; store.s('tourseen', s); TR.k = null; paintTour(); };
 
@@ -12265,7 +12266,7 @@
     var r0 = render; render = function () {
       var r = r0.apply(this, arguments);
       try {
-        if (VIEWS[view]) { SX.page(view, '<div class="dsw">' + VIEWS[view]() + '</div>'); if (view === 'langs' && LN.t === 'letters' && LN.ph === 'learn') setTimeout(traceInit, 30); if (TOURS[view]) setTimeout(function () { tour(view); }, 300); }
+        if (VIEWS[view]) { SX.page(view, '<div class="dsw">' + VIEWS[view]() + '</div>'); if (view === 'langs' && LN.t === 'letters' && LN.ph === 'learn') setTimeout(traceInit, 30); if (TOURS[view]) { var tv = view; setTimeout(function () { if (view === tv) tour(tv); }, 300); } }
         if (view === 'read') requestAnimationFrame(function () { paintNotes(); markRow(); setTimeout(markRow, 1500); });
         SX.menu('shome', 'Study home', '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>', 'study', null);
         var sb = document.querySelector('#side [data-act="shome"]'); if (sb && sb.parentNode && sb.parentNode.firstChild !== sb) sb.parentNode.insertBefore(sb, sb.parentNode.firstChild);
@@ -12542,3 +12543,4 @@
   render();
   window.__scriptureUpgrade = 'v16';
 })();
+window.__upgradeOK = 1;

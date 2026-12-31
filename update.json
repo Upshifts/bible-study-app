@@ -1,13 +1,13 @@
 {
- "web": 106,
- "bundle": "web-106.zip",
+ "web": 107,
+ "bundle": "web-107.zip",
  "bundleMB": 36,
  "apk": 94,
  "apkUrl": "https://upshifts.github.io/bible-study-app/UpshiftsBible.apk",
- "apkName": "8.7",
+ "apkName": "8.8",
  "apkMB": 32,
- "notes": "• Hear each Hebrew and Greek word: tap the speaker on a word card, a flashcard or the word of the day (needs the new Android app 8.2 or a phone browser with the voice)\n• Word of the day: a new Hebrew or Greek word every day in Study home, and on your home-screen widget with the new Android app\n• Study together: share your answers to a 5-step study with your husband or wife or your group, and read them side by side\n• Eight more sentence flows, including Romans 8, Hebrews 11, John 17, Isaiah 53 and Psalm 1\n• Fixed: some Hebrew words showed the wrong meaning in the word lists (for example “city”)",
+ "notes": "• From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads\n• Fixed: a study tip could show an error if you left the page quickly",
  "win": "7.6",
  "winUrl": "https://upshifts.github.io/bible-study-app/windows.html",
- "webName": "8.7"
+ "webName": "8.8"
 }
