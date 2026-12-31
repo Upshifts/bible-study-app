@@ -2729,3 +2729,15 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .prgfa{margin:10px 0;padding:12px 14px;border-radius:14px;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.35)}
 .prgfa b{display:block;color:#15803d}.prgfa p{margin:6px 0 4px;white-space:pre-wrap;line-height:1.5}.prgfa small{opacity:.7}
 .prpp.fasting{font-weight:600}
+
+/* 8.10 editing fasts, comments, circle leaders, plan start dates */
+.prgfx{gap:14px}
+.prgfeds{margin-top:22px}.prgfeds h3{margin:0 0 4px}
+.prgfcl{display:flex;flex-direction:column;gap:10px;margin:12px 0 16px}
+.prgfc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.06)}
+.prgfc.me{background:color-mix(in srgb,var(--pa,#e05578) 9%,transparent)}
+.prgfc>div{min-width:0;flex:1}.prgfc p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.prgfc small{opacity:.65}
+.prmemli{flex-wrap:wrap}.prmemli .prlt{flex:1;min-width:0}.prmema{display:flex;gap:10px;align-items:center;flex-basis:100%;margin:8px 0 0 52px}
+.rpstartf{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--bar,rgba(127,127,127,.3))}
+.rpstartf label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.rpstartf input{padding:10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font:inherit;background:transparent;color:inherit}

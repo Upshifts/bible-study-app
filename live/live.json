@@ -1,14 +1,15 @@
 {
- "v": 108,
+ "v": 109,
  "base": 107,
- "name": "8.9",
+ "name": "9.0",
  "files": {
-  "upgrade.css": "5c7f9721907520ecdfa2925c2e256831658ee819461ba457f798380c08b11234",
-  "upgrade.js": "7151ef36fef18c4b75ac9f8c44cc421e2972cbe125ce702605ce017cae39ba6d"
+  "upgrade.css": "2c908533ca43d7b2a9dc08611b381c76c5954985968ad4d2c6a5d0be1133f148",
+  "upgrade.js": "cd122483fa72ad82b456360291fb1617528a462ac88f1c4a807d3eb4fff3fbe3"
  },
  "notes": [
-  "Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)",
-  "“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told",
-  "A reminder on the morning of each fast day, and everyone sees who has fasted today"
+  "Edit a group fast after planning it: name, start date, days, hours and how it ends",
+  "The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast",
+  "Prayer circles: make someone a leader to share the work",
+  "Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date"
  ]
 }

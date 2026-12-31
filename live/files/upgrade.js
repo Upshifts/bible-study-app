@@ -822,8 +822,10 @@
     return '<section class="rpprog"><div class="rpst">' + ring + '<div class="rpkv"><div><b>' + pr.done + '</b><span>of ' + pr.n + ' days</span></div><div><b>' + (pr.streak || 0) + '</b><span>day streak</span></div><div><b>' + fmtD(pr.S.start) + '</b><span>' + (pr.upcoming ? 'starts' : 'started') + '</span></div><div><b>' + (pr.finished ? fmtD(pr.S.finishedAt || day()) : pr.paused ? '—' : fmtD(pr.est)) + '</b><span>' + (pr.finished ? 'finished' : 'estimated finish') + '</span></div></div></div>' + note + today +
       '<h4>Reading calendar</h4>' + cal + '<p class="dim small">Gold squares are complete. Tap a day to jump to it in the schedule.</p>' +
       '<div class="row rpacts">' + (pr.finished ? '' : pr.paused ? '<button data-act="rpresume" data-p="' + p.id + '">' + ic('cr', 15) + ' Resume</button>' : '<button data-act="rppause" data-p="' + p.id + '">Pause</button>') +
+      (pr.finished ? '' : '<button data-act="rpsetstart" data-p="' + p.id + '">Change start date</button>') +
       '<button data-act="rprestart" data-p="' + p.id + '" class="' + (cf === 'restart' ? 'warn' : '') + '">' + (cf === 'restart' ? 'Tap again to restart from day 1' : 'Restart') + '</button>' +
-      '<button data-act="rpabandon" data-p="' + p.id + '" class="' + (cf === 'abandon' ? 'warn' : '') + '">' + (cf === 'abandon' ? 'Tap again to remove this plan and its progress' : 'Leave plan') + '</button></div></section>';
+      '<button data-act="rpabandon" data-p="' + p.id + '" class="' + (cf === 'abandon' ? 'warn' : '') + '">' + (cf === 'abandon' ? 'Tap again to remove this plan and its progress' : 'Leave plan') + '</button></div>' +
+      (cf === 'setstart' ? '<form class="rpstartf" data-rpstart="' + p.id + '"><label>New start date<input type="date" name="d" value="' + pr.S.start + '" required></label><p class="dim small">Days you have already read stay read. The calendar moves to the new date.</p><div class="row"><button class="pri" type="submit">Save</button><button type="button" data-act="rpsetstart" data-p="' + p.id + '">Cancel</button></div></form>' : '') + '</section>';
   }
   function scheduleHtml(p, pr) {
     var blocks = [], n = p.days.length, size = n > 60 ? 30 : n;
@@ -979,6 +981,13 @@
   window.__rpLib = function () { return RPD && RPD.plans ? RPD.plans : null; };
   window.__rpGet = function (id) { return getPlan(id); };
   window.__rpFollow = function (id, start) { if (!getPlan(id) || RP.plans[id]) return; RP.plans[id] = { start: start || day(), items: {}, done: {} }; rpsv(); };
+  // move a plan's start date (your own plan, or when a group leader moves the group's)
+  window.__rpMove = function (id, start) { if (!RP.plans[id] || !/^\d{4}-\d{2}-\d{2}$/.test(start || '')) return; RP.plans[id].start = start; delete RP.plans[id].finishedAt; rpsv(); };
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f || !f.dataset || !f.dataset.rpstart) return; e.preventDefault();
+    var v = (f.querySelector('[name=d]') || {}).value || ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { toast('Choose a date'); return; }
+    window.__rpMove(f.dataset.rpstart, v); PV.cf = null; toast('Start date changed to ' + fmtD(v)); render();
+  }, true);
   window.__rpDone = function (id) { var S2 = RP.plans[id]; return S2 ? Object.keys(S2.done).map(Number) : []; };
   window.__rpSetDone = function (id, days) {
     var S2 = RP.plans[id], p = getPlan(id), ch = false; if (!S2 || !p) return;
@@ -999,6 +1008,7 @@
       case 'rpstart': if (!p) return; RP.plans[p.id] = { start: day(), items: {}, done: {} }; rpsv(); toast('“' + p.title + '” started. Day 1 is ready.'); if (view === 'read') render(); else { PV.open = p.id; pvsv(); render(); } return;
       case 'rppause': if (RP.plans[d.p]) { RP.plans[d.p].paused = true; RP.plans[d.p].pausedAt = day(); rpsv(); toast('Plan paused'); } render(); return;
       case 'rpresume': { var S2 = RP.plans[d.p]; if (S2) { S2.pausedDays = (S2.pausedDays || 0) + Math.max(0, dDiff(S2.pausedAt || day(), day())); S2.paused = false; delete S2.pausedAt; rpsv(); toast('Welcome back'); } render(); return; }
+      case 'rpsetstart': PV.cf = PV.cf === 'setstart' ? null : 'setstart'; render(); return;
       case 'rprestart': if (PV.cf !== 'restart') { PV.cf = 'restart'; render(); return; } RP.plans[d.p] = { start: day(), items: {}, done: {} }; rpsv(); PV.cf = null; toast('Restarted from day 1'); render(); return;
       case 'rpabandon': if (PV.cf !== 'abandon') { PV.cf = 'abandon'; render(); return; } delete RP.plans[d.p]; if (RPR && RPR.p === d.p) { RPR = null; rprsv(); } rpsv(); PV.cf = null; PV.open = null; PV.tab = 'mine'; pvsv(); toast('Plan removed'); render(); return;
       case 'rpday': setDay(d.p, +d.d, !!d.on); render(); return;
@@ -4570,6 +4580,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 109, n: '9.0', items: [["Edit a group fast after planning it: name, start date, days, hours and how it ends", "prayer"], ["The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast", "prayer"], ["Prayer circles: make someone a leader to share the work", "prayer"], ["Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date", "plans"]] },
       { v: 108, n: '8.9', items: [["Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)", "prayer"], ["“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told", "prayer"], ["A reminder on the morning of each fast day, and everyone sees who has fasted today", "prayer"]] },
       { v: 107, n: '8.8', items: [["From now on, updates install themselves: the app quietly downloads only what changed and uses it the next time you open it. No more big downloads", "home"], ["Fixed: a study tip could show an error if you left the page quickly", "shome"]] },
       { v: 106, n: '8.7', items: [["Hear each Hebrew and Greek word: tap the speaker on a word card, a flashcard or the word of the day (needs the new Android app 8.2 or a phone browser with the voice)", "shome"], ["Word of the day: a new Hebrew or Greek word every day in Study home, and on your home-screen widget with the new Android app", "shome"], ["Study together: share your answers to a 5-step study with your husband or wife or your group, and read them side by side", "pstudy"], ["Eight more sentence flows, including Romans 8, Hebrews 11, John 17, Isaiah 53 and Psalm 1", "pstudy"], ["Fixed: some Hebrew words showed the wrong meaning in the word lists (for example “city”)", "langs"]] },
@@ -7438,6 +7449,7 @@
       if (d.admin) {
         h += '<section class="tgsec"><h3>Invite people</h3>' + ((d.invites || []).length ? d.invites.map(function (i) { return inviteBox(i.code, true); }).join('') : '<p class="tgdim">No open invitation links.</p>') + '<button class="tgb" data-act="tginvite">New invitation link</button></section>';
         h += TG.edit ? '<section class="tgsec"><h3>Group details</h3><form class="tgform" data-tgform="edit"><label>Group name<input name="name" maxlength="60" value="' + e3(g.name) + '"></label><label>Description<textarea name="desc" maxlength="400" rows="2">' + e3(g.description) + '</textarea></label>' +
+          '<label>Start date<input type="date" name="start" value="' + e3(g.start_date || '') + '"></label><p class="tgnote">Moving the start date moves everyone’s calendar. Days already read stay read.</p>' +
           '<div class="tgfield"><span>Cover picture</span><label class="tgcoverpick" data-tgpick="1">' + (TG.c.coverUrl || g.cover_url ? '<img src="' + e3(TG.c.coverUrl || g.cover_url) + '" alt="">' : '<span>Add a picture</span>') + '</label></div>' +
           '<div class="tgrow"><button class="tgb pri" type="submit"' + (TG.busy ? ' disabled' : '') + '>Save</button><button class="tgb" type="button" data-act="tgedit">Cancel</button></div></form></section>' : '';
       }
@@ -7501,8 +7513,9 @@
         TG.busy = true; rer();
         call('together_peek', { p_code: code }).then(function (pk) { TG.busy = false; TG.j.code = code; TG.j.peek = pk; rer(); }).catch(function () { TG.busy = false; TG.msg = 'No connection. Try again.'; rer(); });
       } else if (f.dataset.tgform === 'edit') {
-        var nm = f.querySelector('[name=name]').value, ds = f.querySelector('[name=desc]').value, gid2 = TG.gid; TG.busy = true; rer();
+        var nm = f.querySelector('[name=name]').value, ds = f.querySelector('[name=desc]').value, gid2 = TG.gid, ns = (f.querySelector('[name=start]') || {}).value || '', os = TG.dash && TG.dash.group ? TG.dash.group.start_date : ''; TG.busy = true; rer();
         (TG.c.cover ? upload(gid2, TG.c.cover) : Promise.resolve(null)).then(function (u) { return call('together_update', { p_group: gid2, p_name: nm, p_description: ds, p_cover: u }); })
+          .then(function () { if (ns && ns !== os) return call('together_set_start', { p_group: gid2, p_start: ns }).then(function () { try { if (window.__rpMove) window.__rpMove(TG.dash.group.plan_id, ns); } catch (e) {} }); })
           .then(function () { TG.busy = false; TG.edit = false; TG.c.cover = null; TG.c.coverUrl = ''; say('Group saved'); return loadDash(); })
           .catch(function () { TG.busy = false; say('That did not save. Check your connection.'); rer(); });
       }
@@ -9042,8 +9055,8 @@
       if (P.pend) { var pg = P.pend; P.pend = null; P.tab = 'together'; seenCircle(pg); C.gid = pg; C.dash = null; C.sig = ''; C.ctab = 'chat'; P.sub = { k: 'circle', id: pg }; loadCircle(); }
       var s = P.sub, body, title = { today: 'Prayer Room', prayers: 'My prayers', together: 'Pray together', rem: 'Reminders', fast: 'Fasting', set: 'Settings' }[P.tab];
       if (s) {
-        body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'gfclose' ? gfClose(s.id, s.how) : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
-        title = s.k === 'circle' ? 'Prayer circle' : s.k === 'newcircle' ? 'New prayer circle' : s.k === 'newcp' ? 'Prayer request' : s.k === 'canswer' ? 'God answered' : s.k === 'newgf' ? 'Plan a group fast' : s.k === 'gfclose' ? (s.how === 'end' ? 'End the fast' : 'God answered') : s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
+        body = s.k === 'circle' ? circlePage() : s.k === 'newcircle' ? newCircle() : s.k === 'newcp' ? newCp() : s.k === 'canswer' ? cAnswer(s.id) : s.k === 'newgf' ? newGf() : s.k === 'gfedit' ? newGf(C.dash && C.dash.fasts.filter(function (x) { return x.id === s.id; })[0]) : s.k === 'gfcom' ? gfComments(s.id) : s.k === 'gfclose' ? gfClose(s.id, s.how) : s.k === 'edit' ? editPage(s.id) : s.k === 'view' ? viewPage(s.id) : s.k === 'answer' ? answerPage(s.id) : s.k === 'rem' ? remEdit(s.id) : s.k === 'fast' ? newFast() : s.k === 'goals' ? goalsPage() : '';
+        title = s.k === 'circle' ? 'Prayer circle' : s.k === 'newcircle' ? 'New prayer circle' : s.k === 'newcp' ? 'Prayer request' : s.k === 'canswer' ? 'God answered' : s.k === 'newgf' ? 'Plan a group fast' : s.k === 'gfedit' ? 'Edit the fast' : s.k === 'gfcom' ? 'Comments' : s.k === 'gfclose' ? (s.how === 'end' ? 'End the fast' : 'God answered') : s.k === 'edit' ? (s.id ? 'Edit prayer' : 'Add my prayer') : s.k === 'view' ? 'Prayer' : s.k === 'answer' ? 'God answered' : s.k === 'rem' ? (s.id ? 'Edit reminder' : 'New reminder') : s.k === 'fast' ? 'Start a fast' : 'My goals';
         return '<div class="prpage" ' + st + '>' + head(title, 1) + '<div class="prbody2">' + body + '</div></div>';
       }
       body = P.tab === 'today' ? todayPage() : P.tab === 'prayers' ? prayersPage() : P.tab === 'together' ? togetherPage() : P.tab === 'rem' ? remPage() : P.tab === 'fast' ? fastPage() : setPage();
@@ -9455,40 +9468,69 @@
             (f.people.length ? '<div class="prppl">' + f.people.map(function (p) { var stt = sched ? (p.today === 'fasting' ? ' · fasting' : p.today === 'done' ? ' ✓ today' : '') + (p.days ? ' · ' + p.days + (p.days === 1 ? ' day' : ' days') : '') : (p.status === 'fasting' ? ' · fasting' : p.status === 'done' ? ' ✓' : ''); return '<span class="prpp ' + (sched ? (p.today || p.status) : p.status) + '">' + es(p.name) + stt + '</span>'; }).join('') + '</div>' : '') +
             (sched && my && my.days && st !== 'past' ? '<p class="prm">You have fasted ' + my.days + ' day' + (my.days === 1 ? '' : 's') + ' in this fast.</p>' : '') +
             '<div class="prcpf">' + btn + '</div>' +
-            (lead && !f.closed_at && st !== 'past' ? '<div class="prcpf"><button class="prbtn" data-pr="gfclose" data-id="' + f.id + '" data-a="answer">God answered</button><button class="prlink" data-pr="gfclose" data-id="' + f.id + '" data-a="end">End this fast</button></div>' : '') +
-            '<div class="prmore">' + (my && my.status !== 'done' && st !== 'past' ? '<button class="prlink" data-pr="gf" data-a="leave" data-id="' + f.id + '">Leave this fast</button>' : '') + (lead && f.closed_at ? '<button class="prlink" data-pr="gfreopen" data-id="' + f.id + '">Reopen the fast</button>' : '') + (lead ? '<button class="prlink danger" data-pr="gfdel" data-id="' + f.id + '">' + (C.cdel === f.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></article>';
+            (f.can_edit && !f.closed_at && st !== 'past' ? '<div class="prcpf"><button class="prbtn" data-pr="gfclose" data-id="' + f.id + '" data-a="answer">God answered</button><button class="prlink" data-pr="gfclose" data-id="' + f.id + '" data-a="end">End this fast</button></div>' : '') +
+            '<div class="prcpf prgfx"><button class="prlink" data-pr="gfcom" data-id="' + f.id + '">' + (f.comments ? 'Comments (' + f.comments + ')' : 'Comment') + '</button>' + (f.can_edit ? '<button class="prlink" data-pr="gfedit" data-id="' + f.id + '">Edit</button>' : '') + '</div>' +
+            '<div class="prmore">' + (my && my.status !== 'done' && st !== 'past' ? '<button class="prlink" data-pr="gf" data-a="leave" data-id="' + f.id + '">Leave this fast</button>' : '') + (f.can_edit && f.closed_at ? '<button class="prlink" data-pr="gfreopen" data-id="' + f.id + '">Reopen the fast</button>' : '') + (lead ? '<button class="prlink danger" data-pr="gfdel" data-id="' + f.id + '">' + (C.cdel === f.id ? 'Tap again to remove' : 'Remove') + '</button>' : '') + '</div></article>';
         }).join('') : '<div class="prcard prempty"><p>No group fasts yet. Plan one and everyone in the circle can join, start and complete it together.</p></div>';
       } else {
-        h += '<div class="prcard prlistc">' + d.members.map(function (m) { return '<div class="prli">' + avatar(m) + '<span class="prlt"><b>' + es(m.name) + (m.user_id === me ? ' (you)' : '') + '</b><small>' + (m.username ? '@' + es(m.username) + ' · ' : '') + (m.role === 'admin' ? 'leads the circle' : 'joined ' + ago(new Date(m.joined_at).getTime())) + '</small></span></div>'; }).join('') + '</div>' +
+        h += (d.admin ? '<p class="prm">Leaders can plan and change fasts, end them, and manage members. Make someone a leader to share the work.</p>' : '') + '<div class="prcard prlistc">' + d.members.map(function (m) { return '<div class="prli prmemli">' + avatar(m) + '<span class="prlt"><b>' + es(m.name) + (m.user_id === me ? ' (you)' : '') + '</b><small>' + (m.username ? '@' + es(m.username) + ' · ' : '') + (m.role === 'admin' ? 'leads the circle' : 'joined ' + ago(new Date(m.joined_at).getTime())) + '</small></span>' +
+          (d.admin && m.user_id !== me ? '<span class="prmema"><button class="prbtn" data-pr="cman" data-u="' + m.user_id + '" data-a="' + (m.role === 'admin' ? 'member' : 'admin') + '">' + (m.role === 'admin' ? 'Make a member' : 'Make a leader') + '</button><button class="prlink danger" data-pr="cman" data-u="' + m.user_id + '" data-a="remove">' + (C.cdel === 'm' + m.user_id + 'remove' ? 'Tap again to remove' : 'Remove') + '</button></span>' : '') + '</div>'; }).join('') + '</div>' +
           '<div class="prmore"><button class="prbtn danger" data-pr="cleave">' + (C.cdel === 'leave' ? 'Tap again to leave' : 'Leave this circle') + '</button></div>';
       }
       return h;
     };
     var newCp = function () { return '<form class="prform" data-prform="cp"><label>Prayer request<input name="t" required maxlength="140" placeholder="What should the circle pray for?"></label><label>Details <small>(optional)</small><textarea name="b" rows="5" maxlength="2000"></textarea></label><p class="prm">Everyone in ' + es(C.dash ? C.dash.group.name : 'the circle') + ' will see this.</p>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Sharing…' : 'Share with the circle') + '</button></div></form>'; };
     var cAnswer = function (id) { return '<form class="prform" data-prform="canswer" data-id="' + id + '"><p class="prm">Praise God! Tell the circle how He answered.</p><label>How did God answer? <small>(optional)</small><textarea name="note" rows="5" maxlength="2000"></textarea></label><div class="prfoot"><button class="prbtn pri" type="submit">Mark as answered</button></div></form>'; };
-    var newGf = function () {
+    var newGf = function (E) {
       var now = new Date(Date.now() + 36e5), loc = function (d) { return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
       var tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
       var chips = function (name, list, def) { return list.map(function (x) { return '<label><input type="radio" name="' + name + '" value="' + x[0] + '"' + (String(x[0]) === String(def) ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join(''); };
-      return '<form class="prform prgfform" data-prform="gf" data-sched="once" data-plan="24" data-dend="weeks"><label>Name<input name="t" required maxlength="80" placeholder="e.g. Wednesday fast for revival"></label>' +
-        '<label>Kind of fast<select name="type">' + FT.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select></label>' +
-        '<fieldset class="prchips"><legend>Which days?</legend>' + chips('sched', [['once', 'One fast'], ['daily', 'Every day'], ['days', 'Chosen days']], 'once') + '</fieldset>' +
-        '<fieldset class="prchips prgf-wd"><legend>Fast on</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label><input type="checkbox" name="wd" value="' + x + '"' + (x === 3 ? ' checked' : '') + '><span>' + WDN[x].slice(0, 3) + '</span></label>'; }).join('') + '</fieldset>' +
+      // what the form starts with: a new fast, or the fast being edited
+      var sd = !!(E && E.days && E.days.length), ST0 = E ? new Date(E.starts_at) : now;
+      var sched = E ? (sd ? (E.days.length === 7 ? 'daily' : 'days') : 'once') : 'once';
+      var PLANS = [12, 18, 24, 72, 168, 504], plan = E && !sd ? (E.end_mode === 'answer' ? 'answer' : E.end_mode === 'date' ? 'date' : PLANS.indexOf(E.hours) >= 0 ? E.hours : 'custom') : 24;
+      var dend = E && sd ? (E.end_mode === 'answer' ? 'answer' : 'date') : 'weeks', dh = E && sd ? E.hours : 12, DH = [6, 12, 18, 24];
+      var wd = sd ? E.days : [3], endD = E && E.ends_at ? new Date(E.ends_at) : null;
+      return '<form class="prform prgfform" data-prform="gf"' + (E ? ' data-id="' + E.id + '"' : '') + ' data-sched="' + sched + '" data-plan="' + plan + '" data-dend="' + dend + '"><label>Name<input name="t" required maxlength="80" placeholder="e.g. Wednesday fast for revival" value="' + es(E ? E.title : '') + '"></label>' +
+        '<label>Kind of fast<select name="type">' + FT.map(function (f) { return '<option value="' + f[0] + '"' + (E && E.type === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select></label>' +
+        '<fieldset class="prchips"><legend>Which days?</legend>' + chips('sched', [['once', 'One fast'], ['daily', 'Every day'], ['days', 'Chosen days']], sched) + '</fieldset>' +
+        '<fieldset class="prchips prgf-wd"><legend>Fast on</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label><input type="checkbox" name="wd" value="' + x + '"' + (wd.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + WDN[x].slice(0, 3) + '</span></label>'; }).join('') + '</fieldset>' +
         // one continuous fast
-        '<div class="prgf-once"><label>Starts<input type="datetime-local" name="start" value="' + loc(now).slice(0, 14) + '00"></label>' +
-        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('plan', [[12, '12 hours'], [18, '18 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days'], [504, '21 days'], ['date', 'On a date'], ['answer', 'When God answers']], 24) + '</fieldset>' +
-        '<label class="prgf-hrs">Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000"></label>' +
-        '<label class="prgf-enddt">Ends<input type="datetime-local" name="ends" value="' + loc(new Date(now.getTime() + 3 * 864e5)).slice(0, 14) + '00"></label></div>' +
+        '<div class="prgf-once"><label>Starts<input type="datetime-local" name="start" value="' + (E && !sd ? loc(ST0) : loc(now).slice(0, 14) + '00') + '"></label>' +
+        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('plan', [[12, '12 hours'], [18, '18 hours'], [24, '1 day'], [72, '3 days'], [168, '7 days'], [504, '21 days'], ['date', 'On a date'], ['answer', 'When God answers']], plan) + '</fieldset>' +
+        '<label class="prgf-hrs">Or a number of hours <small>(optional)</small><input type="number" name="hours" min="1" max="1000"' + (plan === 'custom' ? ' value="' + E.hours + '"' : '') + '></label>' +
+        '<label class="prgf-enddt">Ends<input type="datetime-local" name="ends" value="' + (endD && !sd ? loc(endD) : loc(new Date(now.getTime() + 3 * 864e5)).slice(0, 14) + '00') + '"></label></div>' +
         // a fast on chosen days
-        '<div class="prgf-days"><label>First fast day<input type="date" name="fday" value="' + ymdL(tmr) + '"></label>' +
-        '<label>Each fast day begins at<input type="time" name="dstart" value="06:00"></label>' +
-        '<fieldset class="prchips"><legend>Each fast day lasts</legend>' + chips('dh', [[6, '6 hours'], [12, '12 hours'], [18, '18 hours'], [24, '24 hours']], 12) + '</fieldset>' +
-        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('dend', [['weeks', 'After some weeks'], ['date', 'On a date'], ['answer', 'When God answers']], 'weeks') + '</fieldset>' +
+        '<div class="prgf-days"><label>First fast day<input type="date" name="fday" value="' + (sd ? ymdL(ST0) : ymdL(tmr)) + '"></label>' +
+        '<label>Each fast day begins at<input type="time" name="dstart" value="' + (sd ? E.day_start || '06:00' : '06:00') + '"></label>' +
+        '<fieldset class="prchips"><legend>Each fast day lasts</legend>' + chips('dh', DH.map(function (h) { return [h, h + ' hours']; }), DH.indexOf(dh) >= 0 ? dh : '') + '</fieldset>' +
+        '<label>Or a number of hours <small>(optional)</small><input type="number" name="dhc" min="1" max="24"' + (DH.indexOf(dh) < 0 ? ' value="' + dh + '"' : '') + '></label>' +
+        '<fieldset class="prchips"><legend>When does it end?</legend>' + chips('dend', [['weeks', 'After some weeks'], ['date', 'On a date'], ['answer', 'When God answers']], dend) + '</fieldset>' +
         '<label class="prgf-wk">How many weeks?<input type="number" name="weeks" min="1" max="52" value="3"></label>' +
-        '<label class="prgf-edate">Last fast day<input type="date" name="edate" value="' + ymdL(new Date(Date.now() + 21 * 864e5)) + '"></label></div>' +
-        '<p class="prm prgf-ansnote">Whoever plans the fast, or a circle leader, can mark it “God answered” and tell everyone how He answered.</p>' +
-        '<label>What are we seeking God for? <small>(optional)</small><textarea name="focus" rows="3" maxlength="400"></textarea></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') +
-        '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Planning…' : 'Plan the fast') + '</button></div></form>';
+        '<label class="prgf-edate">Last fast day<input type="date" name="edate" value="' + (endD && sd ? ymdL(endD) : ymdL(new Date(Date.now() + 21 * 864e5))) + '"></label></div>' +
+        '<p class="prm prgf-ansnote">Whoever plans the fast, a circle leader, or someone they choose can mark it “God answered” and tell everyone how He answered.</p>' +
+        '<label>What are we seeking God for? <small>(optional)</small><textarea name="focus" rows="3" maxlength="400">' + es(E ? E.focus || '' : '') + '</textarea></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') +
+        '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? (E ? 'Saving…' : 'Planning…') : E ? 'Save changes' : 'Plan the fast') + '</button></div></form>' +
+        (E ? gfEditors(E) : '');
+    };
+    // who else may edit this fast: the planner or a circle leader chooses
+    var gfEditors = function (E) {
+      var d = C.dash; if (!d) return '';
+      var lead = (d.members || []).filter(function (m) { return m.role === 'admin'; }).map(function (m) { return m.user_id; });
+      var rows = (d.members || []).filter(function (m) { return m.user_id !== d.me; }).map(function (m) {
+        var auto = m.user_id === E.created_by || lead.indexOf(m.user_id) >= 0, on = auto || (E.editors || []).indexOf(m.user_id) >= 0;
+        return '<div class="prli">' + avatar(m) + '<span class="prlt"><b>' + es(m.name) + '</b><small>' + (m.user_id === E.created_by ? 'planned this fast' : lead.indexOf(m.user_id) >= 0 ? 'leads the circle' : on ? 'can edit this fast' : 'cannot edit this fast') + '</small></span>' +
+          (E.can_grant && !auto ? '<button class="prbtn' + (on ? '' : ' pri') + '" data-pr="gfed" data-id="' + E.id + '" data-u="' + m.user_id + '" data-on="' + (on ? '' : '1') + '">' + (on ? 'Remove' : 'Allow') + '</button>' : '') + '</div>';
+      }).join('');
+      return '<section class="prgfeds"><h3>Who can edit this fast</h3><p class="prm">' + (E.can_grant ? 'Allow someone in the circle to edit the fast, mark it answered and end it.' : 'Only the person who planned the fast or a circle leader can change this list.') + '</p><div class="prcard prlistc">' + (rows || '<p class="prm">No one else is in the circle yet.</p>') + '</div></section>';
+    };
+    var gfComments = function (id) {
+      var f = C.dash && C.dash.fasts.filter(function (x) { return x.id === id; })[0]; if (!f) return '<p class="prm">This fast is no longer here.</p>';
+      var L = C.gfc && C.gfc.id === id ? C.gfc.list : null;
+      if (!L && !(C.gfc && C.gfc.id === id && C.gfc.loading)) { C.gfc = { id: id, list: null, loading: true }; rpc('fast_comments_get', { p_fast: id }).then(function (r) { if (C.gfc && C.gfc.id === id) { C.gfc.list = r || []; C.gfc.loading = false; draw(); } }, function (e) { if (C.gfc) C.gfc.loading = false; toast(errText(e)); }); }
+      return '<h3 class="prgfct">' + es(f.title) + '</h3><p class="prm">Encourage one another, share what God is showing you, and pray for each other.</p>' +
+        '<div class="prgfcl">' + (L == null ? '<p class="prm">Loading…</p>' : L.length ? L.map(function (c) { return '<div class="prgfc' + (c.mine ? ' me' : '') + '">' + avatar({ name: c.name, photo: c.photo }) + '<div><b>' + es(c.mine ? 'You' : c.name) + '</b> <small>' + ago(new Date(c.at).getTime()) + '</small><p>' + es(c.body) + '</p>' + (c.can_delete ? '<button class="prlink danger" data-pr="gfcdel" data-cid="' + c.id + '">' + (C.cdel === 'c' + c.id ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div></div>'; }).join('') : '<p class="prm">No comments yet. Be the first to encourage the circle.</p>') + '</div>' +
+        '<form class="prform" data-prform="gfcom" data-id="' + id + '"><label>Your comment<textarea name="b" rows="3" maxlength="1000" required></textarea></label>' + (C.msg ? '<p class="prerr" role="alert">' + es(C.msg) + '</p>' : '') + '<div class="prfoot"><button class="prbtn pri" type="submit">' + (C.busy ? 'Posting…' : 'Post') + '</button></div></form>';
     };
     var gfClose = function (id, how) {
       var f = C.dash && C.dash.fasts.filter(function (x) { return x.id === id; })[0]; if (!f) return '<p class="prm">This fast is no longer here.</p>';
@@ -9538,6 +9580,11 @@
         case 'creopen': rpc('prayer_answer', { p_item: id, p_answer: '', p_reopen: true }).then(function () { loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'cdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('prayer_remove', { p_item: id }).then(function () { toast('Prayer removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'gfclose': go2({ k: 'gfclose', id: id, how: b.dataset.a }); return true;
+        case 'gfedit': C.msg = ''; go2({ k: 'gfedit', id: id }); return true;
+        case 'gfcom': C.msg = ''; C.gfc = null; go2({ k: 'gfcom', id: id }); return true;
+        case 'gfed': rpc('fast_editor_set', { p_fast: id, p_user: b.dataset.u, p_on: !!b.dataset.on }).then(function () { toast(b.dataset.on ? 'They can edit this fast now' : 'Permission removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
+        case 'gfcdel': { var k2 = 'c' + b.dataset.cid; if (C.cdel !== k2) { C.cdel = k2; draw(); return true; } C.cdel = null; rpc('fast_comment_delete', { p_id: +b.dataset.cid }).then(function () { C.gfc = null; loadCircle(); draw(); }, function (e) { toast(errText(e)); }); return true; }
+        case 'cman': { var k3 = 'm' + b.dataset.u + b.dataset.a; if (b.dataset.a === 'remove' && C.cdel !== k3) { C.cdel = k3; draw(); return true; } C.cdel = null; rpc('together_manage', { p_group: C.gid, p_user: b.dataset.u, p_action: b.dataset.a }).then(function () { toast(b.dataset.a === 'admin' ? 'They now lead the circle with you' : b.dataset.a === 'member' ? 'They are a member again' : 'Removed from the circle'); loadCircle(); }, function (e) { toast(errText(e)); }); return true; }
         case 'gfreopen': rpc('fast_close', { p_fast: id, p_answered: false, p_note: '', p_undo: true }).then(function () { toast('The fast is open again'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'gfdel': if (C.cdel !== id) { C.cdel = id; draw(); return true; } C.cdel = null; rpc('fast_remove', { p_fast: id }).then(function () { toast('Fast removed'); loadCircle(); }, function (e) { toast(errText(e)); }); return true;
         case 'cleave': if (C.cdel !== 'leave') { C.cdel = 'leave'; draw(); return true; } C.cdel = null; rpc('together_leave', { p_group: C.gid }).then(function () { toast('You left the circle'); C.gid = null; C.dash = null; C.groups = null; P.tab = 'together'; go2(null); }, function (e) { toast(errText(e)); }); return true;
@@ -9594,7 +9641,7 @@
           P0.starts = new Date(st).toISOString();
           if (plan === 'answer') { P0.end_mode = 'answer'; }
           else if (plan === 'date') { var en = new Date(v('ends')).getTime(); if (!(en > st + 36e5)) return bad('Choose an end after the start.'); P0.end_mode = 'date'; P0.ends = new Date(en).toISOString(); }
-          else { P0.end_mode = 'hours'; P0.hours = +v('hours') || +plan; }
+          else { P0.end_mode = 'hours'; P0.hours = +v('hours') || +plan; if (!(P0.hours >= 1 && P0.hours <= 1000)) return bad('Choose how many hours the fast lasts.'); }
         } else {
           var ds = sched === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [].slice.call(f.querySelectorAll('[name="wd"]:checked')).map(function (x) { return +x.value; });
           if (!ds.length) return bad('Choose at least one day to fast.');
@@ -9603,7 +9650,8 @@
           // start on the first chosen weekday on or after that date
           for (var g = 0; g < 7 && ds.indexOf(first.getDay()) < 0; g++) first.setDate(first.getDate() + 1);
           P0.starts = first.toISOString(); P0.days = ds; P0.day_start = ('0' + (+b[0] || 0)).slice(-2) + ':' + ('0' + (+b[1] || 0)).slice(-2);
-          P0.hours = +((f.querySelector('[name="dh"]:checked') || {}).value || 12);
+          P0.hours = +v('dhc') || +((f.querySelector('[name="dh"]:checked') || {}).value || 12);
+          if (!(P0.hours >= 1 && P0.hours <= 24)) return bad('Each fast day lasts 1 to 24 hours.');
           var de = (f.querySelector('[name="dend"]:checked') || {}).value || 'weeks';
           if (de === 'answer') P0.end_mode = 'answer';
           else {
@@ -9616,7 +9664,14 @@
           }
         }
         C.busy = true; C.msg = ''; draw();
-        rpc('fast_plan', { p_group: C.gid, p: P0 }).then(function () { if (window.__push) window.__push(C.gid, 'fast'); C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        if (f.dataset.id) rpc('fast_update', { p_fast: f.dataset.id, p: P0 }).then(function () { C.busy = false; C.ctab = 'fasts'; toast('Changes saved'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        else rpc('fast_plan', { p_group: C.gid, p: P0 }).then(function () { if (window.__push) window.__push(C.gid, 'fast'); C.busy = false; C.ctab = 'fasts'; toast('Fast planned. The circle can join it now.'); go2({ k: 'circle', id: C.gid }); loadCircle(); }, fail);
+        return true;
+      }
+      if (k === 'gfcom') {
+        var cid = f.dataset.id, body = v('b'); if (!body.trim()) return true;
+        C.busy = true; C.msg = ''; draw();
+        rpc('fast_comment_add', { p_fast: cid, p_body: body }).then(function () { C.busy = false; C.gfc = null; loadCircle(); draw(); }, fail);
         return true;
       }
       if (k === 'gfclose') {
