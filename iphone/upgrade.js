@@ -742,12 +742,84 @@
   function itemDone(id, d, k) { var S2 = RP.plans[id]; return !!(S2 && (S2.items[d + '.' + k] || S2.done[d])); }
   function setDay(id, d, on) {
     var S2 = RP.plans[id], p = getPlan(id); if (!S2 || !p) return;
+    if (on && !dayDone(S2, d, p)) { var fu = p.days[d].some(function (r, k) { return !S2.items[d + '.' + k] && !itemRead(id, d, k); }); if (fu) return false; }
     if (on) { S2.done[d] = day(); p.days[d].forEach(function (r, k) { if (!S2.items[d + '.' + k]) S2.items[d + '.' + k] = day(); }); }
     else { delete S2.done[d]; p.days[d].forEach(function (r, k) { delete S2.items[d + '.' + k]; }); }
     var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } if (!pr.finished) delete S2.finishedAt;
     rpsv(); try { if (window.__rpDayHook) window.__rpDayHook(id, d, !!S2.done[d]); } catch (e) {}
   }
-  function setItem(id, d, k, on) { var S2 = RP.plans[id], p = getPlan(id); if (!S2 || !p) return; if (on) S2.items[d + '.' + k] = day(); else { delete S2.items[d + '.' + k]; delete S2.done[d]; } if (dayDone(S2, d, p)) S2.done[d] = S2.done[d] || day(); var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } rpsv(); try { if (window.__rpDayHook) window.__rpDayHook(id, d, !!S2.done[d]); } catch (e) {} }
+  function setItem(id, d, k, on) { var S2 = RP.plans[id], p = getPlan(id); if (!S2 || !p) return; if (on && !S2.items[d + '.' + k] && !itemRead(id, d, k)) return false; if (on) S2.items[d + '.' + k] = day(); else { delete S2.items[d + '.' + k]; delete S2.done[d]; } if (dayDone(S2, d, p)) S2.done[d] = S2.done[d] || day(); var pr = prog(p); if (pr.finished && !S2.finishedAt) { S2.finishedAt = day(); toast('Plan complete — well done!'); } rpsv(); try { if (window.__rpDayHook) window.__rpDayHook(id, d, !!S2.done[d]); } catch (e) {} }
+
+  /* ---- reading check (9.2): a plan passage counts as read only after it has actually been read on screen (or heard).
+     Each verse is credited only while it is visible, at most 7 words a second (420 words a minute, a fast careful pace),
+     and nothing is credited when the screen has not been touched for a while. When every verse has been read, the
+     passage is ticked off by itself; when every passage of the day is read, the day is done. ---- */
+  var RV = { key: null, u: null, words: {}, credit: {}, seen: {}, recent: {}, last: Date.now(), idle: false, t: null, obs: null, done: false };
+  var RVRATE = 7, RVLISTEN = 3, RVIDLE = 75000;
+  var rvKey = function (d, u) { return d + '|' + u.b + ' ' + u.c + ':' + u.v1 + '-' + u.v2; };
+  function unitRead(id, d, u) { var S2 = RP.plans[id]; return !!(S2 && S2.vu && S2.vu[rvKey(d, u)]); }
+  function itemRead(id, d, k) { var p = getPlan(id); if (!p) return false; return dayUnits(p, d).filter(function (u) { return u.k === k; }).every(function (u) { return unitRead(id, d, u); }); }
+  function firstUnread(id, d) { var p = getPlan(id); if (!p) return null; var us = dayUnits(p, d); for (var i = 0; i < us.length; i++) if (!itemDone(id, d, us[i].k) && !unitRead(id, d, us[i])) return us[i]; return null; }
+  var rvWords = function (b, c, v) { var t = ''; try { t = plain(KJV[b][c][v - 1] || ''); } catch (e) {} var n = t.split(/\s+/).filter(Boolean).length; return Math.max(1, n); };
+  var rvActive = function () { try { if (window.__auState) { var a = window.__auState(); if (a.playing) return 'listen'; } } catch (e) {} return Date.now() - RV.last < RVIDLE ? 'read' : null; };
+  ['scroll', 'pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) { addEventListener(ev, function () { RV.last = Date.now(); if (RV.idle) { RV.idle = false; rvPaint(); } }, { capture: true, passive: true }); });
+  var rvTarget = function () { // the plan passage on screen, if any
+    if (view !== 'read' || !RPR || !cur || !cur.b) return null;
+    var p = getPlan(RPR.p); if (!p || !p.days[RPR.d]) return null;
+    if (!RP.plans[p.id] && p.guide) { RP.plans[p.id] = { start: day(), items: {}, done: {} }; rpsv(); } // a guided plan starts when you start reading it
+    if (!RP.plans[p.id]) return null;
+    var us = dayUnits(p, RPR.d); for (var i = 0; i < us.length; i++) if (us[i].b === cur.b && us[i].c === cur.c) return { p: p, d: RPR.d, u: us[i] };
+    return null;
+  };
+  var rvPct = function () { var tot = 0, got = 0; for (var v = RV.u.v1; v <= RV.u.v2; v++) { tot += RV.words[v]; got += Math.min(RV.words[v], RV.credit[v] || 0); } return tot ? got / tot : 0; };
+  var rvComplete = function () { var tot = 0, got = 0; for (var v = RV.u.v1; v <= RV.u.v2; v++) { var w = RV.words[v], c = Math.min(w, RV.credit[v] || 0); if (c < w * 0.6) return false; tot += w; got += c; } return got >= tot * 0.9; };
+  var rvPaint = function () {
+    var el = document.getElementById('rvprog'); if (!el || !RV.u) return;
+    var pct = Math.round(rvPct() * 100), fin = RV.done;
+    el.className = 'rvprog' + (fin ? ' ok' : RV.idle ? ' idle' : '');
+    var miss = []; if (!fin && pct >= 80) for (var v = RV.u.v1; v <= RV.u.v2; v++) if ((RV.credit[v] || 0) < RV.words[v] * 0.6 && !RV.seen[v]) miss.push(v);
+    el.innerHTML = '<i style="width:' + (fin ? 100 : pct) + '%"></i><span>' + (fin ? '✓ Read' : RV.idle ? 'Still reading? Tap' : miss.length && miss.length <= 3 ? 'Read v. ' + miss.join(', ') + ' <button type="button" class="rvjump" data-act="rvjump" data-v="' + miss[0] + '">Show me</button>' : 'Reading ' + pct + '%') + '</span>';
+  };
+  var rvBind = function () {
+    if (RV.obs) { RV.obs.disconnect(); RV.obs = null; }
+    if (!RV.u || !('IntersectionObserver' in window)) return;
+    RV.seen = {};
+    RV.obs = new IntersectionObserver(function (es) { es.forEach(function (e) { var v = +e.target.dataset.rvv; if (e.isIntersecting && e.intersectionRatio > 0.5) { RV.seen[v] = 1; RV.recent[v] = 1; } else delete RV.seen[v]; }); }, { threshold: [0, 0.5, 1] });
+    document.querySelectorAll('.vs[data-vk]').forEach(function (el) { var m = /^(.+) (\d+):(\d+)$/.exec(String(el.dataset.vk).split('|').pop()); if (!m || m[1] !== RV.u.b || +m[2] !== RV.u.c) return; var v = +m[3]; if (v < RV.u.v1 || v > RV.u.v2) return; el.dataset.rvv = v; RV.obs.observe(el); });
+  };
+  var rvTick = function () {
+    var T = rvTarget(); if (!T) { if (RV.key) { RV.key = null; RV.u = null; } return; }
+    var k = T.p.id + '#' + rvKey(T.d, T.u);
+    if (RV.key !== k) {
+      RV.key = k; RV.u = T.u; RV.words = {}; RV.done = unitRead(T.p.id, T.d, T.u) || itemDone(T.p.id, T.d, T.u.k);
+      RV.credit = (RV.store[k] = RV.store[k] || {});
+      for (var v = T.u.v1; v <= T.u.v2; v++) RV.words[v] = rvWords(T.u.b, T.u.c, v);
+      rvBind(); rvPaint(); return;
+    }
+    if (!document.getElementById('rvprog')) return;
+    if (!RV.obs || !document.querySelector('.vs[data-rvv]')) rvBind();
+    if (RV.done || document.hidden) return;
+    var mode = rvActive();
+    if (!mode) { if (!RV.idle) { RV.idle = true; rvPaint(); } return; }
+    var budget = mode === 'listen' ? RVLISTEN : RVRATE;
+    for (var v2 = RV.u.v1; v2 <= RV.u.v2 && budget > 0; v2++) {
+      if (mode === 'read' && !RV.seen[v2] && !RV.recent[v2]) continue;
+      var need = RV.words[v2] - (RV.credit[v2] || 0); if (need <= 0) continue;
+      var give = Math.min(need, budget); RV.credit[v2] = (RV.credit[v2] || 0) + give; budget -= give;
+      if (mode === 'listen') break;
+    }
+    RV.recent = {};
+    if (rvComplete()) {
+      RV.done = true; var S2 = RP.plans[T.p.id]; S2.vu = S2.vu || {}; S2.vu[rvKey(T.d, T.u)] = day(); rpsv();
+      toast(T.u.b + ' ' + T.u.c + ' read ✓');
+      if (itemRead(T.p.id, T.d, T.u.k)) { var before = dayDone(S2, T.d, T.p); setItem(T.p.id, T.d, T.u.k, true); if (!before && dayDone(RP.plans[T.p.id], T.d, T.p)) { toast('Day ' + (T.d + 1) + ' complete — well done!'); setTimeout(function () { render(); }, 600); } }
+    }
+    rvPaint();
+  };
+  RV.store = {};
+  setInterval(rvTick, 1000);
+  var a0rv = act; act = function (k, d) { if (k === 'rvjump') { var el = [].slice.call(document.querySelectorAll('.vs[data-rvv]')).filter(function (x) { return +x.dataset.rvv === +d.v; })[0]; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600); } return; } return a0rv.apply(this, arguments); };
+  window.__rv = { state: function () { return RV; }, unitRead: unitRead, firstUnread: firstUnread, rate: function (r) { if (r) RVRATE = r; return RVRATE; } };
 
   /* ---- cover art ---- */
   var RPI = {
@@ -816,7 +888,7 @@
       : pr.diff < -1 ? '<p class="rpnote">You are ' + (-pr.diff) + ' readings behind the calendar. No pressure — carry on at your own pace, or <a data-act="rpread" data-p="' + p.id + '" data-d="' + nd + '">catch up now</a>.</p>'
       : pr.diff > 0 ? '<p class="rpnote ok">' + pr.diff + ' day' + (pr.diff === 1 ? '' : 's') + ' ahead of the calendar.</p>' : '';
     var ring = '<svg class="rpring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--bar)" stroke-width="7"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--gold)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (2 * Math.PI * 34).toFixed(1) + '" stroke-dashoffset="' + (2 * Math.PI * 34 * (1 - pr.done / pr.n)).toFixed(1) + '" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-family="Libre Caslon Display,Georgia,serif" font-size="20" fill="var(--ink)">' + pr.pct + '%</text></svg>';
-    var today = d ? '<div class="rptoday"><small>' + (nd + 1 > pr.expected ? 'Next reading' : 'Today\'s reading') + ' · Day ' + (nd + 1) + (p.labels && p.labels[nd] ? ' · ' + esc(p.labels[nd]) : '') + '</small><b>' + d.map(rlabel).join(', ') + '</b><div class="row"><button class="pri" data-act="rpread" data-p="' + p.id + '" data-d="' + nd + '">' + ic('book', 15) + ' Read</button><button data-act="rpday" data-p="' + p.id + '" data-d="' + nd + '" data-on="1">' + ic('check', 15) + ' Mark complete</button></div></div>' : '';
+    var today = d ? '<div class="rptoday"><small>' + (nd + 1 > pr.expected ? 'Next reading' : 'Today\'s reading') + ' · Day ' + (nd + 1) + (p.labels && p.labels[nd] ? ' · ' + esc(p.labels[nd]) : '') + '</small><b>' + d.map(rlabel).join(', ') + '</b><div class="row"><button class="pri" data-act="rpread" data-p="' + p.id + '" data-d="' + nd + '">' + ic('book', 15) + ' Read</button></div><p class="dim small rvnote">Each passage is ticked off by itself once you have read it.</p></div>' : '';
     var cal = '<div class="rpcal" role="list" aria-label="Reading calendar">' + p.days.map(function (x, i) { var dn = dayDone(pr.S, i, p); return '<button role="listitem" class="' + (dn ? 'dn' : '') + (i === nd ? ' nx' : '') + (i < pr.expected && !dn ? ' due' : '') + '" data-act="rpjump" data-d="' + i + '" title="Day ' + (i + 1) + ': ' + esc(x.map(rlabel).join(', ')) + (dn ? ' (complete)' : '') + '" aria-label="Day ' + (i + 1) + (dn ? ', complete' : '') + '"></button>'; }).join('') + '</div>';
     var cf = PV.cf || '';
     return '<section class="rpprog"><div class="rpst">' + ring + '<div class="rpkv"><div><b>' + pr.done + '</b><span>of ' + pr.n + ' days</span></div><div><b>' + (pr.streak || 0) + '</b><span>day streak</span></div><div><b>' + fmtD(pr.S.start) + '</b><span>' + (pr.upcoming ? 'starts' : 'started') + '</span></div><div><b>' + (pr.finished ? fmtD(pr.S.finishedAt || day()) : pr.paused ? '—' : fmtD(pr.est)) + '</b><span>' + (pr.finished ? 'finished' : 'estimated finish') + '</span></div></div></div>' + note + today +
@@ -834,7 +906,7 @@
       for (var i = s; i < Math.min(n, s + size); i++) {
         var dn = pr && dayDone(pr.S, i, p);
         rows += '<li id="rpd-' + i + '" class="' + (dn ? 'dn' : '') + (pr && i === pr.next ? ' nx' : '') + '"><span class="dno">' + (i + 1) + '</span><span class="drf">' + (p.labels && p.labels[i] ? '<em>' + esc(p.labels[i]) + '</em>' : '') + p.days[i].map(function (r, k) { var idn = pr && itemDone(p.id, i, k); return '<a class="' + (idn ? 'dn' : '') + '" data-act="rpread" data-p="' + p.id + '" data-d="' + i + '" data-k="' + k + '">' + rlabel(r) + '</a>'; }).join('<span class="sep">·</span>') + '</span>' +
-          (pr ? '<button class="dck ' + (dn ? 'on' : '') + '" data-act="rpday" data-p="' + p.id + '" data-d="' + i + '" data-on="' + (dn ? '' : '1') + '" aria-label="' + (dn ? 'Mark day ' + (i + 1) + ' as not read' : 'Mark day ' + (i + 1) + ' complete') + '">' + ic('check', 14) + '</button>' : '') + '</li>';
+          (pr ? (dn ? '<button class="dck on" data-act="rpday" data-p="' + p.id + '" data-d="' + i + '" data-on="" aria-label="Mark day ' + (i + 1) + ' as not read">' + ic('check', 14) + '</button>' : '<button class="dck" data-act="rpread" data-p="' + p.id + '" data-d="' + i + '" aria-label="Read day ' + (i + 1) + '">' + ic('book', 14) + '</button>') : '') + '</li>';
       }
       var open = !pr ? s === 0 : (pr.next == null ? s === 0 : pr.next >= s && pr.next < s + size) || PV.mk != null && PV.mk >= s && PV.mk < s + size;
       blocks.push(size === n ? '<ol class="rpsch" start="1">' + rows + '</ol>' : '<details class="rpblk"' + (open ? ' open' : '') + '><summary>Days ' + (s + 1) + '–' + Math.min(n, s + size) + (pr ? ' <span class="dim">' + p.days.slice(s, s + size).filter(function (x, j) { return dayDone(pr.S, s + j, p); }).length + ' complete</span>' : '') + '</summary><ol class="rpsch">' + rows + '</ol></details>');
@@ -954,7 +1026,8 @@
     var part = u.v1 > 1 || u.v2 < vcnt(u.b, u.c) ? ' · read verses ' + u.v1 + '–' + u.v2 : '';
     return '<div class="planbar rpbar" role="region" aria-label="Reading plan"><div class="rpbt"><small>' + (dk ? '' : esc(p.title) + ' · ') + 'Day ' + (RPR.d + 1) + ' of ' + p.days.length + (us.length > 1 ? ' · ' + (i + 1) + ' of ' + us.length : '') + '</small><b>' + p.days[RPR.d].map(function (r, k) { return '<span class="' + (k === u.k ? 'cur' : '') + (started && itemDone(p.id, RPR.d, k) ? ' dn' : '') + '">' + rlabel(r) + '</span>'; }).join(', ') + '</b>' + (part ? '<small>' + part.slice(3) + '</small>' : '') + '</div>' +
       '<div class="row">' + (dk ? '<button class="rpdb" data-act="rpback" aria-label="Back to the plan" title="Back to the plan">' + ic('back', 17) + '</button>' : '<button data-act="rpback">' + ic('back', 14) + ' Plan</button>') + (i > 0 ? '<button data-act="rpstep" data-i="' + (i - 1) + '" aria-label="Previous reading">' + ic('cl', 14) + '</button>' : '') +
-      (!last ? '<button class="pri" data-act="rpstep" data-i="' + (i + 1) + '">Next ' + ic('cr', 14) + '</button>' : started ? (dn ? '<button data-act="rpnextday">Next day ' + ic('cr', 14) + '</button>' : '<button class="pri" data-act="rpfinish">' + ic('check', 14) + ' Complete day ' + (RPR.d + 1) + '</button>') : '<button class="pri" data-act="rpstart" data-p="' + p.id + '">Start this plan</button>') + '</div></div>';
+      (!last ? '<button class="pri" data-act="rpstep" data-i="' + (i + 1) + '">Next ' + ic('cr', 14) + '</button>' : started ? (dn ? '<button data-act="rpnextday">Next day ' + ic('cr', 14) + '</button>' : '') : '<button class="pri" data-act="rpstart" data-p="' + p.id + '">Start this plan</button>') + '</div>' +
+      (started && !dn ? '<div id="rvprog" class="rvprog" role="status" aria-live="polite" title="Each passage is ticked off by itself once you have read it"></div>' : '') + '</div>';
   }
   planBar = function () { return ''; };
   var readRP = readHtml;
@@ -1011,11 +1084,11 @@
       case 'rpsetstart': PV.cf = PV.cf === 'setstart' ? null : 'setstart'; render(); return;
       case 'rprestart': if (PV.cf !== 'restart') { PV.cf = 'restart'; render(); return; } RP.plans[d.p] = { start: day(), items: {}, done: {} }; rpsv(); PV.cf = null; toast('Restarted from day 1'); render(); return;
       case 'rpabandon': if (PV.cf !== 'abandon') { PV.cf = 'abandon'; render(); return; } delete RP.plans[d.p]; if (RPR && RPR.p === d.p) { RPR = null; rprsv(); } rpsv(); PV.cf = null; PV.open = null; PV.tab = 'mine'; pvsv(); toast('Plan removed'); render(); return;
-      case 'rpday': setDay(d.p, +d.d, !!d.on); render(); return;
+      case 'rpday': if (d.on && setDay(d.p, +d.d, true) === false) { var fu3 = firstUnread(d.p, +d.d), pl3 = getPlan(d.p); toast('Read the passage to complete the day. It is ticked off by itself when you finish.'); if (fu3 && pl3) { RPR = { p: d.p, d: +d.d }; rprsv(); openUnit(fu3); } return; } if (!d.on) setDay(d.p, +d.d, false); render(); return;
       case 'rpjump': PV.mk = +d.d; render(); setTimeout(function () { var el = document.getElementById('rpd-' + d.d); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } }, 30); return;
       case 'rpread': { if (!p) return; var di = +d.d || 0, us = dayUnits(p, di), k = d.k != null ? +d.k : 0, u = us.filter(function (x) { return x.k === k; })[0] || us[0]; if (!u) return; RPR = { p: p.id, d: di }; rprsv(); openUnit(u); return; }
-      case 'rpstep': { var pp = RPR && getPlan(RPR.p); if (!pp) return; var us2 = dayUnits(pp, RPR.d), to = us2[+d.i], from = us2[+d.i - 1]; if (to && from && from.k !== to.k && RP.plans[pp.id]) setItem(pp.id, RPR.d, from.k, true); if (to) openUnit(to); return; }
-      case 'rpfinish': { var p2 = RPR && getPlan(RPR.p); if (!p2) return; setDay(p2.id, RPR.d, true); var pr2 = prog(p2); toast(pr2.finished ? 'Plan complete — well done!' : 'Day ' + (RPR.d + 1) + ' complete'); render(); return; }
+      case 'rpstep': { var pp = RPR && getPlan(RPR.p); if (!pp) return; var us2 = dayUnits(pp, RPR.d), to = us2[+d.i], from = us2[+d.i - 1]; if (to) openUnit(to); return; }
+      case 'rpfinish': { var p2 = RPR && getPlan(RPR.p); if (!p2) return; if (setDay(p2.id, RPR.d, true) === false) { var fu2 = firstUnread(p2.id, RPR.d); toast('Read each passage to finish the day'); if (fu2) openUnit(fu2); return; } var pr2 = prog(p2); toast(pr2.finished ? 'Plan complete — well done!' : 'Day ' + (RPR.d + 1) + ' complete'); render(); return; }
       case 'rpnextday': { var p3 = RPR && getPlan(RPR.p); if (!p3) return; var nd = RPR.d + 1 < p3.days.length ? RPR.d + 1 : RPR.d; RPR = { p: p3.id, d: nd }; rprsv(); openUnit(dayUnits(p3, nd)[0]); return; }
       case 'rpback': { if (RPR) { PV.open = RPR.p; PV.mk = RPR.d; pvsv(); } view = 'plans'; sv(); render(); setTimeout(function () { if (RPR) { var el = document.getElementById('rpd-' + RPR.d); if (el) el.scrollIntoView({ block: 'center' }); } }, 30); return; }
       case 'cbmode': CB.mode = d.v; cbsv(); render(); return;
@@ -3084,6 +3157,7 @@
     if (!AUS.m2) { AUS.m2 = 1; AUS.music = false; try { localStorage.setItem('audset', JSON.stringify(AUS)); } catch (e) {} } // the app's own added music starts off (people found it too much); the Music button and slider still turn it on
     var ausSave = function () { try { localStorage.setItem('audset', JSON.stringify(AUS)); } catch (e) {} };
     var AU = { book: null, c: 1, el: new Audio(), bar: null, drag: false, lastSave: 0, vi: -1, userScroll: 0, open: false };
+    window.__auState = function () { return { playing: !!(AU.el && !AU.el.paused && !AU.el.ended), c: AU.c }; };
     var REP = { mode: 'off', a: 1, b: 1, rc: 1, ca: 1, cb: 1, books: [], times: 0, done: 0 };
     AU.el.preload = 'auto';
     var SVGI = {
@@ -4580,6 +4654,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 111, n: '9.2', items: [["Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter", "plans"], ["Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading", "plans"], ["Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told", "plans"]] },
       { v: 110, n: '9.1', items: [["Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead", "home"]] },
       { v: 109, n: '9.0', items: [["Edit a group fast after planning it: name, start date, days, hours and how it ends", "prayer"], ["The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast", "prayer"], ["Prayer circles: make someone a leader to share the work", "prayer"], ["Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date", "plans"]] },
       { v: 108, n: '8.9', items: [["Group fasts: choose which days to fast (one fast, every day, or chosen days like Wednesdays and Fridays) and when it ends (after a set time, on a date, or until God answers)", "prayer"], ["“God answered”: the person who planned the fast or a circle leader can end it with a testimony, and the whole circle is told", "prayer"], ["A reminder on the morning of each fast day, and everyone sees who has fasted today", "prayer"]] },
@@ -7435,7 +7510,7 @@
         var mineDone = meM.today_done;
         h += '<section class="tgsec tgtoday"><small>Today’s reading</small><h3>' + refs.map(lbl).join(', ') + '</h3><div class="tgrow">' +
           (mineDone ? '<span class="tgok">✓ You’ve read today’s passage</span><button class="tgb" data-act="tgread" data-d="' + dayI + '">Read again</button>'
-            : '<button class="tgb pri" data-act="tgread" data-d="' + dayI + '">Read today’s passage</button><button class="tgb" data-act="tgdone" data-d="' + dayI + '">I’ve read it</button>') + '</div></section>';
+            : '<button class="tgb pri" data-act="tgread" data-d="' + dayI + '">Read today’s passage</button><span class="tgdim">It is ticked off by itself once you have read it.</span>') + '</div></section>';
       }
       h += '<section class="tgsec"><h3>Today</h3><div class="tgstat"><div><b>' + doneT.length + '</b><small>finished</small></div><div><b>' + now.length + '</b><small>reading now</small></div><div><b>' + not.length + '</b><small>not started</small></div><div><b>' + mem.length + '</b><small>members</small></div></div>' +
         '<div class="tgline"><span class="dot ok"></span><span>Finished</span>' + chips(doneT) + '</div><div class="tgline"><span class="dot now"></span><span>Reading now</span>' + chips(now) + '</div><div class="tgline"><span class="dot"></span><span>Not started</span>' + chips(not) + '</div>' +
@@ -11842,7 +11917,7 @@
       if (k === 'gdflip') { GD.flip[d.i] = !GD.flip[d.i]; render(); return; }
       if (k === 'gddone') {
         var p3 = getPlan(GD.p); if (!p3) return; if (!RP.plans[p3.id]) { RP.plans[p3.id] = { start: day(), items: {}, done: {} }; rpsv(); }
-        var dd3 = GD.d; setDay(p3.id, dd3, true); toast('Day ' + (dd3 + 1) + ' done. Well done!'); render();
+        var dd3 = GD.d; if (setDay(p3.id, dd3, true) === false) { toast('Read today’s passages first. Each one is ticked off by itself once you have read it.'); act('rpread', { p: p3.id, d: dd3, g: '1' }); return; } toast('Day ' + (dd3 + 1) + ' done. Well done!'); render();
         var g3 = GD.grp && GD.grp.plan === p3.id ? GD.grp.g : null;
         if (g3) rpc('together_mark', { p_group: g3.id, p_days: [dd3], p_done: true }).catch(function () {}).then(function () { return pushPlan(g3.id, 'done', dd3); }).then(function () { return findGroup(p3, true); }).then(function () { if (view === 'guide') render(); });
         return;
@@ -11858,6 +11933,16 @@
       }
       if (k === 'gdinvite') { var g = GD.grp && GD.grp.g; if (g) return act('tgopen', { g: g.id }); return; }
       return a0.apply(this, arguments);
+    };
+    // a guided day finishes by itself once every passage is read: tell the group and the partner, as the old button did
+    var dh0 = window.__rpDayHook;
+    window.__rpDayHook = function (pid, d, on) {
+      try { if (dh0) dh0(pid, d, on); } catch (e) {}
+      if (!on) return; var p = getPlan(pid); if (!guided(p)) return;
+      findGroup(p, true).then(function () {
+        var g = GD.grp && GD.grp.plan === pid ? GD.grp.g : null; if (!g) return;
+        return rpc('together_mark', { p_group: g.id, p_days: [d], p_done: true }).catch(function () {}).then(function () { return pushPlan(g.id, 'done', d); }).then(function () { return findGroup(p, true); }).then(function () { if (view === 'guide') render(); });
+      }).catch(function () {});
     };
     window.__guide = { open: openGuide, info: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? dayInfo(p, d) : null; }, questions: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? questions(p, d, dayInfo(p, d)) : null; }, cards: function (pid, d) { var p = getPlan(pid); return GUIDE && p ? cards(p, d, dayInfo(p, d)) : null; }, ready: function () { return !!GUIDE; }, load: loadGuide, plan: function (id) { return getPlan(id); }, christ: function (id, d) { var p = getPlan(id); return GUIDE && p ? christSections(p, d, dayInfo(p, d)) : null; }, done: function (id, d) { var S = RP.plans[id]; return !!(S && S.done[d]); } };
   })();

@@ -1,12 +1,14 @@
 {
- "v": 110,
+ "v": 111,
  "base": 107,
- "name": "9.1",
+ "name": "9.2",
  "files": {
-  "upgrade.css": "8eaba16fb46a6eb5000812ab3fddb07bc323f6b030767f512e4e3fc6ca4ef48b",
-  "upgrade.js": "2fe1d619b52edbb7242d57099dae8eb9d839ca88e74dcad882006ba6864ba277"
+  "upgrade.css": "94c08e70a72281a1bfc37391beb6d4d20cef513d349322c862f2428dcf01fabf",
+  "upgrade.js": "f1ed8b4b2017dcc89461cbbc9ff47562d3ffc45e4254be2a67e9575aed44965f"
  },
  "notes": [
-  "Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead"
+  "Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter",
+  "Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading",
+  "Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told"
  ]
 }

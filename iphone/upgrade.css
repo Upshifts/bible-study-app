@@ -2745,3 +2745,13 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 /* 9.1 update note */
 #lvnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:14px;background:#1f1747;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;max-width:calc(100% - 24px)}
 #lvnote button{border:0;border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}#lvgo{background:#fff;color:#1f1747;font-weight:600}#lvx{background:transparent;color:#fff;font-size:20px;padding:4px 8px}
+
+/* 9.2 reading check */
+.rvprog{position:relative;margin-top:8px;height:26px;border-radius:13px;background:rgba(127,127,127,.14);overflow:hidden;font-size:12.5px}
+.rvprog i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--gold,#b7791f) 55%,transparent);transition:width .8s linear}
+.rvprog span{position:relative;display:block;line-height:26px;padding:0 12px;font-weight:600}
+.rvprog.ok i{background:rgba(22,163,74,.35)}.rvprog.idle{outline:1px dashed var(--gold,#b7791f)}
+@media (prefers-reduced-motion:reduce){.rvprog i{transition:none}}
+.rvnote{margin:8px 0 0}
+.rvjump{margin-left:8px;border:0;border-radius:9px;padding:2px 10px;background:var(--gold,#b7791f);color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.rvprog span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
