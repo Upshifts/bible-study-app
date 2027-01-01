@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 113, n: '9.4', items: ['The Hebrew calendar: today\'s Hebrew date (the day begins at sunset where you are), the months with the moon, the feasts of the LORD and other Bible days with their Scripture, the Omer count, Sabbath times, a year wheel, a date converter and reminders', 'Home shows the Hebrew date, the next feast and your new year', 'My Year in the Word now runs from 1 Nisan, the first month (Exodus 12:2), not from 1 January'] },
       { v: 112, n: '9.3', items: ['Reading plans go in order: each passage counts only after the one before it is read, and Next waits until you finish', 'The psalms in the guided plans now match the day\'s reading. The opening psalm goes with the Old Testament, the closing psalm with the New Testament, and each shows the verse it was chosen for'] },
       { v: 111, n: '9.2', items: [["Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter", "plans"], ["Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading", "plans"], ["Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told", "plans"]] },
       { v: 110, n: '9.1', items: [["Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead", "home"]] },
@@ -8908,6 +8909,7 @@
       return subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct)).then(function (pt) { var d = JSON.parse(DC.decode(pt)), b = blank(); Object.keys(b).forEach(function (k) { if (d[k] == null) d[k] = b[k]; }); return d; });
     };
     var save = function () { syncAlarms(); return seal(); };
+    window.__prSync = function () { syncAlarms(); };
     var lock = function () { P.key = null; P.D = null; P.pin = ''; P.sub = null; P.stage = null; P.err = ''; P.erase = 0; };
 
     // ---------- reminders that ring (phone alarms; in the app while it is open elsewhere) ----------
@@ -8925,7 +8927,9 @@
       return o;
     };
     var syncAlarms = function () {
-      var L = alarmList(); setJ('pr_alarms', L);
+      var L = alarmList().filter(function (a) { return !/^hc/.test(a.id || ''); }); // the Hebrew calendar's reminders are added fresh each time
+      try { if (window.__hcAlarms) L = L.concat(window.__hcAlarms()); } catch (e) {}
+      setJ('pr_alarms', L);
       try { if (window.AndroidApp && AndroidApp.setPrayerAlarms) AndroidApp.setPrayerAlarms(JSON.stringify(L)); } catch (e) {}
     };
     setInterval(function () { // while the app is open (computer, web), ring the reminders here
@@ -10289,6 +10293,465 @@
     };
   })();
 
+  // 98. The Hebrew calendar: the calendar the app goes by. Hebrew dates (the day begins at sunset where you are), the
+  // feasts of the LORD and the other days in the Bible with their Scripture, both new years (1 Nisan, Exodus 12:2, and
+  // 1 Tishri), Sabbath times, the Omer count, a year wheel, a date converter, and reminders that ring on the phone.
+  // The calendar is the fixed Hebrew calendar used by the Jewish world (the arithmetic of Dershowitz & Reingold,
+  // Calendrical Calculations); it is checked day by day against the browser's own Hebrew calendar in the tests.
+  (function () {
+    var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var rer = function () { try { render(); } catch (e) {} };
+    try { if (!ICP.hcsun) ICP.hcsun = '<path d="M3 18h18M7 21h10M6 14.5a6 6 0 0 1 12 0"/><path d="M12 4v3M4.9 7.9l1.6 1.6M19.1 7.9l-1.6 1.6"/>'; } catch (e) {}
+
+    /* ---------- the arithmetic ---------- */
+    var EP = -1373427, NYC = {};
+    var leap = function (y) { return (7 * y + 1) % 19 < 7; };
+    var elapsed = function (y) { var m = Math.floor((235 * y - 234) / 19), p = 12084 + 13753 * m, d = 29 * m + Math.floor(p / 25920); return (3 * (d + 1)) % 7 < 3 ? d + 1 : d; };
+    var newYear = function (y) { if (NYC[y] != null) return NYC[y]; var a = elapsed(y - 1), b = elapsed(y), c = elapsed(y + 1); return (NYC[y] = EP + b + (c - b === 356 ? 2 : b - a === 382 ? 1 : 0)); };
+    var yLen = function (y) { return newYear(y + 1) - newYear(y); };
+    var lastM = function (y) { return leap(y) ? 13 : 12; };
+    var mLen = function (m, y) {
+      if (m === 2 || m === 4 || m === 6 || m === 10 || m === 13) return 29;
+      if (m === 12 && !leap(y)) return 29;
+      var L = yLen(y) % 10; if (m === 8 && L !== 5) return 29; if (m === 9 && L === 3) return 29; return 30;
+    };
+    var toRD = function (y, m, d) { var r = newYear(y) + d - 1, i; if (m < 7) { for (i = 7; i <= lastM(y); i++) r += mLen(i, y); for (i = 1; i < m; i++) r += mLen(i, y); } else for (i = 7; i < m; i++) r += mLen(i, y); return r; };
+    var fromRD = function (rd) {
+      var y = Math.floor((rd - EP) / (35975351 / 98496)); while (newYear(y + 1) <= rd) y++; while (newYear(y) > rd) y--;
+      var m = rd < toRD(y, 1, 1) ? 7 : 1; while (rd > toRD(y, m, mLen(m, y))) m++;
+      return { y: y, m: m, d: rd - toRD(y, m, 1) + 1 };
+    };
+    var rdOf = function (dt) { return Math.floor(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 864e5) + 719163; };
+    var dateOf = function (rd) { var u = new Date((rd - 719163) * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), 12); };
+    var dow = function (rd) { return ((rd % 7) + 7) % 7; }; // 0 = Sunday
+    // the months in the order of the Bible (Nisan is the first month), the position of a month in a year of the chosen kind
+    var nextM = function (y, m) { if (m === 6) return { y: y + 1, m: 7 }; if (m === lastM(y)) return { y: y, m: 1 }; return { y: y, m: m + 1 }; };
+    var prevM = function (y, m) { if (m === 7) return { y: y - 1, m: 6 }; if (m === 1) return { y: y, m: lastM(y) }; return { y: y, m: m - 1 }; };
+
+    /* ---------- names ---------- */
+    var MN = [null, 'Nisan', 'Iyar', 'Sivan', 'Tammuz', 'Av', 'Elul', 'Tishri', 'Cheshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar', 'Adar II'];
+    var MH = [null, 'ניסן', 'אייר', 'סיון', 'תמוז', 'אב', 'אלול', 'תשרי', 'חשון', 'כסלו', 'טבת', 'שבט', 'אדר', 'אדר ב׳'];
+    var mName = function (m, y) { return m === 12 && leap(y) ? 'Adar I' : MN[m]; };
+    var mHeb = function (m, y) { return m === 12 && leap(y) ? 'אדר א׳' : MH[m]; };
+    // the names the Bible itself gives each month, with where to read them
+    var MS = { 1: ['Abib', 'Exodus 13:4'], 2: ['Zif', '1 Kings 6:1'], 3: ['Sivan', 'Esther 8:9'], 4: ['the fourth month', 'Jeremiah 39:2'], 5: ['the fifth month', 'Jeremiah 52:12'], 6: ['Elul', 'Nehemiah 6:15'], 7: ['Ethanim', '1 Kings 8:2'], 8: ['Bul', '1 Kings 6:38'], 9: ['Chisleu', 'Nehemiah 1:1'], 10: ['Tebeth', 'Esther 2:16'], 11: ['Sebat', 'Zechariah 1:7'], 12: ['Adar', 'Esther 3:7'], 13: ['Adar', 'Esther 3:7'] };
+    var ORD = function (n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); };
+    var heNum = function (n, yr) {
+      if (yr) n %= 1000; var s = '', H = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק']], T = [[90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']];
+      H.forEach(function (x) { while (n >= x[0]) { s += x[1]; n -= x[0]; } });
+      if (n === 15) s += 'טו'; else if (n === 16) s += 'טז'; else T.forEach(function (x) { while (n >= x[0]) { s += x[1]; n -= x[0]; } });
+      return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
+    };
+    var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sabbath'];
+    var WDG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var hLabel = function (h) { return h.d + ' ' + mName(h.m, h.y) + ' ' + h.y; };
+    var hHeb = function (h) { return heNum(h.d) + ' ' + mHeb(h.m, h.y) + ' ' + heNum(h.y, 1); };
+    var gLong = function (rd) { return dateOf(rd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+    var gShort = function (rd, yr) { var o = { weekday: 'short', day: 'numeric', month: 'short' }; if (yr) o.year = 'numeric'; return dateOf(rd).toLocaleDateString('en-GB', o); };
+    var hm = function (t) { if (t == null) return '—'; var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+
+    /* ---------- the days ---------- */
+    var CAT = { lord: 'Feasts of the LORD', bible: 'Other days in the Bible', trad: 'Jewish tradition', isr: 'Modern Israel' };
+    var EV = {}, EVI = {};
+    var evYear = function (y) {
+      if (EV[y]) return EV[y];
+      var o = [];
+      var add = function (m, d, key, n, cat, refs, note, x) { var e = { rd: toRD(y, m, d), key: key, n: n, cat: cat, refs: refs || [], note: note || '', y: y }; if (x) for (var k in x) e[k] = x[k]; o.push(e); return e; };
+      var many = function (m, d, len, key, n, cat, refs, note, holy) { var r0 = toRD(y, m, d); for (var i = 0; i < len; i++) { var h = fromRD(r0 + i); add(h.m, h.d, key, n, cat, refs, note, { day: i + 1, len: len, holy: holy && holy.indexOf(i + 1) >= 0 }); } };
+      var sat = function (m, d) { return dow(toRD(y, m, d)) === 6; };
+      var pm = leap(y) ? 13 : 12;
+      // Tishri: the seventh month
+      add(7, 1, 'rh', 'Feast of Trumpets · Rosh Hashanah', 'lord', ['Leviticus 23:24-25', 'Numbers 29:1', '1 Thessalonians 4:16'], 'The first day of the seventh month, a memorial of blowing of trumpets and a holy gathering (Leviticus 23:24). In Jewish practice this is Rosh Hashanah, when the year number changes: year ' + y + ' begins.', { holy: true, ny: 'tishri' });
+      add(7, 2, 'rh2', 'Rosh Hashanah · second day', 'trad', [], 'Rosh Hashanah is kept for two days in Jewish practice, in Israel too.');
+      add(7, sat(7, 3) ? 4 : 3, 'ged', 'Fast of Gedaliah', 'bible', ['Jeremiah 41:1-2', 'Zechariah 8:19'], 'Remembers the killing of Gedaliah, the governor of Judah, in the seventh month (Jeremiah 41:1-2). Zechariah 8:19 calls it the fast of the seventh month. Kept from dawn to nightfall.');
+      add(7, 10, 'yk', 'Day of Atonement · Yom Kippur', 'lord', ['Leviticus 23:27-28', 'Leviticus 16:30', 'Hebrews 9:11-12'], 'The one day in the year when the high priest went into the most holy place to make atonement. A holy day of fasting and no work, from evening to evening (Leviticus 23:27-32).', { holy: true });
+      many(7, 15, 7, 'suk', 'Feast of Tabernacles · Sukkot', 'lord', ['Leviticus 23:34-36', 'Leviticus 23:42-43', 'John 7:37-38'], 'Seven days of living in booths, remembering how God brought Israel through the wilderness (Leviticus 23:42-43). The first day is a holy gathering. On the last, great day of this feast Jesus spoke of rivers of living water (John 7:37-38).', [1]);
+      add(7, 22, 'sa', 'The Eighth Day · Shemini Atzeret', 'lord', ['Leviticus 23:36', 'Leviticus 23:39'], 'A holy gathering on the eighth day, straight after Tabernacles (Leviticus 23:36). In Israel it is also Simchat Torah, when the yearly reading of the five books of Moses ends and begins again.', { holy: true });
+      add(7, 23, 'st', 'Simchat Torah (outside Israel)', 'trad', [], 'Outside Israel the end and new beginning of the yearly Torah reading is kept on this day.');
+      // Kislev, Tevet, Shevat, Adar
+      many(9, 25, 8, 'han', 'Hanukkah · Feast of Dedication', 'bible', ['John 10:22-23'], 'Eight days remembering the cleansing and rededication of the temple in 164 BC, after the Maccabees drove out Antiochus. Jesus walked in the temple at this feast (John 10:22-23). Lamps are lit each evening.');
+      add(10, 10, 'tev', 'Fast of the Tenth Month · 10 Tevet', 'bible', ['2 Kings 25:1', 'Zechariah 8:19'], 'Nebuchadnezzar began the siege of Jerusalem on the tenth day of the tenth month (2 Kings 25:1). Kept from dawn to nightfall.');
+      add(11, 15, 'tub', 'Tu BiShvat', 'trad', ['Leviticus 19:23-25'], 'The new year for trees in Jewish tradition. It was used to count the years of a fruit tree for the law in Leviticus 19:23-25.');
+      add(pm, sat(pm, 13) ? 11 : 13, 'est', 'Fast of Esther', 'bible', ['Esther 4:16'], 'Remembers the fast Esther asked the Jews of Shushan to keep before she went to the king (Esther 4:16). When the 13th is a Sabbath it is kept on the Thursday before.');
+      add(pm, 14, 'pur', 'Purim', 'bible', ['Esther 9:20-22', 'Esther 9:26-28'], 'The Jews were saved from Haman’s plot. Mordecai set the 14th and 15th of Adar as days of feasting, joy and gifts to the poor (Esther 9:20-22). The book of Esther is read.' + (leap(y) ? ' In a leap year Purim is kept in Adar II.' : ''));
+      add(pm, 15, 'spur', 'Shushan Purim', 'bible', ['Esther 9:18-19'], 'Purim as kept in walled cities such as Jerusalem, as in Shushan (Esther 9:18-19).');
+      // Nisan: the first month
+      add(1, 1, 'nyn', 'New Year · 1 Nisan', 'lord', ['Exodus 12:1-2'], 'The LORD told Moses and Aaron that this month would be the beginning of months, the first month of the year (Exodus 12:2). The feasts of Leviticus 23 are counted from it.', { ny: 'nisan' });
+      add(1, 14, 'pes', 'Passover · Pesach', 'lord', ['Leviticus 23:5', 'Exodus 12:13-14', '1 Corinthians 5:7'], 'The Passover lamb was killed on the fourteenth day at evening (Leviticus 23:5). The Passover meal, the Seder, is eaten the evening this day ends, as the 15th begins. Christ our passover is sacrificed for us (1 Corinthians 5:7).');
+      many(1, 15, 7, 'ub', 'Feast of Unleavened Bread', 'lord', ['Leviticus 23:6-8', 'Exodus 12:15', '1 Corinthians 5:8'], 'Seven days of eating bread without leaven. The first and the seventh days are holy gatherings with no ordinary work (Leviticus 23:7-8).', [1, 7]);
+      add(1, 16, 'ff', 'Firstfruits', 'lord', ['Leviticus 23:10-11', '1 Corinthians 15:20'], 'The first sheaf of the harvest was waved before the LORD on the morrow after the sabbath (Leviticus 23:11). Jewish reckoning sets it on 16 Nisan, the day after the first day of Unleavened Bread, and starts the count of the Omer here. Christ is risen, the firstfruits of them that slept (1 Corinthians 15:20).');
+      if (y >= 5711) { var s27 = dow(toRD(y, 1, 27)); add(1, s27 === 5 ? 26 : s27 === 0 ? 28 : 27, 'sho', 'Yom HaShoah · Holocaust Remembrance Day', 'isr', [], 'Israel’s day of remembrance for the six million Jews killed in the Holocaust.'); }
+      // Iyar
+      if (y >= 5708) {
+        var a5 = dow(toRD(y, 2, 5)), ad = a5 === 5 ? 4 : a5 === 6 ? 3 : (a5 === 1 && y >= 5764) ? 6 : 5;
+        add(2, ad - 1, 'zik', 'Yom HaZikaron · Memorial Day', 'isr', [], 'Israel remembers its fallen soldiers and the victims of terror.');
+        add(2, ad, 'atz', 'Yom HaAtzmaut · Israel Independence Day', 'isr', [], 'The founding of the State of Israel, 14 May 1948.');
+      }
+      add(2, 14, 'ps2', 'Second Passover · Pesach Sheni', 'bible', ['Numbers 9:10-11'], 'For anyone unclean or on a journey far off at Passover, the LORD gave a second Passover one month later (Numbers 9:10-11).');
+      add(2, 18, 'lag', 'Lag BaOmer', 'trad', [], 'The 33rd day of the Omer count, a day of celebration in Jewish tradition.');
+      if (y >= 5728) add(2, 28, 'yer', 'Yom Yerushalayim · Jerusalem Day', 'isr', [], 'Remembers the reunification of Jerusalem in June 1967.');
+      // Sivan
+      add(3, 6, 'shav', 'Feast of Weeks · Shavuot · Pentecost', 'lord', ['Leviticus 23:15-16', 'Deuteronomy 16:10', 'Acts 2:1-4'], 'Fifty days are counted from Firstfruits, then a new grain offering is brought to the LORD (Leviticus 23:16). On this day the Holy Spirit was poured out in Jerusalem (Acts 2:1-4).', { holy: true });
+      // Tammuz, Av, Elul
+      add(4, sat(4, 17) ? 18 : 17, 'tam', 'Fast of the Fourth Month · 17 Tammuz', 'bible', ['Jeremiah 52:6-7', 'Zechariah 8:19'], 'Mourns the walls of Jerusalem being broken through. Jeremiah 52:6-7 tells of the city broken up in the fourth month. It begins the Three Weeks of mourning until 9 Av.');
+      add(5, sat(5, 9) ? 10 : 9, 'av9', 'Tisha B’Av · Fast of the Fifth Month', 'bible', ['Jeremiah 52:12-13', 'Lamentations 3:22-23', 'Zechariah 8:19'], 'Mourns the burning of the temple by Babylon in the fifth month (Jeremiah 52:12-13), and again by Rome in AD 70. The book of Lamentations is read. Kept from sunset to nightfall.');
+      add(5, 15, 'tuav', 'Tu B’Av', 'trad', [], 'A day of joy in Jewish tradition, a day for weddings and matches.');
+      add(6, 1, 'elul', 'Forty days of repentance begin', 'trad', ['Joel 2:12-13'], 'From 1 Elul to the Day of Atonement is a season of turning back to God with all the heart (Joel 2:12-13). The shofar is blown on weekday mornings.');
+      // new moons
+      for (var m = 1; m <= lastM(y); m++) if (m !== 7) add(m, 1, 'rc', 'New Moon · ' + mName(m, y), 'bible', ['Numbers 10:10', 'Psalms 81:3'], 'The beginning of every month was marked with trumpets over the offerings (Numbers 10:10). Rosh Chodesh, the head of the month.', { rc: true });
+      o.sort(function (a, b) { return a.rd - b.rd || (a.rc ? 1 : 0) - (b.rc ? 1 : 0); });
+      EV[y] = o; o.forEach(function (e) { (EVI[e.rd] = EVI[e.rd] || []).push(e); });
+      return o;
+    };
+    var eventsOn = function (rd) { evYear(fromRD(rd).y); return EVI[rd] || []; };
+    var omer = function (rd) { var h = fromRD(rd), s = toRD(h.y, 1, 16), n = rd - s + 1; return n >= 1 && n <= 49 ? n : 0; };
+    var bands = function (rd) {
+      var h = fromRD(rd), o = [];
+      var t17 = toRD(h.y, 4, 17), a9 = toRD(h.y, 5, dow(toRD(h.y, 5, 9)) === 6 ? 10 : 9);
+      if (rd >= t17 && rd <= a9) o.push({ k: 'w3', n: 'The Three Weeks', t: 'Mourning for Jerusalem, from 17 Tammuz to 9 Av. Day ' + (rd - t17 + 1) + '.' });
+      var e1 = toRD(h.m >= 7 ? h.y - 1 : h.y, 6, 1), yk = toRD(h.m >= 7 ? h.y : h.y + 1, 7, 10);
+      if (rd >= e1 && rd <= yk) o.push({ k: 't40', n: 'Forty days of repentance', t: 'From 1 Elul to the Day of Atonement. Day ' + (rd - e1 + 1) + ' of ' + (yk - e1 + 1) + '.' });
+      return o;
+    };
+
+    /* ---------- where you are: sunset ---------- */
+    var CITIES = [
+      ['Maputo', -25.9692, 32.5732], ['Beira', -19.8436, 34.8389], ['Nampula', -15.1165, 39.2666], ['Tete', -16.1564, 33.5867], ['Quelimane', -17.8786, 36.8883],
+      ['Harare', -17.8292, 31.0522], ['Bulawayo', -20.1325, 28.6265], ['Mutare', -18.9707, 32.6709], ['Gweru', -19.4500, 29.8167], ['Masvingo', -20.0744, 30.8328],
+      ['Johannesburg', -26.2041, 28.0473], ['Pretoria', -25.7479, 28.2293], ['Cape Town', -33.9249, 18.4241], ['Durban', -29.8587, 31.0218],
+      ['Lusaka', -15.3875, 28.3228], ['Lilongwe', -13.9626, 33.7741], ['Blantyre', -15.7861, 35.0058], ['Gaborone', -24.6282, 25.9231], ['Windhoek', -22.5609, 17.0658],
+      ['Nairobi', -1.2921, 36.8219], ['Dar es Salaam', -6.7924, 39.2083], ['Kampala', 0.3476, 32.5825], ['Kigali', -1.9441, 30.0619], ['Kinshasa', -4.4419, 15.2663],
+      ['Lagos', 6.5244, 3.3792], ['Accra', 5.6037, -0.1870], ['Addis Ababa', 9.0300, 38.7400], ['Cairo', 30.0444, 31.2357],
+      ['Jerusalem', 31.7683, 35.2137], ['Tel Aviv', 32.0853, 34.7818], ['London', 51.5074, -0.1278], ['Lisbon', 38.7223, -9.1393], ['Paris', 48.8566, 2.3522], ['Berlin', 52.5200, 13.4050],
+      ['Dubai', 25.2048, 55.2708], ['Mumbai', 19.0760, 72.8777], ['Singapore', 1.3521, 103.8198], ['Sydney', -33.8688, 151.2093],
+      ['New York', 40.7128, -74.0060], ['Chicago', 41.8781, -87.6298], ['Los Angeles', 34.0522, -118.2437], ['Toronto', 43.6532, -79.3832], ['São Paulo', -23.5505, -46.6333]
+    ];
+    var guessLoc = function () {
+      var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      var nm = tz.split('/').pop().replace(/_/g, ' ');
+      var c = CITIES.filter(function (x) { return x[0] === nm; })[0];
+      if (!c && /Harare|Lusaka|Lubumbashi|Gaborone|Maseru|Mbabane|Blantyre|Bujumbura|Kigali/.test(tz)) c = CITIES.filter(function (x) { return tz.indexOf(x[0]) >= 0; })[0];
+      if (c) return { n: c[0], lat: c[1], lng: c[2], auto: 1 };
+      var off = -new Date().getTimezoneOffset() / 60; return { n: 'your time zone', lat: 0, lng: off * 15, auto: 1, rough: 1 };
+    };
+    var loc = function () { var l = store.g('hcloc', null); return l && typeof l.lat === 'number' ? l : guessLoc(); };
+    // sunset (or sunrise) for the Gregorian day rd, as a time (ms); the Almanac for Computers method, good to a minute or two
+    var sunT = function (rd, L, rise, zen) {
+      L = L || loc(); zen = zen || 90.833;
+      var D = dateOf(rd), y = D.getFullYear(), N = Math.round((Date.UTC(y, D.getMonth(), D.getDate()) - Date.UTC(y, 0, 0)) / 864e5);
+      var rad = Math.PI / 180, lh = L.lng / 15, t = N + ((rise ? 6 : 18) - lh) / 24;
+      var M = 0.9856 * t - 3.289, Lo = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634; Lo = ((Lo % 360) + 360) % 360;
+      var RA = Math.atan(0.91764 * Math.tan(Lo * rad)) / rad; RA = ((RA % 360) + 360) % 360; RA = (RA + Math.floor(Lo / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+      var sd = 0.39782 * Math.sin(Lo * rad), cd = Math.cos(Math.asin(sd)), ch = (Math.cos(zen * rad) - sd * Math.sin(L.lat * rad)) / (cd * Math.cos(L.lat * rad));
+      if (ch > 1 || ch < -1) return null;
+      var H = (rise ? 360 - Math.acos(ch) / rad : Math.acos(ch) / rad) / 15, T = H + RA - 0.06571 * t - 6.622, ut = T - lh;
+      var want = (rise ? 6 : 18) - lh; while (ut - want > 12) ut -= 24; while (want - ut > 12) ut += 24;
+      return Date.UTC(y, D.getMonth(), D.getDate()) + ut * 3600e3;
+    };
+    var sunset = function (rd) { return sunT(rd); };
+    var nowRD = function () { return rdOf(new Date()); };
+    // today's Hebrew date: after sunset it is already the next day
+    var today = function () { var r = nowRD(), s = sunset(r), after = s != null && Date.now() >= s; return { rd: after ? r + 1 : r, after: after, sunset: s }; };
+
+    /* ---------- settings ---------- */
+    var SET = function () { var s = store.g('hcset', {}) || {}; return { first: s.first || 'nisan', home: s.home == null ? 1 : s.home, cats: s.cats || { lord: 1, bible: 1, trad: 1, isr: 0 } }; };
+    var setSet = function (k, v) { var s = store.g('hcset', {}) || {}; s[k] = v; store.s('hcset', s); };
+    var REM = function () { return store.g('hcrem', null) || {}; };
+    try { ['hcset', 'hcrem', 'hcloc'].forEach(function (k) { if (SYNC_KEYS.indexOf(k) < 0) SYNC_KEYS.push(k); }); if (GUARD.indexOf('hcrem') < 0) GUARD.push('hcrem'); } catch (e) {}
+    var signed = function () { try { return ACC.state !== 'guest' && ACC.state !== 'noprofile' && ACC.state !== 'checking'; } catch (e) { return false; } };
+
+    /* ---------- verses: always from the Bible text in the app (the main Bible, else the KJV) ---------- */
+    var verses = function (ref) {
+      var us = runits(ref); if (!us) return null;
+      var mv = window.mainBible ? window.mainBible() : 'KJV';
+      var get = function (ver) {
+        var out = [];
+        for (var i = 0; i < us.length; i++) for (var v = us[i].v1; v <= us[i].v2; v++) { var t = null; try { t = gv(ver, us[i].b, us[i].c, v); } catch (e) {} if (!t) return null; out.push(plain(t)); }
+        return out.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim() || null;
+      };
+      var t = mv && mv !== 'KJV' && mv !== 'HEB' ? get(mv) : null; if (t) return { t: t, ver: mv };
+      t = get('KJV'); return t ? { t: t, ver: 'KJV' } : null;
+    };
+    var refLabel = function (r) { return rlabel(r).replace(/&amp;/g, '&').replace(/&#39;/g, "'"); };
+
+    /* ---------- the moon: each Hebrew month begins at the new moon, so the day of the month is the moon's age ---------- */
+    var moon = function (d, size, cls) {
+      var r = size / 2 - 1, c = size / 2, f = ((d - 1) + 0.5) / 29.53, k = Math.abs(Math.cos(2 * Math.PI * f)) * r, p;
+      var south = loc().lat < 0, T = 'M' + c + ',' + (c - r), B = c + ',' + (c + r);
+      if (d <= 1 || d >= 30) p = '';
+      else if (f < 0.5) p = T + 'A' + r + ',' + r + ' 0 0 1 ' + B + 'A' + k.toFixed(2) + ',' + r + ' 0 0 ' + (f < 0.25 ? 0 : 1) + ' ' + c + ',' + (c - r) + 'Z';
+      else p = T + 'A' + r + ',' + r + ' 0 0 0 ' + B + 'A' + k.toFixed(2) + ',' + r + ' 0 0 ' + (f < 0.75 ? 0 : 1) + ' ' + c + ',' + (c - r) + 'Z';
+      return '<svg class="hcmoon ' + (cls || '') + '" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="' + c + '" cy="' + c + '" r="' + r + '" class="hcmd"/>' + (p ? '<path d="' + p + '" class="hcml"' + (south ? ' transform="translate(' + size + ',0) scale(-1,1)"' : '') + '/>' : '') + '</svg>';
+    };
+
+    /* ---------- what comes next ---------- */
+    var upcoming = function (from, days, pick) {
+      var h = fromRD(from), o = [], seen = {};
+      for (var y = h.y - 1; y <= h.y + 2; y++) evYear(y).forEach(function (e) { if (e.rd >= from && e.rd < from + days && (!pick || pick(e))) { var g = e.key + '|' + e.y; if (e.rc) g += e.rd; if (!seen[g]) { seen[g] = 1; o.push(e); } } });
+      return o.sort(function (a, b) { return a.rd - b.rd; });
+    };
+    var nextNY = function (from, kind) { var h = fromRD(from); for (var y = h.y; y <= h.y + 2; y++) { var r = kind === 'nisan' ? toRD(y, 1, 1) : toRD(y, 7, 1); if (r >= from) return { rd: r, y: y }; } return null; };
+    var inDays = function (n) { return n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; };
+    var major = function (e) { return (e.cat === 'lord' || (e.cat === 'bible' && !e.rc && e.key !== 'spur')) && (!e.day || e.day === 1); };
+
+    /* ---------- reminders on the phone (handed to the phone with the Prayer Room's reminders) ---------- */
+    window.__hcAlarms = function () {
+      var R = REM(), o = []; if (!signed() || !(R.lord || R.ny || R.fast || R.sab)) return o;
+      var t0 = today().rd, now = Date.now();
+      upcoming(t0, 370, function (e) {
+        if (e.day && e.day !== 1) return false;
+        if (e.ny) return R.ny || R.lord;
+        if (e.cat === 'lord') return R.lord;
+        return R.fast && /^(ged|tev|est|tam|av9)$/.test(e.key);
+      }).forEach(function (e) {
+        var s = sunset(e.rd - 1); if (s == null) return; var at = s - 2 * 3600e3; if (at <= now) return;
+        o.push({ id: 'hc' + e.key + e.rd, t: e.n.split(' · ')[0] + ' begins at sunset', b: 'Sunset today at ' + hm(s) + ' in ' + loc().n + (e.refs[0] ? ' · ' + refLabel(e.refs[0]) : ''), at: at });
+      });
+      if (R.sab) for (var r = t0; o.filter(function (x) { return /^hcsab/.test(x.id); }).length < 8 && r < t0 + 70; r++) if (dow(r) === 5) { var s2 = sunset(r); if (s2 && s2 - 3600e3 > now) o.push({ id: 'hcsab' + r, t: 'The Sabbath begins at sunset', b: 'Sunset today at ' + hm(s2) + ' in ' + loc().n + ' · Exodus 20:8', at: s2 - 3600e3 }); }
+      return o.sort(function (a, b) { return a.at - b.at; }).slice(0, 48);
+    };
+    var syncRem = function () { try { if (window.__prSync) window.__prSync(); } catch (e) {} };
+    setTimeout(syncRem, 4000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) syncRem(); });
+
+    /* ---------- the page ---------- */
+    var HC = { tab: 'month', sel: null, y: null, m: null, cy: null, conv: null, convH: null };
+    var selRD = function () { return HC.sel != null ? HC.sel : today().rd; };
+    var showMonth = function (rd) { var h = fromRD(rd); HC.y = h.y; HC.m = h.m; };
+
+    var head = function () {
+      var T = today(), h = fromRD(T.rd), S = SET(), L = loc();
+      var ny = [nextNY(nowRD(), 'nisan'), nextNY(nowRD(), 'tishri')], r0 = nowRD();
+      var tiles = [
+        { k: 'nisan', x: ny[0], n: 'New Year · 1 Nisan', s: 'The first month · Exodus 12:2', ref: 'Exodus 12:2' },
+        { k: 'tishri', x: ny[1], n: 'Feast of Trumpets · 1 Tishri', s: ny[1] ? 'Rosh Hashanah · year ' + ny[1].y + ' begins' : '', ref: 'Leviticus 23:24' }
+      ];
+      if (S.first === 'tishri') tiles.reverse();
+      // the Sabbath: from sunset on Friday to sunset on the Sabbath
+      var fri = r0; while (dow(fri) !== 5) fri++; if (dow(r0) === 6) fri = r0 - 1; if (dow(r0) === 5 && T.after) fri = r0;
+      var sb = '<div class="hcsab"><span>' + ic('hcsun', 16) + '</span><p><b>' + (dow(r0) === 6 || (dow(r0) === 5 && T.after) ? 'The Sabbath is here' : 'The Sabbath') + '</b> from sunset ' + gShort(fri) + ' at ' + hm(sunset(fri)) + ' to sunset ' + gShort(fri + 1) + ' at ' + hm(sunset(fri + 1)) + '</p><button data-act="hctab" data-t="set">' + e9(L.n) + '</button></div>';
+      return '<header class="hchd"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu', 20) + '</button>' + moon(h.d, 58, 'big') +
+        '<div><small>' + WD[dow(T.rd)] + (T.after ? ' · since sunset at ' + hm(T.sunset) : '') + '</small><h1>' + e9(hLabel(h)) + '</h1><p lang="he" dir="rtl" class="hche">' + hHeb(h) + '</p><p class="hcg">' + e9(gLong(r0)) + ' · the ' + ORD(h.m === 13 ? 13 : h.m) + ' month</p></div></header>' +
+        '<div class="hcny">' + tiles.map(function (t, i) { if (!t.x) return ''; var n = t.x.rd - r0; return '<button class="hcnyt' + (i === 0 ? ' one' : '') + '" data-act="hcgo" data-rd="' + t.x.rd + '"><small>' + (i === 0 ? 'Your new year' : t.k === 'tishri' ? 'Year ' + t.x.y + ' begins' : 'Biblical new year') + '</small><b>' + e9(t.n.split(' · ')[1]) + '</b><span>' + e9(t.n.split(' · ')[0]) + '</span><span>' + e9(gShort(t.x.rd, 1)) + '</span><em>' + inDays(n) + '</em></button>'; }).join('') + '</div>' + sb;
+    };
+
+    var tabs = function () {
+      var T = [['month', 'Month'], ['year', 'Year'], ['feasts', 'Feasts'], ['conv', 'Convert'], ['set', 'Settings']];
+      return '<nav class="hctabs" role="tablist">' + T.map(function (t) { return '<button role="tab" aria-selected="' + (HC.tab === t[0]) + '" class="' + (HC.tab === t[0] ? 'on' : '') + '" data-act="hctab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</nav>';
+    };
+
+    var catOn = function (e) { var C = SET().cats; return e.cat === 'lord' || C[e.cat]; };
+
+    var monthView = function () {
+      if (HC.y == null) showMonth(selRD());
+      var y = HC.y, m = HC.m, n = mLen(m, y), r1 = toRD(y, m, 1), tr = today().rd, sel = selRD(), ms = MS[m];
+      var g1 = dateOf(r1), g2 = dateOf(r1 + n - 1), gs = g1.toLocaleDateString('en-GB', { month: 'long' }) + (g1.getFullYear() !== g2.getFullYear() ? ' ' + g1.getFullYear() : '') + ' – ' + g2.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      var cells = '', lead = dow(r1);
+      for (var i = 0; i < lead; i++) cells += '<span class="hcc empty"></span>';
+      for (var d = 1; d <= n; d++) {
+        var rd = r1 + d - 1, es = eventsOn(rd).filter(catOn), main = es.filter(function (e) { return !e.rc; })[0] || es[0], gd = dateOf(rd), om = omer(rd);
+        cells += '<button class="hcc' + (rd === tr ? ' today' : '') + (rd === sel ? ' sel' : '') + (dow(rd) === 6 ? ' sab' : '') + (main ? ' ev c-' + main.cat + (main.holy ? ' holy' : '') : '') + (es.some(function (e) { return e.rc; }) ? ' rc' : '') + '" data-act="hcday" data-rd="' + rd + '" aria-label="' + e9(d + ' ' + mName(m, y) + ', ' + gLong(rd) + (main ? ', ' + main.n : '')) + '">' +
+          '<span class="hccd">' + d + '</span><span class="hccg">' + (gd.getDate() === 1 || d === 1 ? gd.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : gd.getDate()) + '</span>' + moon(d, 11, 'sm') +
+          (main ? '<span class="hcct">' + e9(main.n.split(' · ')[0].replace(/^Feast of /, '').replace(/^Fast of the (\w+) Month$/, 'Fast').replace(/^Unleavened Bread$/, 'Unleavened').replace(/^Day of Atonement$/, 'Atonement')) + '</span>' : om ? '<span class="hcct om">Omer ' + om + '</span>' : '') + '</button>';
+      }
+      var pv = prevM(y, m), nx = nextM(y, m);
+      return '<section class="hcmon"><div class="hcmh"><button class="ib" data-act="hcmon" data-y="' + pv.y + '" data-m="' + pv.m + '" aria-label="' + e9(mName(pv.m, pv.y)) + '">' + ic('cl', 18) + '</button><div><h2>' + e9(mName(m, y)) + ' ' + y + ' <span lang="he">' + mHeb(m, y) + '</span></h2><small>The ' + ORD(m) + ' month' + (ms ? ' · called ' + e9(ms[0]) + ' in ' + e9(refLabel(ms[1])) : '') + ' · ' + e9(gs) + ' · ' + n + ' days</small></div><button class="ib" data-act="hcmon" data-y="' + nx.y + '" data-m="' + nx.m + '" aria-label="' + e9(mName(nx.m, nx.y)) + '">' + ic('cr', 18) + '</button></div>' +
+        ((today().rd < r1 || today().rd >= r1 + n) ? '<button class="hctoday" data-act="hctoday">Back to today</button>' : '') +
+        '<div class="hcgrid" role="grid"><span class="hcw">Sun</span><span class="hcw">Mon</span><span class="hcw">Tue</span><span class="hcw">Wed</span><span class="hcw">Thu</span><span class="hcw">Fri</span><span class="hcw sab">Sabbath</span>' + cells + '</div>' +
+        '<p class="hckey"><i class="c-lord"></i>Feasts of the LORD <i class="c-bible"></i>Other days in the Bible <i class="c-trad"></i>Tradition' + (SET().cats.isr ? ' <i class="c-isr"></i>Modern Israel' : '') + '</p></section>' + dayDetail(sel);
+    };
+
+    var evCard = function (e, rd) {
+      var v = e.refs[0] ? verses(e.refs[0]) : null;
+      return '<article class="hcev c-' + e.cat + '"><small>' + CAT[e.cat] + (e.len ? ' · day ' + e.day + ' of ' + e.len : '') + (e.holy ? ' · a holy gathering, no ordinary work' : '') + '</small><h3>' + e9(e.n) + '</h3>' + (e.note ? '<p>' + e9(e.note) + '</p>' : '') +
+        (v ? '<blockquote><p>' + e9(v.t) + '</p><cite>' + e9(refLabel(e.refs[0])) + ' · ' + e9(v.ver) + '</cite></blockquote>' : '') +
+        (e.refs.length ? '<div class="hcrefs">' + e.refs.map(function (r) { return '<button data-act="wzgo" data-r="' + e9(r) + '">' + ic('book', 13) + ' ' + e9(refLabel(r)) + '</button>'; }).join('') + '</div>' : '') + '</article>';
+    };
+    var dayDetail = function (rd) {
+      var h = fromRD(rd), es = eventsOn(rd).filter(catOn), om = omer(rd), bd = bands(rd), s0 = sunset(rd - 1), s1 = sunset(rd), o = '';
+      o += '<section class="hcdet" aria-live="polite"><div class="hcdh">' + moon(h.d, 34) + '<div><h2>' + WD[dow(rd)] + ', ' + e9(hLabel(h)) + '</h2><p><span lang="he" dir="rtl">' + hHeb(h) + '</span> · ' + e9(gLong(rd)) + '</p></div></div>' +
+        '<p class="hcspan">This day runs from sunset on ' + e9(gShort(rd - 1)) + ' at ' + hm(s0) + ' to sunset on ' + e9(gShort(rd)) + ' at ' + hm(s1) + ', in ' + e9(loc().n) + '. “The evening and the morning were the first day” (Genesis 1:5).</p>';
+      if (om) o += '<div class="hcom"><b>Day ' + om + ' of the Omer</b>' + (om >= 7 ? ' · ' + Math.floor(om / 7) + ' week' + (om >= 14 ? 's' : '') + (om % 7 ? ' and ' + (om % 7) + ' day' + (om % 7 > 1 ? 's' : '') : '') : '') + ' · counting fifty days to the Feast of Weeks (Leviticus 23:15-16)<span class="hcomb"><i style="width:' + Math.round(om / 49 * 100) + '%"></i></span></div>';
+      bd.forEach(function (b) { o += '<div class="hcband b-' + b.k + '"><b>' + e9(b.n) + '</b> ' + e9(b.t) + '</div>'; });
+      es.forEach(function (e) { o += evCard(e, rd); });
+      if (dow(rd) === 6) o += evCard({ cat: 'lord', n: 'The Sabbath', note: 'The seventh day, a sabbath of rest, a holy gathering in all your dwellings (Leviticus 23:3). From sunset on Friday to sunset on the Sabbath.', refs: ['Exodus 20:8-11', 'Leviticus 23:3', 'Mark 2:27-28'] }, rd);
+      if (!es.length && !om && dow(rd) !== 6 && !bd.length) o += '<p class="dim hcnone">No feast or fast on this day.</p>';
+      return o + '</section>';
+    };
+
+    // the year of the chosen kind around a day: Nisan to Adar, or Tishri to Elul
+    var cycleOf = function (rd) {
+      var h = fromRD(rd), S = SET();
+      if (S.first === 'tishri') return { a: toRD(h.y, 7, 1), b: toRD(h.y + 1, 7, 1), y: h.y, label: 'Tishri ' + h.y + ' to Elul ' + h.y };
+      var y = h.m >= 7 ? h.y - 1 : h.y; return { a: toRD(y, 1, 1), b: toRD(y + 1, 1, 1), y: y, label: 'Nisan ' + y + ' to ' + mName(lastM(y + 1), y + 1) + ' ' + (y + 1) };
+    };
+    var yearView = function () {
+      var cy = cycleOf(HC.cy != null ? HC.cy : today().rd), a = cy.a, b = cy.b, N = b - a, tr = today().rd;
+      var W = 340, C = W / 2, R1 = 160, R2 = 122, R3 = 96, R4 = 74, ang = function (rd) { return (rd - a) / N * 2 * Math.PI - Math.PI / 2; };
+      var pt = function (r, t) { return [C + r * Math.cos(t), C + r * Math.sin(t)]; };
+      var arc = function (r1, r2, t1, t2, cls, lbl, lr) {
+        var p1 = pt(r1, t1), p2 = pt(r1, t2), p3 = pt(r2, t2), p4 = pt(r2, t1), lg = t2 - t1 > Math.PI ? 1 : 0;
+        var s = '<path class="' + cls + '" d="M' + p1.join(',') + 'A' + r1 + ',' + r1 + ' 0 ' + lg + ' 1 ' + p2.join(',') + 'L' + p3.join(',') + 'A' + r2 + ',' + r2 + ' 0 ' + lg + ' 0 ' + p4.join(',') + 'Z"/>';
+        if (lbl) { var tm = (t1 + t2) / 2, q = pt(lr, tm), deg = tm * 180 / Math.PI + 90, fl = Math.cos(tm) < -0.001 || (Math.sin(tm) > 0.5) ? (deg > 90 && deg < 270 ? 180 : 0) : 0; s += '<text x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" transform="rotate(' + (deg + fl).toFixed(1) + ' ' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ')" class="hcwl">' + lbl + '</text>'; }
+        return s;
+      };
+      var svg = '', r = a, h0 = fromRD(a), y = h0.y, m = h0.m;
+      while (r < b) { var n = mLen(m, y); svg += arc(R1, R2, ang(r), ang(r + n), 'hcwm' + ((m % 2) ? '' : ' alt') + (tr >= r && tr < r + n ? ' now' : ''), e9(mName(m, y)), (R1 + R2) / 2); r += n; var nx = nextM(y, m); y = nx.y; m = nx.m; }
+      // the Gregorian months inside
+      var g = dateOf(a); g = new Date(g.getFullYear(), g.getMonth(), 1, 12);
+      while (rdOf(g) < b) { var ga = Math.max(rdOf(g), a), gn = new Date(g.getFullYear(), g.getMonth() + 1, 1, 12), gb = Math.min(rdOf(gn), b); if (gb - ga >= 12) svg += arc(R2 - 4, R3, ang(ga), ang(gb), 'hcwg', g.toLocaleDateString('en-GB', { month: 'short' }), (R2 - 4 + R3) / 2); else svg += arc(R2 - 4, R3, ang(ga), ang(gb), 'hcwg'); g = gn; }
+      // seasons: the Omer, the Three Weeks, the forty days, Hanukkah
+      var hy = cy.first === 'tishri' ? cy.y : cy.y, spans = [];
+      [cy.y, cy.y + 1, cy.y - 1].forEach(function (yy) {
+        spans.push([toRD(yy, 1, 16), toRD(yy, 1, 16) + 49, 'om'], [toRD(yy, 4, 17), toRD(yy, 5, 10), 'w3'], [toRD(yy, 6, 1), toRD(yy + 1, 7, 11), 't40'], [toRD(yy, 9, 25), toRD(yy, 9, 25) + 8, 'han']);
+      });
+      spans.forEach(function (s) { var s1 = Math.max(s[0], a), s2 = Math.min(s[1], b); if (s2 > s1) svg += arc(R3 - 3, R4 + 6, ang(s1), ang(s2), 'hcws s-' + s[2]); });
+      // the feasts, numbered
+      var list = upcoming(a, N, function (e) { return major(e) && catOn(e); }).filter(function (e) { return e.key !== 'ged' && e.key !== 'ps2' || true; });
+      var grp = []; list.forEach(function (e, i) { var g0 = grp[grp.length - 1]; if (g0 && e.rd - g0.rd <= 4) g0.i2 = i; else grp.push({ e: e, rd: e.rd, i1: i, i2: i }); });
+      grp.forEach(function (g) { var two = g.i2 > g.i1, q = pt(R1 + (two ? 11 : 9), ang(g.rd + 0.5)), lb = two ? (g.i1 + 1) + '–' + (g.i2 + 1) : String(g.i1 + 1); svg += '<g class="hcwd c-' + g.e.cat + '" data-act="hcgo" data-rd="' + g.rd + '" role="button" aria-label="' + e9(list.slice(g.i1, g.i2 + 1).map(function (x) { return x.n; }).join(', ')) + '"><circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="' + (two ? 11 : 8) + '"/><text x="' + q[0].toFixed(1) + '" y="' + (q[1] + 3.2).toFixed(1) + '"' + (two ? ' style="font-size:7.5px"' : '') + '>' + lb + '</text></g>'; });
+      if (tr >= a && tr < b) { var p = pt(R4 - 2, ang(tr + 0.5)), q2 = pt(R1, ang(tr + 0.5)); svg += '<line class="hcwn" x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q2[0].toFixed(1) + '" y2="' + q2[1].toFixed(1) + '"/>'; }
+      var ht = fromRD(tr);
+      svg = '<svg class="hcwheel" viewBox="-14 -14 ' + (W + 28) + ' ' + (W + 28) + '" role="img" aria-label="' + e9(cy.label) + '">' + svg + '<text x="' + C + '" y="' + (C - 8) + '" class="hcwc1">' + (SET().first === 'tishri' ? cy.y : cy.y + '–' + String(cy.y + 1).slice(-2)) + '</text><text x="' + C + '" y="' + (C + 12) + '" class="hcwc2">' + (tr >= a && tr < b ? e9(ht.d + ' ' + mName(ht.m, ht.y)) : '') + '</text></svg>';
+      return '<section class="hcyear"><div class="hcmh"><button class="ib" data-act="hccy" data-d="-1" aria-label="The year before">' + ic('cl', 18) + '</button><div><h2>' + e9(cy.label) + '</h2><small>' + (leap(SET().first === 'tishri' ? cy.y : cy.y + 1) ? 'A leap year with Adar I and Adar II · ' : '') + N + ' days · ' + e9(gShort(a, 1)) + ' to ' + e9(gShort(b - 1, 1)) + '</small></div><button class="ib" data-act="hccy" data-d="1" aria-label="The year after">' + ic('cr', 18) + '</button></div>' + svg +
+        '<p class="hckey"><i class="s-om"></i>Counting the Omer <i class="s-w3"></i>The Three Weeks <i class="s-t40"></i>Forty days of repentance <i class="s-han"></i>Hanukkah</p>' +
+        '<ol class="hcleg">' + list.map(function (e, i) { var n = e.rd - tr, h = fromRD(e.rd); return '<li class="c-' + e.cat + (n < 0 ? ' past' : '') + '"><button data-act="hcgo" data-rd="' + e.rd + '"><span class="hcln">' + (i + 1) + '</span><span><b>' + e9(e.n) + '</b><small>' + e9(h.d + ' ' + mName(h.m, h.y)) + ' · ' + e9(gShort(e.rd, 1)) + (n >= 0 ? ' · ' + inDays(n) : '') + '</small></span></button></li>'; }).join('') + '</ol></section>';
+    };
+
+    var feastsView = function () {
+      var cy = cycleOf(HC.cy != null ? HC.cy : today().rd), tr = today().rd, S = SET();
+      var chips = '<div class="hcchips">' + ['bible', 'trad', 'isr'].map(function (c) { return '<button class="' + (S.cats[c] ? 'on' : '') + '" data-act="hccat" data-c="' + c + '" aria-pressed="' + !!S.cats[c] + '">' + CAT[c] + '</button>'; }).join('') + '</div>';
+      var L = upcoming(cy.a, cy.b - cy.a, function (e) { return catOn(e) && !e.rc && (!e.day || e.day === 1); });
+      var nx = L.filter(function (e) { return e.rd >= tr; })[0];
+      return '<section class="hcfeasts"><div class="hcmh"><button class="ib" data-act="hccy" data-d="-1" aria-label="The year before">' + ic('cl', 18) + '</button><div><h2>' + e9(cy.label) + '</h2><small>The feasts of the LORD are always shown · Leviticus 23</small></div><button class="ib" data-act="hccy" data-d="1" aria-label="The year after">' + ic('cr', 18) + '</button></div>' + chips +
+        '<ul class="hcfl">' + L.map(function (e) {
+          var h = fromRD(e.rd), n = e.rd - tr, end = e.len ? e.rd + e.len - 1 : e.rd;
+          return '<li class="c-' + e.cat + (n < 0 ? ' past' : '') + (e === nx ? ' next' : '') + '"><button data-act="hcgo" data-rd="' + e.rd + '"><span class="hcfd"><b>' + h.d + '</b><small>' + e9(mName(h.m, h.y)) + '</small></span><span class="hcfb"><b>' + e9(e.n) + '</b><small>' + e9(gShort(e.rd, 1)) + (e.len ? ' to ' + e9(gShort(end)) + ' · ' + e.len + ' days' : '') + '</small><small>Begins at sunset on ' + e9(gShort(e.rd - 1)) + ' (' + hm(sunset(e.rd - 1)) + ')' + (n >= 0 ? ' · <em>' + inDays(n) + '</em>' : '') + '</small></span></button></li>';
+        }).join('') + '</ul><p class="dim small">The feasts are dated by the fixed Hebrew calendar used by the Jewish world. Some believers date the months by the sighted new moon and the barley in Israel, which can move a feast by a day or a month.</p></section>';
+    };
+
+    var convView = function () {
+      var c = HC.conv || {}, o = '<section class="hcconv"><h2>Convert a date</h2>';
+      var gd = c.g || new Date().toISOString().slice(0, 10);
+      o += '<form data-hcform="g" class="hcf"><label>Gregorian date<input type="date" id="hcg" value="' + e9(gd) + '" required></label><label class="hcck"><input type="checkbox" id="hcaf"' + (c.af ? ' checked' : '') + '> After sunset</label><button class="pri" type="submit">Show the Hebrew date</button></form>';
+      if (c.gr) { var h = fromRD(c.gr); o += '<div class="hcres"><b>' + e9(WD[dow(c.gr)] + ', ' + hLabel(h)) + '</b><span lang="he" dir="rtl">' + hHeb(h) + '</span><button data-act="hcgo" data-rd="' + c.gr + '">See it in the calendar</button></div>'; }
+      var H = HC.convH || { d: 1, m: 1, y: fromRD(today().rd).y };
+      var months = []; for (var mm = 7; mm <= 13; mm++) months.push(mm); for (mm = 1; mm <= 6; mm++) months.push(mm);
+      o += '<form data-hcform="h" class="hcf"><label>Hebrew date</label><div class="hcrow"><select id="hcd" aria-label="Day">' + Array.apply(null, Array(30)).map(function (x, i) { return '<option' + (H.d === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>'; }).join('') + '</select><select id="hcm" aria-label="Month">' + months.map(function (m) { return '<option value="' + m + '"' + (H.m === m ? ' selected' : '') + '>' + (m === 12 ? 'Adar (Adar I)' : MN[m]) + '</option>'; }).join('') + '</select><input id="hcy" type="number" inputmode="numeric" min="3762" max="7000" value="' + H.y + '" aria-label="Year"></div><button class="pri" type="submit">Show the Gregorian date</button></form>';
+      if (c.herr) o += '<p class="hcerr" role="alert">' + e9(c.herr) + '</p>';
+      if (c.hr != null) o += '<div class="hcres"><b>' + e9(gLong(c.hr)) + '</b><span>Begins at sunset on ' + e9(gShort(c.hr - 1, 1)) + '</span><button data-act="hcgo" data-rd="' + c.hr + '">See it in the calendar</button></div>';
+      var y0 = fromRD(today().rd).y;
+      o += '<h3>About year ' + y0 + '</h3><p class="dim">' + yLen(y0) + ' days, ' + lastM(y0) + ' months' + (leap(y0) ? ' (a leap year: Adar I is added before Adar II)' : '') + '. Cheshvan has ' + mLen(8, y0) + ' days and Kislev ' + mLen(9, y0) + '. Seven years in every nineteen are leap years, so the months keep to their seasons.</p>';
+      return o + '</section>';
+    };
+
+    var setView = function () {
+      var S = SET(), L = loc(), R = REM(), sg = signed();
+      var tg = function (k, n, s) { return '<label class="hctg"><input type="checkbox" data-hcrem="' + k + '"' + (R[k] ? ' checked' : '') + (sg ? '' : ' disabled') + '><span><b>' + n + '</b><small>' + s + '</small></span></label>'; };
+      return '<section class="hcset"><h2>Your new year</h2><div class="hcseg" role="radiogroup"><button role="radio" aria-checked="' + (S.first === 'nisan') + '" class="' + (S.first === 'nisan' ? 'on' : '') + '" data-act="hcfirst" data-v="nisan"><b>1 Nisan</b><small>The first month, as in Exodus 12:2</small></button><button role="radio" aria-checked="' + (S.first === 'tishri') + '" class="' + (S.first === 'tishri' ? 'on' : '') + '" data-act="hcfirst" data-v="tishri"><b>1 Tishri</b><small>Rosh Hashanah, when the year number changes</small></button></div>' +
+        '<h2>Where you are</h2><p class="dim">Sunset times are worked out for this place and shown in your phone’s time.</p><div class="hcrow"><select id="hccity" aria-label="City">' + (L.auto || !CITIES.some(function (c) { return c[0] === L.n; }) ? '<option>' + e9(L.n) + (L.auto ? ' (from your time zone)' : '') + '</option>' : '') + CITIES.map(function (c) { return '<option' + (c[0] === L.n && !L.auto ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select><button data-act="hcgeo">' + ic('pin', 15) + ' Use my location</button></div>' +
+        '<h2>Home</h2><label class="hctg"><input type="checkbox" id="hchome"' + (S.home ? ' checked' : '') + '><span><b>Show the Hebrew date on Home</b><small>With the next feast and your new year</small></span></label>' +
+        '<h2>Reminders</h2>' + (sg ? '' : '<p class="hcerr">Sign in to set reminders. <button data-act="account">Sign in</button></p>') +
+        tg('lord', 'The feasts of the LORD', 'Passover, Unleavened Bread, Firstfruits, Weeks, Trumpets, Atonement, Tabernacles, the Eighth Day') + tg('ny', 'Both new years', '1 Nisan and 1 Tishri') + tg('fast', 'The fasts', 'Gedaliah, 10 Tevet, Esther, 17 Tammuz, 9 Av') + tg('sab', 'The Sabbath', 'Every Friday, an hour before sunset') +
+        '<p class="dim small">Feast reminders ring on the eve, two hours before sunset, when the day begins.</p></section>';
+    };
+
+    var pageHtml = function () {
+      var b = HC.tab === 'year' ? yearView() : HC.tab === 'feasts' ? feastsView() : HC.tab === 'conv' ? convView() : HC.tab === 'set' ? setView() : monthView();
+      return '<div class="hc">' + head() + tabs() + b + '</div>';
+    };
+
+    /* ---------- Home: the Hebrew date, and what comes next ---------- */
+    var homeH = homeHtml;
+    homeHtml = function () {
+      var h = homeH.apply(this, arguments); if (!SET().home) return h;
+      try {
+        var T = today(), hd = fromRD(T.rd), r0 = nowRD();
+        h = h.replace(/(<div class="hv-hi"><small>)[^<]*(<\/small>)/, '$1' + WD[dow(T.rd)] + ' · ' + e9(hLabel(hd)) + '$2');
+        var at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
+        var nx = upcoming(T.rd, 400, function (e) { return major(e) && !e.ny; })[0], ny = nextNY(r0, SET().first);
+        var card = '<button class="hchome" data-act="hcal">' + moon(hd.d, 46, 'big') + '<span class="hchd"><b>' + e9(hd.d + ' ' + mName(hd.m, hd.y)) + '</b><small lang="he" dir="rtl">' + hHeb(hd) + '</small></span><span class="hchn">' +
+          (nx ? '<small>Next</small><b>' + e9(nx.n.split(' · ')[0]) + '</b><small>' + inDays(nx.rd - r0) + ' · ' + e9(gShort(nx.rd)) + '</small>' : '') +
+          (ny ? '<small class="hchny">New year ' + inDays(ny.rd - r0) + '</small>' : '') + '</span></button>';
+        return h.slice(0, at) + card + h.slice(at);
+      } catch (e) { return h; }
+    };
+
+    /* ---------- render, menu entry, actions ---------- */
+    var rH = render;
+    render = function () {
+      var r = rH.apply(this, arguments);
+      if (view === 'hcal') {
+        var m = document.getElementById('main'); if (m) m.innerHTML = pageHtml();
+        var dr = document.getElementById('drawer'); if (dr) dr.classList.remove('open'); var tb = document.getElementById('tb'); if (tb) tb.style.display = 'none';
+      }
+      try {
+        var ex = document.querySelector('#side [data-act="hcal"]');
+        if (ex) ex.className = view === 'hcal' ? 'on' : '';
+        else {
+          var nv = document.querySelector('#side .sgrp[data-g="walk"] .sgb'), after = nv && (nv.querySelector('[data-act="year"]') || nv.querySelector('[data-act="votd"]'));
+          if (nv) { var bt = document.createElement('button'); bt.dataset.act = 'hcal'; bt.title = 'Hebrew calendar'; if (nv.classList.contains('sgb')) bt.dataset.pm = '1'; bt.className = view === 'hcal' ? 'on' : ''; bt.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M14.5 12.6a3.2 3.2 0 1 0 0 5.4 2.6 2.6 0 0 1 0-5.4z"/></svg>' + (nv.classList.contains('sgb') ? '<span>Hebrew calendar</span>' : '<span class="lb">Hebrew calendar</span>'); if (after && after.nextSibling) nv.insertBefore(bt, after.nextSibling); else nv.appendChild(bt); }
+        }
+      } catch (e) {}
+      return r;
+    };
+    var top = function () { var m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+    var aH = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'hcal': view = 'hcal'; if (innerWidth <= 800) side = false; HC.tab = d.t || 'month'; if (d.rd) { HC.sel = +d.rd; showMonth(+d.rd); } else { HC.sel = null; showMonth(today().rd); } try { sv(); } catch (e) {} render(); top(); return;
+        case 'hctab': HC.tab = d.t; if (d.t === 'month' && HC.y == null) showMonth(selRD()); rer(); top(); return;
+        case 'hcday': HC.sel = +d.rd; rer(); setTimeout(function () { var x = document.querySelector('.hcdet'); if (x && x.getBoundingClientRect().top > innerHeight - 120) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); return;
+        case 'hcmon': HC.y = +d.y; HC.m = +d.m; rer(); return;
+        case 'hctoday': HC.sel = null; showMonth(today().rd); rer(); return;
+        case 'hcgo': HC.sel = +d.rd; showMonth(+d.rd); HC.tab = 'month'; if (view !== 'hcal') { view = 'hcal'; try { sv(); } catch (e) {} } rer(); setTimeout(function () { var x = document.querySelector('.hcdet'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40); return;
+        case 'hccy': { var c = cycleOf(HC.cy != null ? HC.cy : today().rd); HC.cy = +d.d > 0 ? c.b + 1 : c.a - 1; rer(); return; }
+        case 'hccat': { var S = SET().cats; S[d.c] = S[d.c] ? 0 : 1; setSet('cats', S); rer(); return; }
+        case 'hcfirst': setSet('first', d.v); HC.cy = null; rer(); syncRem(); return;
+        case 'hcgeo':
+          if (!navigator.geolocation) { toast('Location is not available here. Choose your city instead.'); return; }
+          toast('Finding where you are…');
+          navigator.geolocation.getCurrentPosition(function (p) {
+            var la = p.coords.latitude, lo = p.coords.longitude, best = null, bd = 1e9;
+            CITIES.forEach(function (c) { var dd = Math.pow(c[1] - la, 2) + Math.pow((c[2] - lo) * Math.cos(la * Math.PI / 180), 2); if (dd < bd) { bd = dd; best = c; } });
+            var nm = best && Math.sqrt(bd) < 0.6 ? 'near ' + best[0] : 'your location';
+            store.s('hcloc', { n: nm, lat: +la.toFixed(3), lng: +lo.toFixed(3) }); toast('Sunset times are now for ' + nm); rer(); syncRem();
+          }, function () { toast('Location is turned off for the app. Choose your city from the list.'); }, { timeout: 15000, maximumAge: 864e5 });
+          return;
+      }
+      return aH.apply(this, arguments);
+    };
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (!t || view !== 'hcal') return;
+      if (t.id === 'hccity') { var c = CITIES.filter(function (x) { return x[0] === t.value; })[0]; if (c) { store.s('hcloc', { n: c[0], lat: c[1], lng: c[2] }); toast('Sunset times are now for ' + c[0]); rer(); syncRem(); } return; }
+      if (t.id === 'hchome') { setSet('home', t.checked ? 1 : 0); return; }
+      if (t.dataset && t.dataset.hcrem) {
+        var k = t.dataset.hcrem, R = REM(); R[k] = t.checked ? 1 : 0; store.s('hcrem', R);
+        if (!!(store.g('hcrem', {}) || {})[k] !== t.checked) { t.checked = !t.checked; return; }
+        syncRem(); toast(t.checked ? 'Reminder set' : 'Reminder off');
+        if (t.checked) try { if (window.AndroidApp && AndroidApp.prayerExact && !AndroidApp.prayerExact()) toast('Allow exact alarms for the app so reminders ring on time.'); else if (!window.AndroidApp && window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (x) {}
+      }
+    });
+    document.addEventListener('submit', function (e) {
+      var f = e.target.closest && e.target.closest('[data-hcform]'); if (!f) return; e.preventDefault();
+      HC.conv = HC.conv || {};
+      if (f.dataset.hcform === 'g') {
+        var v = (document.getElementById('hcg') || {}).value, af = (document.getElementById('hcaf') || {}).checked, p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+        if (!p) return; HC.conv.g = v; HC.conv.af = af; HC.conv.gr = rdOf(new Date(+p[1], +p[2] - 1, +p[3], 12)) + (af ? 1 : 0); rer(); return;
+      }
+      var d = +(document.getElementById('hcd') || {}).value, m = +(document.getElementById('hcm') || {}).value, y = +(document.getElementById('hcy') || {}).value;
+      HC.convH = { d: d, m: m, y: y }; HC.conv.hr = null; HC.conv.herr = '';
+      if (!(y >= 3762 && y <= 7000)) HC.conv.herr = 'Choose a year from 3762 to 7000.';
+      else if (m === 13 && !leap(y)) HC.conv.herr = y + ' is not a leap year, so it has no Adar II.';
+      else if (d > mLen(m, y)) HC.conv.herr = mName(m, y) + ' ' + y + ' has ' + mLen(m, y) + ' days.';
+      else HC.conv.hr = toRD(y, m, d);
+      rer();
+    });
+
+    window.__hcal = { fromRD: fromRD, toRD: toRD, rdOf: rdOf, dateOf: dateOf, leap: leap, mLen: mLen, lastM: lastM, events: evYear, eventsOn: eventsOn, omer: omer, sunset: sunset, today: today, heNum: heNum, mName: mName, verses: verses, loc: loc, MS: MS };
+  })();
+
   /* 83. My Year in the Word: a look back over the year: time in the Word, days, chapters, the book read most, the
      longest run of days, what was marked, kept, prayed and learned, as cards to tap through and one page to keep;
      a picture of the year to share; a verse to carry into the new year (on Home all year); and the Bible in a year
@@ -10307,18 +10770,31 @@
     var nf = function (n) { return Math.round(+n || 0).toLocaleString('en-GB'); };
     var hrs = function (s) { var m = Math.round((+s || 0) / 60), h = Math.floor(m / 60); return { h: h, m: m % 60, all: m }; };
     var hmText = function (s) { var t = hrs(s); return t.h ? t.h + ' h ' + t.m + ' min' : t.all + ' min'; };
-    var dLong = function (iso) { try { return new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); } catch (e) { return iso; } };
+    var dLong = function (iso) { try { var h = window.__hcal.fromRD(window.__hcal.rdOf(new Date(String(iso).slice(0, 10) + 'T12:00:00'))); return h.d + ' ' + window.__hcal.mName(h.m, h.y); } catch (e) { return iso; } }; // dates in the year review are Hebrew dates
     var plural = function (n, w, pl) { return nf(n) + ' ' + (n === 1 ? w : (pl || w + 's')); };
     var TOTAL_CH = 1189;
     if (!ICP.users) ICP.users = '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 2 6 5.5"/>';
     var top0 = function () { var m = document.getElementById('main'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); };
+    // the year runs from 1 Nisan, the first month (Exodus 12:2), to the end of Adar; a year is named by its Nisan, shown as 5786–87
+    var HC = window.__hcal;
+    var isoRD = function (rd) { return ymd(HC.dateOf(rd)); };
+    var rdISO = function (iso) { return HC.rdOf(new Date(String(iso).slice(0, 10) + 'T12:00:00')); };
+    var yA = function (y) { return HC.toRD(y, 1, 1); };
+    var yR = function (y) { var a = yA(y), b = yA(y + 1), da = HC.dateOf(a), db = HC.dateOf(b); return { a: isoRD(a), b: isoRD(b), aR: a, bR: b, aMs: new Date(da.getFullYear(), da.getMonth(), da.getDate()).getTime(), bMs: new Date(db.getFullYear(), db.getMonth(), db.getDate()).getTime() }; };
+    var yOf = function (rd) { var h = HC.fromRD(rd); return h.m >= 7 ? h.y - 1 : h.y; };
+    var curY = function () { return yOf(HC.today().rd); };
+    var yLbl = function (y) { return y + '–' + String(y + 1).slice(-2); };
+    var yMonths = function (y) { var o = [], r = yA(y), e = yA(y + 1); while (r < e) { var h = HC.fromRD(r), n = HC.mLen(h.m, h.y); o.push({ y: h.y, m: h.m, rd: r, n: n, name: HC.mName(h.m, h.y) }); r += n; } return o; };
+    var mIdx = function (y, iso) { var r = rdISO(iso), M = yMonths(y); for (var i = M.length - 1; i >= 0; i--) if (r >= M[i].rd) return i; return 0; };
+    var monthsOf = function (y, map) { var M = yMonths(y).map(function () { return 0; }), R = yR(y); Object.keys(map || {}).forEach(function (k) { if (k.length === 10 && k >= R.a && k < R.b) M[mIdx(y, k)] += +map[k] || 0; }); return M; };
+    try { var yv0 = gj('yverse', null); if (yv0 && yv0.y && yv0.y < 3000) { yv0.y += 3760; sj('yverse', yv0); } } catch (e) {} // a verse chosen for a Gregorian year goes with the year whose Nisan falls in it
 
     /* ---------- the reading log on this device: seconds per day and per chapter while reading or listening ---------- */
     var YL = gj('ylog', null); if (!YL || !YL.d) YL = { v: 1, d: {} };
     var yIn = Date.now(), yDirty = 0;
     ['scroll', 'touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(function (ev) { document.addEventListener(ev, function () { yIn = Date.now(); }, { capture: true, passive: true }); });
     var listening = function () { try { var A = window.__audio; return !!(A && A.AU && A.AU.el && !A.AU.el.paused); } catch (e) { return false; } };
-    var ySave = function () { yDirty = 0; var keep = new Date().getFullYear() - 1; Object.keys(YL.d).forEach(function (k) { if (+k.slice(0, 4) < keep) delete YL.d[k]; }); sj('ylog', YL); };
+    var ySave = function () { yDirty = 0; var keep = yR(curY() - 1).a; Object.keys(YL.d).forEach(function (k) { if (k < keep) delete YL.d[k]; }); sj('ylog', YL); };
     setInterval(function () {
       if (typeof view === 'undefined' || view !== 'read' || document.visibilityState !== 'visible' || !cur || !cur.b) return;
       if (Date.now() - yIn > 90000 && !listening()) return;
@@ -10340,10 +10816,10 @@
       return best;
     };
     var devYear = function (y) {
-      var o = { seconds: 0, days: 0, months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], daymap: {}, chapters: 0, books: 0, top: [], booksDone: [], first: null, run: null, topChapter: null, verses: 0 };
-      var keys = Object.keys(YL.d).filter(function (k) { return k.slice(0, 4) === String(y) && YL.d[k].s > 0; }).sort(), bk = {}, chs = {}, best = null;
+      var R = yR(y), o = { seconds: 0, days: 0, months: yMonths(y).map(function () { return 0; }), daymap: {}, chapters: 0, books: 0, top: [], booksDone: [], first: null, run: null, topChapter: null, verses: 0 };
+      var keys = Object.keys(YL.d).filter(function (k) { return k >= R.a && k < R.b && YL.d[k].s > 0; }).sort(), bk = {}, chs = {}, best = null;
       keys.forEach(function (k) {
-        var d = YL.d[k]; o.seconds += d.s; o.days++; o.months[+k.slice(5, 7) - 1] += d.s; o.daymap[k.slice(5)] = d.s; if (!o.first) o.first = k;
+        var d = YL.d[k]; o.seconds += d.s; o.days++; o.months[mIdx(y, k)] += d.s; o.daymap[k] = d.s; if (!o.first) o.first = k;
         Object.keys(d.c || {}).forEach(function (ck) {
           var m = /^(.+) (\d+)$/.exec(ck); if (!m) return; var b = m[1], s = d.c[ck];
           var B = bk[b] || (bk[b] = { book: b, seconds: 0, ch: {} }); B.seconds += s;
@@ -10365,7 +10841,7 @@
     var fetchSrv = function (y) {
       if (!signedIn() || !window.__manna.rpc) return Promise.resolve(null);
       if (SRV[y] && SRV[y].busy) return SRV[y].busy;
-      var pr = window.__manna.rpc('year_in_word', { p_year: y }).then(function (j) { SRV[y] = { data: j, at: Date.now() }; YRC[y] = j; sj('yrc', YRC); return j; }, function (e) { SRV[y] = { err: String((e && e.message) || e) }; return null; });
+      var R = yR(y), pr = window.__manna.rpc('year_in_word_range', { p_from: R.a, p_to: R.b }).then(function (j) { SRV[y] = { data: j, at: Date.now() }; YRC[y] = j; sj('yrc', YRC); return j; }, function (e) { SRV[y] = { err: String((e && e.message) || e) }; return null; });
       SRV[y] = { busy: pr }; return pr;
     };
 
@@ -10373,9 +10849,9 @@
     var stats = function (y) {
       var dv = devYear(y), sv = (SRV[y] && SRV[y].data) || YRC[y] || null;
       var useS = !!(sv && sv.seconds >= dv.seconds && (sv.seconds > 0 || sv.days > 0));
-      var t = useS ? { seconds: sv.seconds, days: sv.days, months: sv.months || dv.months, daymap: sv.daymap || {}, first: sv.first_day, run: sv.best_run, chapters: sv.chapters, books: sv.books, top: sv.top_books || [], booksDone: sv.books_done || [], verses: sv.verses || 0, topChapter: sv.top_chapter, src: 'account' }
+      var t = useS ? { seconds: sv.seconds, days: sv.days, months: monthsOf(y, sv.daymap), daymap: sv.daymap || {}, first: sv.first_day, run: sv.best_run, chapters: sv.chapters, books: sv.books, top: sv.top_books || [], booksDone: sv.books_done || [], verses: sv.verses || 0, topChapter: sv.top_chapter, src: 'account' }
         : { seconds: dv.seconds, days: dv.days, months: dv.months, daymap: dv.daymap, first: dv.first, run: dv.run, chapters: dv.chapters, books: dv.books, top: dv.top, booksDone: dv.booksDone, verses: 0, topChapter: dv.topChapter, src: 'device' };
-      var a = new Date(y, 0, 1).getTime(), b = new Date(y + 1, 0, 1).getTime(), inY = function (ms) { return ms >= a && ms < b; }, inYd = function (iso) { return typeof iso === 'string' && iso.slice(0, 4) === String(y); };
+      var YRg = yR(y), a = YRg.aMs, b = YRg.bMs, inY = function (ms) { return ms >= a && ms < b; }, inYd = function (iso) { return typeof iso === 'string' && iso.slice(0, 10) >= YRg.a && iso.slice(0, 10) < YRg.b; };
       // what was marked and kept in the Bible
       var marks = gj('marks', {}), vs = {}; Object.keys(marks).forEach(function (k) { vs[k.replace(/\|\d+$/, '')] = 1; });
       var notes = gj('notes', {}), mem = gj('mem', []) || [];
@@ -10425,44 +10901,44 @@
 
     /* ---------- state ---------- */
     var now = function () { return new Date(); };
-    var defYear = function () { var d = now(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }; // in January, look back on last year
+    var defYear = function () { var c = curY(); return HC.today().rd - yA(c) < 30 ? c - 1 : c; }; // in Nisan, the first month, look back on the year just ended
     var YR = { y: defYear(), mode: 'sum', i: 0, pick: false, q: '', qErr: '', pin: '', pinErr: '', pinBusy: false, plan: 'bible-year', msg: '', share: false };
     var seen = gj('yr_seen', {});
     var verseOf = function (y) { var v = gj('yverse', null); return v && v.y === y ? v : null; };
     var nextY = function () { return YR.y + 1; };
 
     /* ---------- the cards ---------- */
-    var bars = function (months, cls) {
-      var mx = Math.max.apply(null, months.concat([1]));
-      return '<div class="' + (cls || 'yrbars2') + '" role="img" aria-label="Time in the Word by month">' + months.map(function (s, i) { var h = s ? Math.max(6, Math.round(s / mx * 100)) : 2; return '<span title="' + MONL[i] + ': ' + hmText(s) + '"><i style="height:' + h + '%"></i><b>' + MON[i].charAt(0) + '</b></span>'; }).join('') + '</div>';
+    var bars = function (months, cls, y) {
+      var mx = Math.max.apply(null, months.concat([1])), M = yMonths(y);
+      return '<div class="' + (cls || 'yrbars2') + '" role="img" aria-label="Time in the Word by month, from Nisan">' + months.map(function (s, i) { var h = s ? Math.max(6, Math.round(s / mx * 100)) : 2; return '<span title="' + (M[i] ? M[i].name : '') + ': ' + hmText(s) + '"><i style="height:' + h + '%"></i><b>' + (i + 1) + '</b></span>'; }).join('') + '</div>';
     };
     var heat = function (y, map) {
       var mx = 1; Object.keys(map || {}).forEach(function (k) { mx = Math.max(mx, map[k]); });
       var rows = '';
-      for (var m = 0; m < 12; m++) {
-        var n = new Date(y, m + 1, 0).getDate(), cells = '';
-        for (var d = 1; d <= 31; d++) {
-          if (d > n) { cells += '<i class="no"></i>'; continue; }
-          var s = (map || {})[p2(m + 1) + '-' + p2(d)] || 0, lv = s ? (s >= mx * .66 ? 4 : s >= mx * .33 ? 3 : s >= 300 ? 2 : 1) : 0;
-          cells += '<i class="l' + lv + '"' + (s ? ' title="' + d + ' ' + MON[m] + ': ' + hmText(s) + '"' : '') + '></i>';
+      yMonths(y).forEach(function (M, m) {
+        var cells = '';
+        for (var d = 1; d <= 30; d++) {
+          if (d > M.n) { cells += '<i class="no"></i>'; continue; }
+          var s = (map || {})[isoRD(M.rd + d - 1)] || 0, lv = s ? (s >= mx * .66 ? 4 : s >= mx * .33 ? 3 : s >= 300 ? 2 : 1) : 0;
+          cells += '<i class="l' + lv + '"' + (s ? ' title="' + d + ' ' + M.name + ': ' + hmText(s) + '"' : '') + '></i>';
         }
-        rows += '<div class="yrhr"><b>' + MON[m].charAt(0) + '</b>' + cells + '</div>';
-      }
+        rows += '<div class="yrhr" title="' + M.name + '"><b>' + (m + 1) + '</b>' + cells + '</div>';
+      });
       return '<div class="yrheat" role="img" aria-label="Days in the Word through the year">' + rows + '</div>';
     };
     var quote = function (ref, cls) { var x = vtext(ref); if (!x) return ''; return '<blockquote class="' + (cls || 'yrq') + '"><p>“' + e3(x.t) + '”</p><cite>' + e3(refName(ref, x.ver)) + (x.ver ? ' · ' + e3(x.ver) : '') + '</cite></blockquote>'; };
     var big = function (n, unit) { return '<div class="yrnum">' + n + (unit ? '<small>' + unit + '</small>' : '') + '</div>'; };
     var cards = function (S) {
       var t = S.t, y = S.y, C = [], name = (typeof P !== 'undefined' && P && P.name) ? P.name : '';
-      C.push({ k: 'cover', h: '<p class="yrk">Upshifts Bible</p><h1 class="yrbig" aria-label="' + y + '">' + y + '</h1><p class="yrsub">Your year in the Word</p>' + (name ? '<p class="yrname">' + e3(name) + '</p>' : '') + '<p class="yrhint">Tap to go on</p>' });
+      C.push({ k: 'cover', h: '<p class="yrk">Upshifts Bible</p><h1 class="yrbig" aria-label="' + yLbl(y) + '">' + yLbl(y) + '</h1><p class="yrsub">Your year in the Word, from 1 Nisan</p>' + (name ? '<p class="yrname">' + e3(name) + '</p>' : '') + '<p class="yrhint">Tap to go on</p>' });
       if (t.seconds > 0) {
         var tm = hrs(t.seconds);
         C.push({ k: 'time', h: '<p class="yrlab">Time in the Word</p>' + (tm.h ? big(nf(tm.h), 'h') + (tm.m ? '<div class="yrnum2">' + tm.m + ' min</div>' : '') : big(nf(tm.all), 'min')) +
-          '<p class="yrline">reading and listening, over <b>' + plural(t.days, 'day') + '</b></p>' + bars(t.months) });
+          '<p class="yrline">reading and listening, over <b>' + plural(t.days, 'day') + '</b></p>' + bars(t.months, null, y) });
         var bm = 0; t.months.forEach(function (s, i) { if (s > t.months[bm]) bm = i; });
         C.push({ k: 'days', h: '<p class="yrlab">Your days with God</p>' + heat(y, t.daymap) +
           (t.run && t.run.n > 1 ? '<p class="yrline">Your longest run: <b>' + t.run.n + ' days in a row</b>, ' + dLong(t.run.from) + ' to ' + dLong(t.run.to) + '.</p>' : '<p class="yrline"><b>' + plural(t.days, 'day') + '</b> with the Bible open.</p>') +
-          (t.months[bm] ? '<p class="yrline dim">You read most in <b>' + MONL[bm] + '</b>.</p>' : '') });
+          (t.months[bm] ? '<p class="yrline dim">You read most in <b>' + yMonths(y)[bm].name + '</b>, the ' + (bm + 1) + (bm === 0 ? 'st' : bm === 1 ? 'nd' : bm === 2 ? 'rd' : 'th') + ' month.</p>' : '') });
       } else {
         C.push({ k: 'time', h: '<p class="yrlab">Time in the Word</p><p class="yrsay">' + (signedIn() ? 'Your reading time will appear here as you read.' : 'From today this phone keeps count of your time in the Word.') + '</p><p class="yrline dim">' + (signedIn() ? 'MANNA counts every minute you read while signed in.' : 'Sign in to your Upshifts account and your reading on every device is counted.') + '</p>' });
       }
@@ -10511,7 +10987,7 @@
       var g = S.games;
       if (g.played || g.xp || S.kidsStars) C.push({ k: 'games', h: '<p class="yrlab">Kingdom Games</p><div class="yrgrid">' + (g.played ? '<div><b>' + nf(g.played) + '</b><span>games played</span></div>' : '') + (g.wins ? '<div><b>' + nf(g.wins) + '</b><span>wins</span></div>' : '') + (g.correct ? '<div><b>' + nf(g.correct) + '</b><span>questions answered right</span></div>' : '') + (g.xp ? '<div><b>' + nf(g.xp) + '</b><span>XP earned</span></div>' : '') + (S.kidsStars ? '<div><b>' + nf(S.kidsStars) + '</b><span>stars in Kids Bible</span></div>' : '') + '</div>' });
       C.push({ k: 'end', h: '<p class="yrlab">Thank you for walking with God this year</p>' + quote(CLOSE_REF, 'yrq yrqbig') +
-        '<div class="yrend"><button class="yrb pri" data-act="yrshare">' + ic('imp', 16) + ' Share my year</button><button class="yrb" data-act="yrpick">' + ic('star', 16) + ' My verse for ' + nextY() + '</button><button class="yrb" data-act="yrsum">See it all on one page</button></div>' });
+        '<div class="yrend"><button class="yrb pri" data-act="yrshare">' + ic('imp', 16) + ' Share my year</button><button class="yrb" data-act="yrpick">' + ic('star', 16) + ' My verse for ' + yLbl(nextY()) + '</button><button class="yrb" data-act="yrsum">See it all on one page</button></div>' });
       return C;
     };
 
@@ -10528,30 +11004,30 @@
     };
     var verseBlock = function () {
       var ny = nextY(), v = verseOf(ny);
-      if (v) { var x = vtext(v.ref); return '<section class="yrsec yrv"><h2>My verse for ' + ny + '</h2>' + (x ? '<blockquote class="yrq"><p>“' + e3(x.t) + '”</p><cite>' + e3(refName(v.ref, x.ver)) + ' · ' + e3(x.ver) + '</cite></blockquote>' : '') + '<div class="yrrow"><button class="yrb" data-act="yrvcard">' + ic('imp', 15) + ' Make a card</button><button class="yrb" data-act="yrvmem">' + ic('star', 15) + ' Memorise</button><button class="yrb" data-act="yrpick">Change</button></div></section>'; }
-      return '<section class="yrsec yrv"><h2>A verse for ' + ny + '</h2><p class="yrdim">Choose one verse to carry into the new year. It will greet you on Home all through ' + ny + '.</p><button class="yrb pri" data-act="yrpick">' + ic('star', 15) + ' Choose my verse</button></section>';
+      if (v) { var x = vtext(v.ref); return '<section class="yrsec yrv"><h2>My verse for ' + yLbl(ny) + '</h2>' + (x ? '<blockquote class="yrq"><p>“' + e3(x.t) + '”</p><cite>' + e3(refName(v.ref, x.ver)) + ' · ' + e3(x.ver) + '</cite></blockquote>' : '') + '<div class="yrrow"><button class="yrb" data-act="yrvcard">' + ic('imp', 15) + ' Make a card</button><button class="yrb" data-act="yrvmem">' + ic('star', 15) + ' Memorise</button><button class="yrb" data-act="yrpick">Change</button></div></section>'; }
+      return '<section class="yrsec yrv"><h2>A verse for ' + yLbl(ny) + '</h2><p class="yrdim">Choose one verse to carry into the new year from 1 Nisan. It will greet you on Home all through the year.</p><button class="yrb pri" data-act="yrpick">' + ic('star', 15) + ' Choose my verse</button></section>';
     };
     var planBlock = function () {
-      var ny = nextY(), start = ny + '-01-01';
+      var ny = nextY(), start = isoRD(yA(ny));
       var have = PLANS27.filter(function (id) { return RP && RP.plans && RP.plans[id] && RP.plans[id].start === start; })[0];
-      if (have) { var hp = getPlan(have); return '<section class="yrsec"><h2>The Bible in ' + ny + '</h2><p class="yrsay2">' + e3(hp ? hp.title : have) + ' starts on <b>' + dLong(start) + ' ' + ny + '</b>. Day 1 will be on Home that morning.</p><div class="yrrow"><button class="yrb" data-act="rpopen" data-p="' + e3(have) + '">Open the plan</button><button class="yrb" data-act="yrcircle" data-p="' + e3(have) + '">' + ic('users', 15) + ' Invite family or friends</button></div></section>'; }
+      if (have) { var hp = getPlan(have); return '<section class="yrsec"><h2>The Bible from 1 Nisan</h2><p class="yrsay2">' + e3(hp ? hp.title : have) + ' starts on <b>1 Nisan ' + ny + '</b>. Day 1 will be on Home that morning.</p><div class="yrrow"><button class="yrb" data-act="rpopen" data-p="' + e3(have) + '">Open the plan</button><button class="yrb" data-act="yrcircle" data-p="' + e3(have) + '">' + ic('users', 15) + ' Invite family or friends</button></div></section>'; }
       var L = PLANS27.map(function (id) { return getPlan(id); }).filter(Boolean);
       if (!L.length) return '';
-      return '<section class="yrsec"><h2>Read the Bible in ' + ny + '</h2><p class="yrdim">Start on 1 January. Choose a plan, then begin on your own or with your family, friends or church.</p>' +
-        '<div class="yrplans" role="radiogroup" aria-label="Plans for ' + ny + '">' + L.map(function (p) { var on = YR.plan === p.id; return '<button role="radio" aria-checked="' + on + '" class="yrplan' + (on ? ' on' : '') + '" data-act="yrplan" data-p="' + e3(p.id) + '"><b>' + e3(p.title) + '</b><span>' + e3(p.desc || '') + '</span><small>' + p.days.length + ' days' + (p.stats && p.stats.minutes ? ' · about ' + p.stats.minutes + ' min a day' : '') + '</small></button>'; }).join('') + '</div>' +
-        '<div class="yrrow"><button class="yrb pri" data-act="yrstart">' + ic('cal', 15) + ' Start on 1 January</button><button class="yrb" data-act="yrcircle">' + ic('users', 15) + ' Start it with my circle</button></div>' + (YR.msg ? '<p class="yrerr">' + e3(YR.msg) + '</p>' : '') + '</section>';
+      return '<section class="yrsec"><h2>Read the Bible in the new year</h2><p class="yrdim">Start on 1 Nisan ' + ny + ', the first month. Choose a plan, then begin on your own or with your family, friends or church.</p>' +
+        '<div class="yrplans" role="radiogroup" aria-label="Plans for the new year">' + L.map(function (p) { var on = YR.plan === p.id; return '<button role="radio" aria-checked="' + on + '" class="yrplan' + (on ? ' on' : '') + '" data-act="yrplan" data-p="' + e3(p.id) + '"><b>' + e3(p.title) + '</b><span>' + e3(p.desc || '') + '</span><small>' + p.days.length + ' days' + (p.stats && p.stats.minutes ? ' · about ' + p.stats.minutes + ' min a day' : '') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="yrrow"><button class="yrb pri" data-act="yrstart">' + ic('cal', 15) + ' Start on 1 Nisan</button><button class="yrb" data-act="yrcircle">' + ic('users', 15) + ' Start it with my circle</button></div>' + (YR.msg ? '<p class="yrerr">' + e3(YR.msg) + '</p>' : '') + '</section>';
     };
     var sumHtml = function (S) {
       var t = S.t, y = S.y, tm = hrs(t.seconds), K = S.kept, pr = S.prayer, ci = S.circle;
       var stat = function (n, l) { return '<div class="yrst"><b>' + n + '</b><span>' + l + '</span></div>'; };
-      var years = []; var ny0 = new Date().getFullYear(); [ny0, ny0 - 1].forEach(function (x) { if (x === y || Object.keys(YL.d).some(function (k) { return k.slice(0, 4) === String(x); }) || YRC[x]) years.push(x); });
-      var h = '<div class="yr yrsum"><header class="yrhead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>My year in the Word</small><h1>' + y + '</h1></div>' +
-        (years.length > 1 ? '<div class="yryears">' + years.map(function (x) { return '<button class="' + (x === y ? 'on' : '') + '" data-act="yryear" data-y="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') + '</header>' +
+      var years = []; var ny0 = curY(); [ny0, ny0 - 1].forEach(function (x) { var Rx = yR(x); if (x === y || Object.keys(YL.d).some(function (k) { return k >= Rx.a && k < Rx.b; }) || YRC[x]) years.push(x); });
+      var h = '<div class="yr yrsum"><header class="yrhead"><button class="ib mobm" data-act="side" aria-label="Menu">' + ic('menu') + '</button><div><small>My year in the Word · from 1 Nisan</small><h1>' + yLbl(y) + '</h1></div>' +
+        (years.length > 1 ? '<div class="yryears">' + years.map(function (x) { return '<button class="' + (x === y ? 'on' : '') + '" data-act="yryear" data-y="' + x + '">' + yLbl(x) + '</button>'; }).join('') + '</div>' : '') + '</header>' +
         '<div class="yrhero"><button class="yrb pri" data-act="yrstory">' + ic('play', 15) + ' Play my year</button><button class="yrb" data-act="yrshare">' + ic('imp', 15) + ' Share a picture</button></div>' +
         (S.srvErr && signedIn() ? '<p class="yrdim">Your reading records could not be fetched just now, so this shows what this phone has. It will fill in when you are online.</p>' : '') +
         (!t.seconds && !t.chapters ? '<section class="yrsec"><h2>Reading</h2><p class="yrsay2">No reading has been counted yet this year. Open the Bible and your time in the Word, your days and your chapters will gather here.</p>' + (!signedIn() ? '<p class="yrdim">Sign in to your Upshifts account to count your reading on every device.</p>' : '') + '</section>' :
         '<section class="yrsec"><h2>Reading</h2><div class="yrsts">' + stat(tm.h ? tm.h + '<small>h</small> ' + tm.m + '<small>m</small>' : tm.all + '<small>min</small>', 'time in the Word') + stat(nf(t.days), 'days with the Bible open') + stat(nf(t.chapters), 'chapters read') + stat(t.run ? t.run.n : 0, 'longest run of days') + '</div>' +
-        (t.seconds ? heat(y, t.daymap) + bars(t.months, 'yrbars2 yrbarsS') : '') +
+        (t.seconds ? heat(y, t.daymap) + bars(t.months, 'yrbars2 yrbarsS', y) : '') +
         (t.top && t.top.length ? '<p class="yrsay2">Book of the year: <b>' + e3(t.top[0].book) + '</b> (' + hmText(t.top[0].seconds) + ')' + (t.top.length > 1 ? ', then ' + t.top.slice(1, 3).map(function (x) { return e3(x.book); }).join(' and ') : '') + '.</p>' : '') +
         (t.booksDone.length ? '<p class="yrsay2">Whole books read: ' + t.booksDone.map(e3).join(', ') + '.</p>' : '') +
         (t.src === 'device' && !signedIn() && t.seconds ? '<p class="yrdim">Counted on this phone. Sign in to count your reading on every device.</p>' : '') + '</section>') +
@@ -10565,7 +11041,7 @@
     var pickHtml = function () {
       var ny = nextY(), mine = gj('mem', []).map(function (m) { return m.ref; }).filter(function (r) { return runits(r); }).slice(0, 8);
       var row = function (r) { var x = vtext(r); if (!x) return ''; return '<button class="yrpk" data-act="yrverse" data-r="' + e3(r) + '"><b>' + e3(refName(r, x.ver)) + '</b><span>' + e3(x.t) + '</span></button>'; };
-      return '<div class="yrpickw" role="dialog" aria-modal="true" aria-label="Choose a verse for ' + ny + '"><div class="yrpickp"><header><h2>A verse for ' + ny + '</h2><button class="ib" data-act="yrpickx" aria-label="Close">' + ic('x', 18) + '</button></header>' +
+      return '<div class="yrpickw" role="dialog" aria-modal="true" aria-label="Choose a verse for ' + yLbl(ny) + '"><div class="yrpickp"><header><h2>A verse for ' + yLbl(ny) + '</h2><button class="ib" data-act="yrpickx" aria-label="Close">' + ic('x', 18) + '</button></header>' +
         '<form class="yrpkf" data-yrform="ref"><input id="yrref" placeholder="Type a reference, e.g. Psalm 27:1" value="' + e3(YR.q) + '" autocomplete="off" enterkeyhint="go"><button class="yrb pri" type="submit">Use it</button></form>' + (YR.qErr ? '<p class="yrerr">' + e3(YR.qErr) + '</p>' : '') +
         (mine.length ? '<h3>From your memory verses</h3>' + mine.map(row).join('') : '') +
         '<h3>Verses many choose for a new year</h3>' + SUGG.map(row).join('') + '</div></div>';
@@ -10591,7 +11067,7 @@
         if (im) { x.save(); x.beginPath(); x.arc(126, 150, 46, 0, Math.PI * 2); x.fillStyle = '#FFFFFF'; x.fill(); x.drawImage(im, 86, 110, 80, 80); x.restore(); }
         x.fillStyle = '#E9DFC6'; x.font = '600 40px "Instrument Sans", sans-serif'; x.fillText('Upshifts Bible', 196, 164);
         var gold = x.createLinearGradient(80, 300, 80, 520); gold.addColorStop(0, '#F6E3A8'); gold.addColorStop(1, '#C9A227');
-        x.fillStyle = gold; x.font = '600 230px "Libre Caslon Display", Georgia, serif'; x.fillText(String(S.y), 72, 500);
+        x.fillStyle = gold; x.font = '600 190px "Libre Caslon Display", Georgia, serif'; x.fillText(yLbl(S.y), 72, 500);
         x.fillStyle = '#E9DFC6'; x.font = '400 64px "Libre Caslon Display", Georgia, serif'; x.fillText('My year in the Word', 80, 600);
         var cells = [[tm.h ? tm.h + ' h ' + tm.m + ' m' : tm.all + ' min', 'time in the Word'], [nf(t.days), 'days with the Bible open'], [nf(t.chapters), 'chapters read'], [(t.run ? t.run.n : 0) + '', 'longest run of days']];
         cells.forEach(function (cl, i) {
@@ -10604,11 +11080,11 @@
         if (t.top && t.top.length) { x.fillStyle = '#B9AED6'; x.font = '400 32px "Instrument Sans", sans-serif'; x.fillText('Book of the year', 80, yy); x.fillStyle = '#FFFFFF'; x.font = '400 62px "Libre Caslon Display", Georgia, serif'; x.fillText(t.top[0].book, 80, yy + 70); yy += 112; }
         // the days of the year, one dot each
         var mx = 1; Object.keys(t.daymap || {}).forEach(function (k) { mx = Math.max(mx, t.daymap[k]); });
-        for (var m = 0; m < 12; m++) { var n = new Date(S.y, m + 1, 0).getDate(); for (var d = 1; d <= n; d++) { var s = (t.daymap || {})[p2(m + 1) + '-' + p2(d)] || 0; x.fillStyle = s ? 'rgba(246,227,168,' + (0.35 + 0.65 * Math.min(1, s / mx)).toFixed(2) + ')' : 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(96 + (d - 1) * 29.5, yy + 20 + m * 22, 8, 0, Math.PI * 2); x.fill(); } }
-        yy += 20 + 11 * 22 + 90;
+        var YM = yMonths(S.y); for (var m = 0; m < YM.length; m++) { var n = YM[m].n; for (var d = 1; d <= n; d++) { var s = (t.daymap || {})[isoRD(YM[m].rd + d - 1)] || 0; x.fillStyle = s ? 'rgba(246,227,168,' + (0.35 + 0.65 * Math.min(1, s / mx)).toFixed(2) + ')' : 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(96 + (d - 1) * 29.5, yy + 20 + m * 22, 8, 0, Math.PI * 2); x.fill(); } }
+        yy += 20 + (YM.length - 1) * 22 + 90;
         var vy = verseOf(S.y + 1), vref = vy ? vy.ref : CLOSE_REF, vx = vtext(vref), foot = H - 64;
         if (vx) {
-          x.fillStyle = '#B9AED6'; x.font = '400 31px "Instrument Sans", sans-serif'; x.fillText(vy ? 'My verse for ' + (S.y + 1) : 'Great is thy faithfulness', 80, yy);
+          x.fillStyle = '#B9AED6'; x.font = '400 31px "Instrument Sans", sans-serif'; x.fillText(vy ? 'My verse for ' + yLbl(S.y + 1) : 'Great is thy faithfulness', 80, yy);
           x.fillStyle = '#F3ECDD'; x.font = 'italic 400 42px "EB Garamond", Georgia, serif';
           var lh = 54, room = Math.max(1, Math.floor((foot - 70 - (yy + 58)) / lh)), L = wrap(x, '“' + vx.t + '”', 920);
           if (L.length > room) { L = L.slice(0, room); L[room - 1] = L[room - 1].replace(/\s+\S*$/, '') + '…”'; }
@@ -10628,8 +11104,8 @@
       var S = stats(YR.y); toast('Making your picture…');
       picture(S).then(function (b) {
         if (!b) { toast('The picture could not be made on this device'); return; }
-        var f = null; try { f = new File([b], 'my-' + S.y + '-in-the-word.png', { type: 'image/png' }); } catch (e) {}
-        var txt = 'My ' + S.y + ' in the Word, with Upshifts Bible';
+        var f = null; try { f = new File([b], 'my-' + yLbl(S.y) + '-in-the-word.png', { type: 'image/png' }); } catch (e) {}
+        var txt = 'My year ' + yLbl(S.y) + ' in the Word, with Upshifts Bible';
         if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: txt, text: txt }).catch(function (err) { if (err && err.name !== 'AbortError') showImg(b); });
         else showImg(b);
       });
@@ -10639,10 +11115,10 @@
     var homeY = homeHtml;
     homeHtml = function () {
       var h = homeY.apply(this, arguments), at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
-      var d = now(), add = '', m = d.getMonth(), yy = m === 0 ? d.getFullYear() - 1 : d.getFullYear();
-      if (m === 11 || m === 0) add += '<button class="yrhome" data-act="year" data-story="1"><span class="yrhn">' + yy + '</span><span class="yrht"><b>' + (m === 0 ? 'Look back on ' + yy : 'Your ' + yy + ' in the Word') + '</b><small>Time in the Word, chapters, prayers and more</small></span>' + ic('cr', 18) + '</button>';
-      var v = verseOf(d.getFullYear()) || (m === 11 ? verseOf(d.getFullYear() + 1) : null);
-      if (v) { var x = vtext(v.ref); if (x) add += '<section class="yrhv"><small>My verse for ' + v.y + '</small><p>“' + e3(x.t) + '”</p><div class="yrhvf"><cite>' + e3(refName(v.ref, x.ver)) + '</cite><button data-act="yrvcard" data-y="' + v.y + '">' + ic('imp', 14) + ' Card</button><button data-act="wzgo" data-r="' + e3(v.ref) + '">' + ic('book', 14) + ' Read</button></div></section>'; }
+      var add = '', cy = curY(), td = HC.today().rd, first = td - yA(cy) < 30, last = yA(cy + 1) - td <= 30, yy = first ? cy - 1 : cy;
+      if (first || last) add += '<button class="yrhome" data-act="year" data-story="1" data-y="' + yy + '"><span class="yrhn">' + yLbl(yy) + '</span><span class="yrht"><b>' + (first ? 'Look back on the year' : 'Your year in the Word') + '</b><small>Time in the Word, chapters, prayers and more</small></span>' + ic('cr', 18) + '</button>';
+      var v = verseOf(cy) || (last ? verseOf(cy + 1) : null);
+      if (v) { var x = vtext(v.ref); if (x) add += '<section class="yrhv"><small>My verse for ' + yLbl(v.y) + '</small><p>“' + e3(x.t) + '”</p><div class="yrhvf"><cite>' + e3(refName(v.ref, x.ver)) + '</cite><button data-act="yrvcard" data-y="' + v.y + '">' + ic('imp', 14) + ' Card</button><button data-act="wzgo" data-r="' + e3(v.ref) + '">' + ic('book', 14) + ' Read</button></div></section>'; }
       return add ? h.slice(0, at) + add + h.slice(at) : h;
     };
 
@@ -10675,7 +11151,7 @@
       if (!us) { YR.qErr = 'That reference was not found. Try one like Psalm 27:1 or Isaiah 26:3-4.'; render(); return; }
       var cnt = us.reduce(function (a, u) { return a + u.v2 - u.v1 + 1; }, 0);
       if (us.length > 1 || cnt > 6) { YR.qErr = 'Choose one verse or a few verses together (up to 6).'; render(); return; }
-      sj('yverse', { y: nextY(), ref: n, at: Date.now() }); YR.pick = false; YR.q = ''; YR.qErr = ''; toast('Your verse for ' + nextY() + ' is ' + refName(n)); render();
+      sj('yverse', { y: nextY(), ref: n, at: Date.now() }); YR.pick = false; YR.q = ''; YR.qErr = ''; toast('Your verse for ' + yLbl(nextY()) + ' is ' + refName(n)); render();
     };
     document.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-yrform="ref"]'); if (!f) return; e.preventDefault(); var i = document.getElementById('yrref'); YR.q = i ? i.value : ''; setVerse(YR.q.trim()); });
     document.addEventListener('keydown', function (e) {
@@ -10711,7 +11187,7 @@
         case 'yrvmem': { var v2 = verseOf(nextY()); if (!v2) return; if (MEM.some(function (m) { return m.ref === v2.ref; })) { toast('It is already in your memory verses'); return; } MEM.unshift({ ref: v2.ref, ver: 'KJV', added: Date.now(), best: 0 }); msv(); if (!(store.g('mem', []) || []).some(function (m) { return m.ref === v2.ref; })) { MEM.shift(); return; } toast('Added to your memory verses'); return; }
         case 'yrplan': YR.plan = d.p; YR.msg = ''; render(); return;
         case 'yrstart': {
-          var p = getPlan(YR.plan), st = nextY() + '-01-01'; if (!p) return;
+          var p = getPlan(YR.plan), st = isoRD(yA(nextY())); if (!p) return;
           if (RP.plans[p.id] && !RP.plans[p.id].finishedAt) { var pr0 = prog(p); if (pr0 && pr0.done && RP.plans[p.id].start !== st) { YR.msg = 'You are already reading “' + p.title + '”. Choose another plan, or restart it from its own page.'; render(); return; } }
           var was = RP.plans[p.id]; RP.plans[p.id] = { start: st, items: {}, done: {} }; rpsv();
           var kept = (store.g('rp', null) || { plans: {} }).plans || {}; if (!kept[p.id] || kept[p.id].start !== st) { if (was) RP.plans[p.id] = was; else delete RP.plans[p.id]; YR.msg = 'Create a free Upshifts account to keep a reading plan.'; render(); return; }
@@ -10720,7 +11196,7 @@
         case 'yrcircle': {
           var pid = d.p || YR.plan, pl = getPlan(pid), ny = nextY(); if (!pl) return;
           if (!signedIn()) { YR.msg = 'Sign in to your Upshifts account first, then you can invite people to read with you.'; render(); try { act('upacct'); } catch (e) {} return; }
-          if (window.__tgStart) window.__tgStart({ name: 'The Bible in ' + ny, desc: 'Reading ' + pl.title + ' together from 1 January ' + ny + '.', plan: pl.id, start: ny + '-01-01' });
+          if (window.__tgStart) window.__tgStart({ name: 'The Bible from 1 Nisan ' + ny, desc: 'Reading ' + pl.title + ' together from 1 Nisan ' + ny + ', the first month.', plan: pl.id, start: isoRD(yA(ny)) });
           return;
         }
         case 'yrpinok': pinOk(); return;
@@ -12811,7 +13287,7 @@
   })();
 
   // reopen a page the app's start-up list doesn't know about
-  var v0 = store.g('view', null); if (v0 === 'wtrack' || v0 === 'flows' || v0 === 'otnt' || v0 === 'idioms' || v0 === 'bnames' || v0 === 'pstudy' || v0 === 'langs' || v0 === 'shome' || v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone' || v0 === 'guide') view = v0;
+  var v0 = store.g('view', null); if (v0 === 'wtrack' || v0 === 'flows' || v0 === 'otnt' || v0 === 'idioms' || v0 === 'bnames' || v0 === 'pstudy' || v0 === 'langs' || v0 === 'shome' || v0 === 'plans' || v0 === 'sermons' || v0 === 'wstudy' || v0 === 'obooks' || v0 === 'account' || v0 === 'reflall' || v0 === 'themes' || v0 === 'topics' || v0 === 'journey' || v0 === 'together' || v0 === 'upacct' || v0 === 'dict' || v0 === 'votd' || v0 === 'prayer' || v0 === 'downloads' || v0 === 'year' || v0 === 'church' || v0 === 'gospel' || v0 === 'praysc' || v0 === 'altar' || v0 === 'maps' || v0 === 'timeline' || v0 === 'phone' || v0 === 'guide' || v0 === 'hcal') view = v0;
   render();
   window.__scriptureUpgrade = 'v16';
 })();

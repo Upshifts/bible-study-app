@@ -1,14 +1,15 @@
 {
- "v": 112,
+ "v": 113,
  "base": 107,
- "name": "9.3",
+ "name": "9.4",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
-  "upgrade.css": "854ce26ed8ac87f9e1a75ee1ba6a4edcf3a9355844ae963f9c483dbbe2ef2f2c",
-  "upgrade.js": "278e85478cfdd85639508faae4cea6687ad49423b5948a24267e44047e38c54b"
+  "upgrade.css": "dd17a3734da92bbcb03d957be11997ceed74a6e94c79dc9951f1679826adda55",
+  "upgrade.js": "08b65089c7b31290918b4ac2e4304113587b170810765d07bb7100616e2350d7"
  },
  "notes": [
-  "Reading plans go in order: each passage counts only after the one before it",
-  "Guided-plan psalms now match the day's reading, with the verse each was chosen for"
+  "The Hebrew calendar, with the feasts, Sabbath times and reminders",
+  "Home shows the Hebrew date and your new year",
+  "My Year in the Word runs from 1 Nisan"
  ]
 }
