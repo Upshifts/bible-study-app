@@ -2893,3 +2893,5 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .hcev.c-story>small{color:#A8322D;display:inline-flex;gap:4px;align-items:center}
 .hcev.jesus h3{color:#8E1F1B}.hcev.jesus blockquote{border-left-color:#A8322D;background:color-mix(in srgb,#A8322D 6%,transparent)}
 .hcwd.c-story circle{stroke:#A8322D}.c-story>button .hcln{border-color:#A8322D}.c-story .hcfd b{color:#A8322D}
+.hcbsave{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;background:#E2B93B!important;color:#1B1F3A!important;opacity:1!important;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.hcbsave:active{transform:translateY(1px)}
