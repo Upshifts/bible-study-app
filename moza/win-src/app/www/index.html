@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=231,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=232,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -2525,7 +2525,7 @@ function rcpFromEntry(id){var e=S.entries.filter(function(x){return x.id==id})[0
  r.pcs=e.pieces?JSON.parse(JSON.stringify(e.pieces)):[{dwt:nv(e.dwt).toFixed(2),wt:e.wt?String(e.wt):"",perc:e.perc?nv(e.perc).toFixed(2):(e.dwt?tr2(e.fwt/e.dwt*100).toFixed(2):""),fwt:nv(e.fwt).toFixed(2)}];
  r.price=String(Math.round((e.price||(e.fwt?Math.abs(e.mzn)/e.fwt:0))/10)*10);r.paid=String(Math.abs(nv(e.mzn)));if(r.val!=null&&e.val!=null)r.val=String(e.val);r.dt=e.date;r.from=String(e.det||"").replace(/\s*@.*$/,"");
  if(e.px){r.w=String(e.px.w);r.d=String(e.px.d);r.r=String(e.px.r)}}
-(function(){var b=document.getElementById("save");if(!b)return;var _o=b.onclick;b.onclick=function(){var ed=typeof EID!="undefined"?EID:0,ty=T,out=_o.apply(this,arguments);if(ed&&ty=="buy"){try{rcpFromEntry(ed);save();rlist()}catch(e){}}return out}})();
+(function(){var b=document.getElementById("save");if(!b)return;var _o=b.onclick;b.onclick=function(){var ed=typeof EID!="undefined"?EID:0,ty=T,mx=0,fx=window.__fx?JSON.parse(JSON.stringify(window.__fx)):null;(S.entries||[]).forEach(function(x){if(x.id>mx)mx=x.id});var out=_o.apply(this,arguments);if(ed&&ty=="buy"){try{rcpFromEntry(ed);save();rlist()}catch(e){}}if(ty=="exp"&&fx){try{fuelKeep(ed,mx,fx)}catch(e){}}return out}})();
 setTimeout(function(){try{if(localStorage.getItem("rfx229")||!(S.receipts||[]).length||!S.entries.length)return;var lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10),n=0;(S.receipts||[]).forEach(function(r){if(!r.eid||r.kind=="tr"||!r.dt||r.dt<lim)return;var e=S.entries.filter(function(x){return x.id==r.eid})[0];if(!e||e.type!="buy"||e.fid)return;var pr=String(Math.round((e.price||(e.fwt?Math.abs(e.mzn)/e.fwt:0))/10)*10);if(Math.abs(nv(r.paid)-Math.abs(nv(e.mzn)))>1||r.price!=pr){rcpFromEntry(e.id);n++}});localStorage.setItem("rfx229","1");if(n){save();rlist();toast("🧾 "+n+" receipt"+(n>1?"s":"")+" corrected to match the Cash Book")}}catch(e){}},15000);
 
 /* ===== v1.4.231: customer copy of each receipt goes to the customer's Hashem app ===== */
@@ -2541,6 +2541,14 @@ function rcSweep(){if(RCQ.busy||!capOn()||!capKey())return;if(!CAP.d){try{capLoa
 (function(){var _v=viewRcp;viewRcp=function(rid){var out=_v.apply(this,arguments);setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==rid})[0];if(r)rcSend(r).then(function(ok){if(ok===2&&rcCust(r))toast("📲 Receipt sent to "+(rcCust(r).name||"the customer")+"'s Hashem app")})}catch(e){}},1200);return out};
  var _p=persist,pt=0;persist=function(){var out=_p.apply(this,arguments);clearTimeout(pt);var id=R&&R.id;pt=setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==id})[0];if(r)rcSend(r)}catch(e){}},2500);return out}})();
 setInterval(rcSweep,10*60000);setTimeout(rcSweep,25000);
+
+/* ===== v1.4.232: fuel litres / price / odometer are kept on the expense itself (and its receipt, car log, Cash Book line) ===== */
+function fuelTag(f){var p=[];if(nv(f.lt)>0)p.push(f2(nv(f.lt))+" L");if(nv(f.km)>0)p.push(f0(nv(f.km))+" km");return p.length?"⛽ "+p.join(" · "):""}
+function fuelKeep(ed,mx,fx){var e=null;if(ed)e=S.entries.filter(function(x){return x.id==ed})[0];else S.entries.forEach(function(x){if(x.id>mx&&x.type=="exp"&&(!e||x.id>e.id))e=x});if(!e)return;
+ e.fuel={lt:fx.lt||"",pp:fx.pp||"",km:fx.km||""};var tg=fuelTag(e.fuel);e.note=String(e.note||"").replace(/\s*⛽[^⛽]*$/,"");if(tg)e.note=(e.note?e.note+" ":"")+tg;
+ (S.receipts||[]).forEach(function(r){if(r.eid==e.id&&r.kind=="exp"){if(fx.lt)r.lt=fx.lt;if(fx.pp)r.pp=fx.pp;r.km=fx.km||r.km||"";if(!r.ft)r.ft=/petrol|gasol/i.test((e.det||"")+" "+(e.note||""))?"Petrol":"Diesel";var cn=e.car?carName(e.car):"";if(cn&&!r.pl)r.pl=cn}});save();try{render()}catch(er){}}
+(function(){var _e2=entRcp;entRcp=function(e){var r=_e2.apply(this,arguments);try{var f=e&&e.fuel;if(r&&f&&e.type=="exp"){if(f.lt&&!r.lt)r.lt=f.lt;if(f.pp&&!r.pp)r.pp=f.pp;if(f.km&&!r.km)r.km=f.km;if(!r.ft)r.ft=/petrol|gasol/i.test((e.det||"")+" "+(e.note||""))?"Petrol":"Diesel";var cn=e.car?carName(e.car):"";if(cn&&!r.pl)r.pl=cn}}catch(x){}return r}})();
+(function(){var _se=startEdit;startEdit=function(id){var out=_se.apply(this,arguments);try{var e=S.entries.filter(function(x){return x.id==id})[0];if(e&&e.type=="exp"&&e.fuel){var n=document.getElementById("f-note");if(n)n.value=String(n.value||"").replace(/\s*⛽[^⛽]*$/,"");setTimeout(function(){if($("fx-l"))$("fx-l").value=e.fuel.lt||"";if($("fx-p"))$("fx-p").value=e.fuel.pp||"";if($("fx-k"))$("fx-k").value=e.fuel.km||"";var f=$("fuelx");if(f)f.style.display="block"},120)}}catch(x){}return out}})();
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -4199,7 +4207,7 @@ function aById(id){return(S.vehicles||[]).filter(function(x){return x.id==id})[0
 function aLog(v,t){return(v.log||[]).filter(function(x){return x.t==t}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id})}
 function aFuel(v){var out=[],eids={};aLog(v,"fuel").forEach(function(x){out.push({id:x.id,d:x.d,l:nv(x.l),c:nv(x.c),km:nv(x.km),full:x.full!==false,n:x.n||"",own:1,eid:x.eid});if(x.eid)eids[x.eid]=1});
  (S.receipts||[]).forEach(function(r){if(r.kind!="exp"||!(nv(r.lt)>0)||(r.eid&&eids[r.eid]))return;var c=carByPlate(r.pl);if(!c||c.id!=v.id)return;out.push({id:"r"+r.id,d:r.dt,l:nv(r.lt),c:nv(r.paid),km:nv(r.km),full:true,n:"Receipt "+(r.no||"")});if(r.eid)eids[r.eid]=1});
- (S.entries||[]).forEach(function(e){if(e.type!="exp"||e.car!=v.id||eids[e.id]||!/fuel|diesel|petrol|combust|gasol/i.test((e.note||"")+" "+(e.det||"")))return;out.push({id:"e"+e.id,d:e.date,l:0,c:Math.abs(e.mzn),km:0,full:false,n:e.det||"Expense"})});
+ (S.entries||[]).forEach(function(e){if(e.type!="exp"||e.car!=v.id||eids[e.id]||!/fuel|diesel|petrol|combust|gasol/i.test((e.note||"")+" "+(e.det||"")))return;out.push({id:"e"+e.id,d:e.date,l:e.fuel?nv(e.fuel.lt):0,c:Math.abs(e.mzn),km:e.fuel?nv(e.fuel.km):0,full:!!(e.fuel&&nv(e.fuel.lt)>0),n:e.det||"Expense"})});
  return out.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0})}
 function aStats(v){var it=aFuel(v),L=0,C=0,CL=0,n=0;it.forEach(function(x){L+=x.l;C+=x.c;if(x.l>0){CL+=x.c;n++}});
  var w=it.filter(function(x){return x.km>0&&x.l>0}).sort(function(a,b){return a.km-b.km}),have=false,lastKm=0,lit=0,cc=0,dist=0,ls=0,cs=0;
@@ -8259,7 +8267,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=231,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=232,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
