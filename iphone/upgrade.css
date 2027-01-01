@@ -2889,3 +2889,7 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .hc{min-width:0;width:100%;flex:1 1 auto;box-sizing:border-box}.hctabs{max-width:100%}
 .hctabs button{width:auto;min-width:0}
 .hcbhome .hcrefs .hcbcel{background:#C0395F;color:#fff;border:0}
+.hckey .c-story{background:#A8322D}.hcc.ev.c-story .hcct{color:#A8322D}.hcc.ev.c-story{border-color:color-mix(in srgb,#A8322D 45%,var(--line))}
+.hcev.c-story>small{color:#A8322D;display:inline-flex;gap:4px;align-items:center}
+.hcev.jesus h3{color:#8E1F1B}.hcev.jesus blockquote{border-left-color:#A8322D;background:color-mix(in srgb,#A8322D 6%,transparent)}
+.hcwd.c-story circle{stroke:#A8322D}.c-story>button .hcln{border-color:#A8322D}.c-story .hcfd b{color:#A8322D}

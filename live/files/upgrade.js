@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 117, n: '9.8', items: ['Days dated in the Bible are now on the Hebrew calendar: the death of Jesus (14 Nisan), his resurrection (16 Nisan), his ascension and the Holy Spirit poured out, the Exodus, the wall of Jerusalem and more, each with its Scripture and how the date is known'] },
       { v: 116, n: '9.7', items: ['Saving a birthday always works or says exactly why not (sign in, finish your profile, or no connection)'] },
       { v: 115, n: '9.6', items: ['Easier to find: Add your birthday on Home, and Birthdays in the menu'] },
       { v: 114, n: '9.5', items: ['Birthdays: enter your date of birth once and the app keeps your Hebrew birthday every year, with a reminder on the day', 'See the birthdays of the people in your groups on Home and in the calendar, and send a blessing to the group in one tap'] },
@@ -10304,6 +10305,7 @@
   (function () {
     var e9 = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var rer = function () { try { render(); } catch (e) {} };
+    try { if (!ICP.hccross) ICP.hccross = '<path d="M12 3v18M7 8h10"/>'; } catch (e) {}
     try { if (!ICP.hcsun) ICP.hcsun = '<path d="M3 18h18M7 21h10M6 14.5a6 6 0 0 1 12 0"/><path d="M12 4v3M4.9 7.9l1.6 1.6M19.1 7.9l-1.6 1.6"/>'; } catch (e) {}
 
     /* ---------- the arithmetic ---------- */
@@ -10354,7 +10356,7 @@
     var hm = function (t) { if (t == null) return '—'; var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
 
     /* ---------- the days ---------- */
-    var CAT = { lord: 'Feasts of the LORD', bible: 'Other days in the Bible', trad: 'Jewish tradition', isr: 'Modern Israel' };
+    var CAT = { lord: 'Feasts of the LORD', story: 'Dated in the Bible', bible: 'Other days in the Bible', trad: 'Jewish tradition', isr: 'Modern Israel' };
     var EV = {}, EVI = {};
     var evYear = function (y) {
       if (EV[y]) return EV[y];
@@ -10400,6 +10402,31 @@
       add(5, sat(5, 9) ? 10 : 9, 'av9', 'Tisha B’Av · Fast of the Fifth Month', 'bible', ['Jeremiah 52:12-13', 'Lamentations 3:22-23', 'Zechariah 8:19'], 'Mourns the burning of the temple by Babylon in the fifth month (Jeremiah 52:12-13), and again by Rome in AD 70. The book of Lamentations is read. Kept from sunset to nightfall.');
       add(5, 15, 'tuav', 'Tu B’Av', 'trad', [], 'A day of joy in Jewish tradition, a day for weddings and matches.');
       add(6, 1, 'elul', 'Forty days of repentance begin', 'trad', ['Joel 2:12-13'], 'From 1 Elul to the Day of Atonement is a season of turning back to God with all the heart (Joel 2:12-13). The shofar is blown on weekday mornings.');
+      // days the Bible dates: 'given' = the verse names the month and day; 'reckoned' = worked out from the text
+      var st = function (m, d, key, n, short, refs, note, kind, jesus) { add(m, d, key, n, 'story', refs, note, { kind: kind, jesus: !!jesus, short: short }); };
+      st(1, 1, 'tab', 'The tabernacle set up', 'Tabernacle', ['Exodus 40:17'], 'In the first month of the second year, on the first day of the month, the tabernacle was reared up (Exodus 40:17).', 'given');
+      st(1, 10, 'lamb', 'The Passover lamb chosen', 'Lamb chosen', ['Exodus 12:3'], 'On the tenth day of the first month every household took a lamb, kept until the fourteenth (Exodus 12:3-6).', 'given');
+      st(1, 10, 'jordan', 'Israel crosses the Jordan', 'Jordan', ['Joshua 4:19'], 'The people came up out of Jordan on the tenth day of the first month and camped at Gilgal (Joshua 4:19).', 'given');
+      st(1, 10, 'entry', 'Jesus rides into Jerusalem (about this day)', 'Palm entry', ['John 12:1', 'John 12:12-13', 'Zechariah 9:9'], 'Jesus came to Bethany six days before the Passover, and the next day rode into Jerusalem (John 12:1, 12). Many date it to 10 Nisan, the day the lambs were chosen; reckoned from John it falls on the 9th or 10th.', 'reckoned', true);
+      st(1, 13, 'haman', 'Haman’s decree written', 'Haman’s decree', ['Esther 3:12'], 'Haman’s letters against the Jews were written on the thirteenth day of the first month (Esther 3:12).', 'given');
+      st(1, 14, 'cross', 'The death of Jesus', 'The cross', ['John 19:14', 'Mark 15:34-37', 'John 19:31', '1 Corinthians 5:7'], 'Jesus was crucified on the preparation of the Passover (John 19:14), the day the Passover lambs were killed, and gave up the ghost at the ninth hour, about three in the afternoon (Mark 15:34-37). The evening this Hebrew day began, he ate the Last Supper with his disciples (Mark 14:17-25). Christ our passover is sacrificed for us (1 Corinthians 5:7).', 'reckoned', true);
+      st(1, 15, 'exodus', 'Israel leaves Egypt', 'Out of Egypt', ['Numbers 33:3'], 'Israel departed from Rameses on the fifteenth day of the first month, the morrow after the passover (Numbers 33:3).', 'given');
+      st(1, 16, 'rise', 'The resurrection of Jesus', 'He is risen', ['Matthew 28:1-6', 'Luke 24:6-7', '1 Corinthians 15:3-4', '1 Corinthians 15:20'], 'He rose on the first day of the week, the third day (Matthew 28:1-6; 1 Corinthians 15:4). Counted from 14 Nisan the third day is 16 Nisan, the day of Firstfruits: Christ the firstfruits of them that slept (1 Corinthians 15:20). Believers who hold he was crucified earlier in the week reckon it a day later.', 'reckoned', true);
+      st(1, 16, 'manna', 'The manna stops', 'Manna stops', ['Joshua 5:11-12'], 'Israel ate the grain of the land the day after the Passover, and the manna ceased on the morrow (Joshua 5:11-12).', 'reckoned');
+      st(1, 24, 'dan', 'Daniel’s vision by the Tigris', 'Daniel 10', ['Daniel 10:4-6'], 'On the four and twentieth day of the first month, by the great river Hiddekel, Daniel saw the man clothed in linen (Daniel 10:4-6).', 'given');
+      st(2, 15, 'sin', 'Israel in the wilderness of Sin: the manna promised', 'Manna', ['Exodus 16:1', 'Exodus 16:4'], 'Israel came to the wilderness of Sin on the fifteenth day of the second month, and the LORD promised bread from heaven (Exodus 16:1-4).', 'given');
+      st(2, 20, 'sinai', 'Israel sets out from Sinai', 'From Sinai', ['Numbers 10:11-12'], 'On the twentieth day of the second month the cloud was taken up from the tabernacle and Israel set out (Numbers 10:11-12).', 'given');
+      st(2, 25, 'asc', 'The ascension of Jesus', 'Ascension', ['Acts 1:3', 'Acts 1:9-11'], 'Jesus showed himself alive for forty days (Acts 1:3), then was taken up (Acts 1:9-11). Forty days counted from 16 Nisan is 25 Iyar.', 'reckoned', true);
+      st(3, 6, 'spirit', 'The Holy Spirit poured out', 'Holy Spirit', ['Acts 2:1-4'], 'When the day of Pentecost was fully come they were all filled with the Holy Ghost (Acts 2:1-4), fifty days from Firstfruits (Leviticus 23:16).', 'reckoned', true);
+      st(3, 23, 'mord', 'Mordecai’s decree written', 'Mordecai', ['Esther 8:9'], 'The king’s scribes wrote Mordecai’s letters on the three and twentieth day of the third month, Sivan (Esther 8:9).', 'given');
+      st(5, 1, 'aaron', 'Aaron dies on Mount Hor', 'Aaron', ['Numbers 33:38'], 'Aaron died on mount Hor in the fortieth year, on the first day of the fifth month (Numbers 33:38).', 'given');
+      st(6, 24, 'hag1', 'Work on the temple begins again', 'Temple work', ['Haggai 1:14-15'], 'Stirred by the LORD, they came and worked on the house of the LORD on the four and twentieth day of the sixth month (Haggai 1:14-15).', 'given');
+      st(6, 25, 'wall', 'The wall of Jerusalem finished', 'Wall done', ['Nehemiah 6:15'], 'The wall was finished on the twenty and fifth day of Elul, in fifty and two days (Nehemiah 6:15).', 'given');
+      st(7, 1, 'ezra', 'Ezra reads the Law to the people', 'Ezra reads', ['Nehemiah 8:2-3'], 'Ezra brought the law before the congregation on the first day of the seventh month and read it from morning until midday (Nehemiah 8:2-3).', 'given');
+      st(7, 24, 'neh9', 'Israel fasts and confesses', 'Confession', ['Nehemiah 9:1-2'], 'On the twenty and fourth day of this month Israel assembled with fasting and confessed their sins (Nehemiah 9:1-2).', 'given');
+      st(9, 24, 'hag2', '“From this day will I bless you”', 'Blessing', ['Haggai 2:18-19'], 'From the four and twentieth day of the ninth month, the day the foundation of the temple was laid, the LORD said: from this day will I bless you (Haggai 2:18-19).', 'given');
+      st(11, 1, 'deut', 'Moses speaks Deuteronomy', 'Deuteronomy', ['Deuteronomy 1:3'], 'In the fortieth year, on the first day of the eleventh month, Moses spoke to Israel all that the LORD had commanded (Deuteronomy 1:3).', 'given');
+      st(pm, 3, 'temple2', 'The second temple finished', 'Temple done', ['Ezra 6:15-16'], 'The house was finished on the third day of the month Adar, and dedicated with joy (Ezra 6:15-16).', 'given');
       // new moons
       for (var m = 1; m <= lastM(y); m++) if (m !== 7) add(m, 1, 'rc', 'New Moon · ' + mName(m, y), 'bible', ['Numbers 10:10', 'Psalms 81:3'], 'The beginning of every month was marked with trumpets over the offerings (Numbers 10:10). Rosh Chodesh, the head of the month.', { rc: true });
       o.sort(function (a, b) { return a.rd - b.rd || (a.rc ? 1 : 0) - (b.rc ? 1 : 0); });
@@ -10495,7 +10522,7 @@
     };
     var nextNY = function (from, kind) { var h = fromRD(from); for (var y = h.y; y <= h.y + 2; y++) { var r = kind === 'nisan' ? toRD(y, 1, 1) : toRD(y, 7, 1); if (r >= from) return { rd: r, y: y }; } return null; };
     var inDays = function (n) { return n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; };
-    var major = function (e) { return (e.cat === 'lord' || (e.cat === 'bible' && !e.rc && e.key !== 'spur')) && (!e.day || e.day === 1); };
+    var major = function (e) { return (e.cat === 'lord' || e.jesus || (e.cat === 'bible' && !e.rc && e.key !== 'spur')) && (!e.day || e.day === 1); };
 
     /* ---------- reminders on the phone (handed to the phone with the Prayer Room's reminders) ---------- */
     window.__hcAlarms = function () {
@@ -10504,7 +10531,7 @@
       upcoming(t0, 370, function (e) {
         if (e.day && e.day !== 1) return false;
         if (e.ny) return R.ny || R.lord;
-        if (e.cat === 'lord') return R.lord;
+        if (e.cat === 'lord' || e.jesus) return R.lord;
         return R.fast && /^(ged|tev|est|tam|av9)$/.test(e.key);
       }).forEach(function (e) {
         var s = sunset(e.rd - 1); if (s == null) return; var at = s - 2 * 3600e3; if (at <= now) return;
@@ -10543,7 +10570,7 @@
       return '<nav class="hctabs" role="tablist">' + T.map(function (t) { return '<button role="tab" aria-selected="' + (HC.tab === t[0]) + '" class="' + (HC.tab === t[0] ? 'on' : '') + '" data-act="hctab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</nav>';
     };
 
-    var catOn = function (e) { var C = SET().cats; return e.cat === 'lord' || C[e.cat]; };
+    var catOn = function (e) { var C = SET().cats; return e.cat === 'lord' || C[e.cat] || (e.cat === 'story' && C.story !== 0); };
 
     var monthView = function () {
       if (HC.y == null) showMonth(selRD());
@@ -10552,21 +10579,21 @@
       var cells = '', lead = dow(r1);
       for (var i = 0; i < lead; i++) cells += '<span class="hcc empty"></span>';
       for (var d = 1; d <= n; d++) {
-        var rd = r1 + d - 1, es = eventsOn(rd).filter(catOn), main = es.filter(function (e) { return !e.rc; })[0] || es[0], gd = dateOf(rd), om = omer(rd), bds = bdaysOn(rd);
+        var rd = r1 + d - 1, es = eventsOn(rd).filter(catOn), main = es.filter(function (e) { return e.jesus; })[0] || es.filter(function (e) { return !e.rc && e.cat !== 'story'; })[0] || es.filter(function (e) { return !e.rc; })[0] || es[0], gd = dateOf(rd), om = omer(rd), bds = bdaysOn(rd);
         cells += '<button class="hcc' + (rd === tr ? ' today' : '') + (rd === sel ? ' sel' : '') + (dow(rd) === 6 ? ' sab' : '') + (main ? ' ev c-' + main.cat + (main.holy ? ' holy' : '') : '') + (es.some(function (e) { return e.rc; }) ? ' rc' : '') + (bds.length ? ' bd' : '') + '" data-act="hcday" data-rd="' + rd + '" aria-label="' + e9(d + ' ' + mName(m, y) + ', ' + gLong(rd) + (main ? ', ' + main.n : '')) + '">' +
           '<span class="hccd">' + d + '</span><span class="hccg">' + (gd.getDate() === 1 || d === 1 ? gd.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : gd.getDate()) + '</span>' + moon(d, 11, 'sm') +
-          (bds.length ? '<span class="hcbc">' + ic('hccake', 11) + '</span>' : '') + (!main && bds.length ? '<span class="hcct bdn">' + e9(bds[0].me ? 'You' : bds[0].name.split(' ')[0]) + '</span>' : main ? '<span class="hcct">' + e9(main.n.split(' · ')[0].replace(/^Feast of /, '').replace(/^Fast of the (\w+) Month$/, 'Fast').replace(/^Unleavened Bread$/, 'Unleavened').replace(/^Day of Atonement$/, 'Atonement')) + '</span>' : om ? '<span class="hcct om">Omer ' + om + '</span>' : '') + '</button>';
+          (bds.length ? '<span class="hcbc">' + ic('hccake', 11) + '</span>' : '') + (!main && bds.length ? '<span class="hcct bdn">' + e9(bds[0].me ? 'You' : bds[0].name.split(' ')[0]) + '</span>' : main ? '<span class="hcct">' + e9(main.short ? main.short : main.n.split(' · ')[0].replace(/^Feast of /, '').replace(/^Fast of the (\w+) Month$/, 'Fast').replace(/^Unleavened Bread$/, 'No leaven').replace(/^Day of Atonement$/, 'Atonement')) + '</span>' : om ? '<span class="hcct om">Omer ' + om + '</span>' : '') + '</button>';
       }
       var pv = prevM(y, m), nx = nextM(y, m);
       return '<section class="hcmon"><div class="hcmh"><button class="ib" data-act="hcmon" data-y="' + pv.y + '" data-m="' + pv.m + '" aria-label="' + e9(mName(pv.m, pv.y)) + '">' + ic('cl', 18) + '</button><div><h2>' + e9(mName(m, y)) + ' ' + y + ' <span lang="he">' + mHeb(m, y) + '</span></h2><small>The ' + ORD(m) + ' month' + (ms ? ' · called ' + e9(ms[0]) + ' in ' + e9(refLabel(ms[1])) : '') + ' · ' + e9(gs) + ' · ' + n + ' days</small></div><button class="ib" data-act="hcmon" data-y="' + nx.y + '" data-m="' + nx.m + '" aria-label="' + e9(mName(nx.m, nx.y)) + '">' + ic('cr', 18) + '</button></div>' +
         ((today().rd < r1 || today().rd >= r1 + n) ? '<button class="hctoday" data-act="hctoday">Back to today</button>' : '') +
         '<div class="hcgrid" role="grid"><span class="hcw">Sun</span><span class="hcw">Mon</span><span class="hcw">Tue</span><span class="hcw">Wed</span><span class="hcw">Thu</span><span class="hcw">Fri</span><span class="hcw sab">Sabbath</span>' + cells + '</div>' +
-        '<p class="hckey"><i class="c-lord"></i>Feasts of the LORD <i class="c-bible"></i>Other days in the Bible <i class="c-trad"></i>Tradition' + (SET().cats.isr ? ' <i class="c-isr"></i>Modern Israel' : '') + '</p></section>' + dayDetail(sel);
+        '<p class="hckey"><i class="c-lord"></i>Feasts of the LORD <i class="c-story"></i>Dated in the Bible <i class="c-bible"></i>Other days in the Bible <i class="c-trad"></i>Tradition' + (SET().cats.isr ? ' <i class="c-isr"></i>Modern Israel' : '') + '</p></section>' + dayDetail(sel);
     };
 
     var evCard = function (e, rd) {
       var v = e.refs[0] ? verses(e.refs[0]) : null;
-      return '<article class="hcev c-' + e.cat + '"><small>' + CAT[e.cat] + (e.len ? ' · day ' + e.day + ' of ' + e.len : '') + (e.holy ? ' · a holy gathering, no ordinary work' : '') + '</small><h3>' + e9(e.n) + '</h3>' + (e.note ? '<p>' + e9(e.note) + '</p>' : '') +
+      return '<article class="hcev c-' + e.cat + (e.jesus ? ' jesus' : '') + '"><small>' + (e.cat === 'story' ? (e.jesus ? ic('hccross', 12) + ' ' : '') + (e.kind === 'given' ? 'Dated in the Bible · the month and day are given in ' + e9(refLabel(e.refs[0])) : 'Dated in the Bible · worked out from ' + e9(refLabel(e.refs[0]))) : CAT[e.cat]) + (e.len ? ' · day ' + e.day + ' of ' + e.len : '') + (e.holy ? ' · a holy gathering, no ordinary work' : '') + '</small><h3>' + e9(e.n) + '</h3>' + (e.note ? '<p>' + e9(e.note) + '</p>' : '') +
         (v ? '<blockquote><p>' + e9(v.t) + '</p><cite>' + e9(refLabel(e.refs[0])) + ' · ' + e9(v.ver) + '</cite></blockquote>' : '') +
         (e.refs.length ? '<div class="hcrefs">' + e.refs.map(function (r) { return '<button data-act="wzgo" data-r="' + e9(r) + '">' + ic('book', 13) + ' ' + e9(refLabel(r)) + '</button>'; }).join('') + '</div>' : '') + '</article>';
     };
@@ -10577,7 +10604,7 @@
       if (om) o += '<div class="hcom"><b>Day ' + om + ' of the Omer</b>' + (om >= 7 ? ' · ' + Math.floor(om / 7) + ' week' + (om >= 14 ? 's' : '') + (om % 7 ? ' and ' + (om % 7) + ' day' + (om % 7 > 1 ? 's' : '') : '') : '') + ' · counting fifty days to the Feast of Weeks (Leviticus 23:15-16)<span class="hcomb"><i style="width:' + Math.round(om / 49 * 100) + '%"></i></span></div>';
       bd.forEach(function (b) { o += '<div class="hcband b-' + b.k + '"><b>' + e9(b.n) + '</b> ' + e9(b.t) + '</div>'; });
       var bdl = bdaysOn(rd); bdl.forEach(function (p) { o += bdCard(p, rd); });
-      es.forEach(function (e) { o += evCard(e, rd); });
+      es.slice().sort(function (a, b) { return (b.jesus ? 1 : 0) - (a.jesus ? 1 : 0); }).forEach(function (e) { o += evCard(e, rd); });
       if (dow(rd) === 6) o += evCard({ cat: 'lord', n: 'The Sabbath', note: 'The seventh day, a sabbath of rest, a holy gathering in all your dwellings (Leviticus 23:3). From sunset on Friday to sunset on the Sabbath.', refs: ['Exodus 20:8-11', 'Leviticus 23:3', 'Mark 2:27-28'] }, rd);
       if (!es.length && !om && dow(rd) !== 6 && !bd.length && !bdl.length) o += '<p class="dim hcnone">No feast or fast on this day.</p>';
       return o + '</section>';
@@ -10624,7 +10651,7 @@
 
     var feastsView = function () {
       var cy = cycleOf(HC.cy != null ? HC.cy : today().rd), tr = today().rd, S = SET();
-      var chips = '<div class="hcchips">' + ['bible', 'trad', 'isr'].map(function (c) { return '<button class="' + (S.cats[c] ? 'on' : '') + '" data-act="hccat" data-c="' + c + '" aria-pressed="' + !!S.cats[c] + '">' + CAT[c] + '</button>'; }).join('') + '</div>';
+      var chips = '<div class="hcchips">' + ['story', 'bible', 'trad', 'isr'].map(function (c) { var on = c === 'story' ? S.cats.story !== 0 : !!S.cats[c]; return '<button class="' + (on ? 'on' : '') + '" data-act="hccat" data-c="' + c + '" aria-pressed="' + on + '">' + CAT[c] + '</button>'; }).join('') + '</div>';
       var L = upcoming(cy.a, cy.b - cy.a, function (e) { return catOn(e) && !e.rc && (!e.day || e.day === 1); });
       var nx = L.filter(function (e) { return e.rd >= tr; })[0];
       return '<section class="hcfeasts"><div class="hcmh"><button class="ib" data-act="hccy" data-d="-1" aria-label="The year before">' + ic('cl', 18) + '</button><div><h2>' + e9(cy.label) + '</h2><small>The feasts of the LORD are always shown · Leviticus 23</small></div><button class="ib" data-act="hccy" data-d="1" aria-label="The year after">' + ic('cr', 18) + '</button></div>' + chips +
@@ -10656,7 +10683,7 @@
         '<h2>Where you are</h2><p class="dim">Sunset times are worked out for this place and shown in your phone’s time.</p><div class="hcrow"><select id="hccity" aria-label="City">' + (L.auto || !CITIES.some(function (c) { return c[0] === L.n; }) ? '<option>' + e9(L.n) + (L.auto ? ' (from your time zone)' : '') + '</option>' : '') + CITIES.map(function (c) { return '<option' + (c[0] === L.n && !L.auto ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select><button data-act="hcgeo">' + ic('pin', 15) + ' Use my location</button></div>' +
         '<h2>Home</h2><label class="hctg"><input type="checkbox" id="hchome"' + (S.home ? ' checked' : '') + '><span><b>Show the Hebrew date on Home</b><small>With the next feast and your new year</small></span></label>' +
         '<h2>Reminders</h2>' + (sg ? '' : '<p class="hcerr">Sign in to set reminders. <button data-act="account">Sign in</button></p>') +
-        tg('lord', 'The feasts of the LORD', 'Passover, Unleavened Bread, Firstfruits, Weeks, Trumpets, Atonement, Tabernacles, the Eighth Day') + tg('ny', 'Both new years', '1 Nisan and 1 Tishri') + tg('fast', 'The fasts', 'Gedaliah, 10 Tevet, Esther, 17 Tammuz, 9 Av') + tg('sab', 'The Sabbath', 'Every Friday, an hour before sunset') + '<label class="hctg"><input type="checkbox" data-hcrem="bday"' + (R.bday !== 0 ? ' checked' : '') + (sg ? '' : ' disabled') + '><span><b>Birthdays</b><small>Yours and the people in your groups, at 7 in the morning</small></span></label>' +
+        tg('lord', 'The feasts of the LORD', 'Passover, Unleavened Bread, Firstfruits, Weeks, Trumpets, Atonement, Tabernacles, the Eighth Day, and the death, resurrection and ascension of Jesus') + tg('ny', 'Both new years', '1 Nisan and 1 Tishri') + tg('fast', 'The fasts', 'Gedaliah, 10 Tevet, Esther, 17 Tammuz, 9 Av') + tg('sab', 'The Sabbath', 'Every Friday, an hour before sunset') + '<label class="hctg"><input type="checkbox" data-hcrem="bday"' + (R.bday !== 0 ? ' checked' : '') + (sg ? '' : ' disabled') + '><span><b>Birthdays</b><small>Yours and the people in your groups, at 7 in the morning</small></span></label>' +
         '<p class="dim small">Feast reminders ring on the eve, two hours before sunset, when the day begins.</p></section>';
     };
 
@@ -10711,7 +10738,7 @@
         case 'hctoday': HC.sel = null; showMonth(today().rd); rer(); return;
         case 'hcgo': HC.sel = +d.rd; showMonth(+d.rd); HC.tab = 'month'; if (view !== 'hcal') { view = 'hcal'; try { sv(); } catch (e) {} } rer(); setTimeout(function () { var x = document.querySelector('.hcdet'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40); return;
         case 'hccy': { var c = cycleOf(HC.cy != null ? HC.cy : today().rd); HC.cy = +d.d > 0 ? c.b + 1 : c.a - 1; rer(); return; }
-        case 'hccat': { var S = SET().cats; S[d.c] = S[d.c] ? 0 : 1; setSet('cats', S); rer(); return; }
+        case 'hccat': { var S = SET().cats; S[d.c] = (d.c === 'story' ? S.story !== 0 : S[d.c]) ? 0 : 1; setSet('cats', S); rer(); return; }
         case 'hcfirst': setSet('first', d.v); HC.cy = null; rer(); syncRem(); return;
         case 'hcgeo':
           if (!navigator.geolocation) { toast('Location is not available here. Choose your city instead.'); return; }

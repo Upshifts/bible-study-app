@@ -1,13 +1,13 @@
 {
- "v": 116,
+ "v": 117,
  "base": 107,
- "name": "9.7",
+ "name": "9.8",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
-  "upgrade.css": "d327c65d58e139d815025ad00d731aa5ccbb037f46b240b68eec28662d667f31",
-  "upgrade.js": "346f615230134e45a06dc76e26932a924d20126727e4126789e7df4fef2412dd"
+  "upgrade.css": "3f95ff9b5bb6d0ddaab6f4ed6912e41b2073c884d7cad5eeff86c4f8cf179ce4",
+  "upgrade.js": "b60796c140ee2f761f117329701cf2bcbdc9e49e921cc1762048d7e0aa1980e9"
  },
  "notes": [
-  "Saving a birthday always works or says why not"
+  "The death and resurrection of Jesus and other days dated in the Bible, on the calendar"
  ]
 }
