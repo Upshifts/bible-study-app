@@ -1,14 +1,14 @@
 {
- "v": 111,
+ "v": 112,
  "base": 107,
- "name": "9.2",
+ "name": "9.3",
  "files": {
-  "upgrade.css": "94c08e70a72281a1bfc37391beb6d4d20cef513d349322c862f2428dcf01fabf",
-  "upgrade.js": "f1ed8b4b2017dcc89461cbbc9ff47562d3ffc45e4254be2a67e9575aed44965f"
+  "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
+  "upgrade.css": "854ce26ed8ac87f9e1a75ee1ba6a4edcf3a9355844ae963f9c483dbbe2ef2f2c",
+  "upgrade.js": "278e85478cfdd85639508faae4cea6687ad49423b5948a24267e44047e38c54b"
  },
  "notes": [
-  "Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter",
-  "Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading",
-  "Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told"
+  "Reading plans go in order: each passage counts only after the one before it",
+  "Guided-plan psalms now match the day's reading, with the verse each was chosen for"
  ]
 }

@@ -2755,3 +2755,4 @@ mark{background:color-mix(in srgb,var(--gold,#b7791f) 35%,transparent);color:inh
 .rvnote{margin:8px 0 0}
 .rvjump{margin-left:8px;border:0;border-radius:9px;padding:2px 10px;background:var(--gold,#b7791f);color:#fff;font:inherit;font-size:12px;cursor:pointer}
 .rvprog span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpwhy{display:block;margin-top:2px;color:var(--gold,#b7791f);font-style:italic}

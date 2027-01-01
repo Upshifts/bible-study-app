@@ -768,7 +768,7 @@
     var p = getPlan(RPR.p); if (!p || !p.days[RPR.d]) return null;
     if (!RP.plans[p.id] && p.guide) { RP.plans[p.id] = { start: day(), items: {}, done: {} }; rpsv(); } // a guided plan starts when you start reading it
     if (!RP.plans[p.id]) return null;
-    var us = dayUnits(p, RPR.d); for (var i = 0; i < us.length; i++) if (us[i].b === cur.b && us[i].c === cur.c) return { p: p, d: RPR.d, u: us[i] };
+    var us = dayUnits(p, RPR.d); for (var i = 0; i < us.length; i++) if (us[i].b === cur.b && us[i].c === cur.c) { var g = orderGate(p, RPR.d, i); return { p: p, d: RPR.d, u: us[i], block: g && !unitRead(p.id, RPR.d, us[i]) ? g.u : null }; }
     return null;
   };
   var rvPct = function () { var tot = 0, got = 0; for (var v = RV.u.v1; v <= RV.u.v2; v++) { tot += RV.words[v]; got += Math.min(RV.words[v], RV.credit[v] || 0); } return tot ? got / tot : 0; };
@@ -776,6 +776,7 @@
   var rvPaint = function () {
     var el = document.getElementById('rvprog'); if (!el || !RV.u) return;
     var pct = Math.round(rvPct() * 100), fin = RV.done;
+    if (RV.block && !fin) { el.className = 'rvprog idle'; el.innerHTML = '<i style="width:0"></i><span>Read ' + esc(RV.block.b.replace(/^Psalms$/, 'Psalm') + ' ' + RV.block.c) + ' first <button type="button" class="rvjump" data-act="rvgo">Go</button></span>'; return; }
     el.className = 'rvprog' + (fin ? ' ok' : RV.idle ? ' idle' : '');
     var miss = []; if (!fin && pct >= 80) for (var v = RV.u.v1; v <= RV.u.v2; v++) if ((RV.credit[v] || 0) < RV.words[v] * 0.6 && !RV.seen[v]) miss.push(v);
     el.innerHTML = '<i style="width:' + (fin ? 100 : pct) + '%"></i><span>' + (fin ? '✓ Read' : RV.idle ? 'Still reading? Tap' : miss.length && miss.length <= 3 ? 'Read v. ' + miss.join(', ') + ' <button type="button" class="rvjump" data-act="rvjump" data-v="' + miss[0] + '">Show me</button>' : 'Reading ' + pct + '%') + '</span>';
@@ -791,13 +792,14 @@
     var T = rvTarget(); if (!T) { if (RV.key) { RV.key = null; RV.u = null; } return; }
     var k = T.p.id + '#' + rvKey(T.d, T.u);
     if (RV.key !== k) {
-      RV.key = k; RV.u = T.u; RV.words = {}; RV.done = unitRead(T.p.id, T.d, T.u) || itemDone(T.p.id, T.d, T.u.k);
+      RV.block = T.block; RV.key = k; RV.u = T.u; RV.words = {}; RV.done = unitRead(T.p.id, T.d, T.u) || itemDone(T.p.id, T.d, T.u.k);
       RV.credit = (RV.store[k] = RV.store[k] || {});
       for (var v = T.u.v1; v <= T.u.v2; v++) RV.words[v] = rvWords(T.u.b, T.u.c, v);
       rvBind(); rvPaint(); return;
     }
     if (!document.getElementById('rvprog')) return;
     if (!RV.obs || !document.querySelector('.vs[data-rvv]')) rvBind();
+    RV.block = T.block; if (RV.block) { rvPaint(); return; }
     if (RV.done || document.hidden) return;
     var mode = rvActive();
     if (!mode) { if (!RV.idle) { RV.idle = true; rvPaint(); } return; }
@@ -818,7 +820,7 @@
   };
   RV.store = {};
   setInterval(rvTick, 1000);
-  var a0rv = act; act = function (k, d) { if (k === 'rvjump') { var el = [].slice.call(document.querySelectorAll('.vs[data-rvv]')).filter(function (x) { return +x.dataset.rvv === +d.v; })[0]; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600); } return; } return a0rv.apply(this, arguments); };
+  var a0rv = act; act = function (k, d) { if (k === 'rvgo') { if (RV.block) openUnit(RV.block); return; } if (k === 'rvjump') { var el = [].slice.call(document.querySelectorAll('.vs[data-rvv]')).filter(function (x) { return +x.dataset.rvv === +d.v; })[0]; if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600); } return; } return a0rv.apply(this, arguments); };
   window.__rv = { state: function () { return RV; }, unitRead: unitRead, firstUnread: firstUnread, rate: function (r) { if (r) RVRATE = r; return RVRATE; } };
 
   /* ---- cover art ---- */
@@ -1018,13 +1020,22 @@
   /* ---- reader integration ---- */
   function dayUnits(p, d) { var o = []; p.days[d].forEach(function (r, k) { (runits(r) || []).forEach(function (u) { o.push({ b: u.b, c: u.c, v1: u.v1, v2: u.v2, k: k, r: r }); }); }); return o; }
   function openUnit(u) { go({ b: u.b, c: u.c, v: u.v1 }, true); }
+  // why a day's psalm was chosen: the strongest cross reference between it and the day's reading
+  function whyOf(p, d, k) {
+    var W = p && p.why && p.why[d]; if (!W) return null; var items = p.days[d]; if (!/^Psalms? /.test(items[k] || '')) return null;
+    var w = k === 0 ? W[0] : k === items.length - 1 ? W[W.length - 1] : null; if (!w) return null;
+    return 'Chosen to go with ' + w[1].replace(/^Psalms /, 'Psalm ') + ' (see ' + w[0].replace(/^Psalms /, 'Psalm ') + ')';
+  }
+  window.__rpWhy = function (pid, d, k) { return whyOf(getPlan(pid), d, k); };
+  // readings go in order: the first passage not yet read, and its place in the day
+  function orderGate(p, d, i) { if (!RP.plans[p.id]) return null; var us = dayUnits(p, d), f = firstUnread(p.id, d); if (!f) return null; var fi = us.indexOf(us.filter(function (x) { return x.b === f.b && x.c === f.c && x.k === f.k; })[0]); return fi >= 0 && i > fi ? { u: us[fi], i: fi } : null; }
   function rpBar(dk) {
     if (!RPR || !RPD) return '';
     var p = getPlan(RPR.p); if (!p || !p.days[RPR.d]) return '';
     var us = dayUnits(p, RPR.d), i = -1; us.forEach(function (u, j) { if (i < 0 && u.b === cur.b && u.c === cur.c) i = j; }); if (i < 0) return '';
     var u = us[i], last = i === us.length - 1, started = !!RP.plans[p.id], dn = started && dayDone(RP.plans[p.id], RPR.d, p);
     var part = u.v1 > 1 || u.v2 < vcnt(u.b, u.c) ? ' · read verses ' + u.v1 + '–' + u.v2 : '';
-    return '<div class="planbar rpbar" role="region" aria-label="Reading plan"><div class="rpbt"><small>' + (dk ? '' : esc(p.title) + ' · ') + 'Day ' + (RPR.d + 1) + ' of ' + p.days.length + (us.length > 1 ? ' · ' + (i + 1) + ' of ' + us.length : '') + '</small><b>' + p.days[RPR.d].map(function (r, k) { return '<span class="' + (k === u.k ? 'cur' : '') + (started && itemDone(p.id, RPR.d, k) ? ' dn' : '') + '">' + rlabel(r) + '</span>'; }).join(', ') + '</b>' + (part ? '<small>' + part.slice(3) + '</small>' : '') + '</div>' +
+    return '<div class="planbar rpbar" role="region" aria-label="Reading plan"><div class="rpbt"><small>' + (dk ? '' : esc(p.title) + ' · ') + 'Day ' + (RPR.d + 1) + ' of ' + p.days.length + (us.length > 1 ? ' · ' + (i + 1) + ' of ' + us.length : '') + '</small><b>' + p.days[RPR.d].map(function (r, k) { return '<span class="' + (k === u.k ? 'cur' : '') + (started && itemDone(p.id, RPR.d, k) ? ' dn' : '') + '">' + rlabel(r) + '</span>'; }).join(', ') + '</b>' + (part ? '<small>' + part.slice(3) + '</small>' : '') + (whyOf(p, RPR.d, u.k) ? '<small class="rpwhy">' + esc(whyOf(p, RPR.d, u.k)) + '</small>' : '') + '</div>' +
       '<div class="row">' + (dk ? '<button class="rpdb" data-act="rpback" aria-label="Back to the plan" title="Back to the plan">' + ic('back', 17) + '</button>' : '<button data-act="rpback">' + ic('back', 14) + ' Plan</button>') + (i > 0 ? '<button data-act="rpstep" data-i="' + (i - 1) + '" aria-label="Previous reading">' + ic('cl', 14) + '</button>' : '') +
       (!last ? '<button class="pri" data-act="rpstep" data-i="' + (i + 1) + '">Next ' + ic('cr', 14) + '</button>' : started ? (dn ? '<button data-act="rpnextday">Next day ' + ic('cr', 14) + '</button>' : '') : '<button class="pri" data-act="rpstart" data-p="' + p.id + '">Start this plan</button>') + '</div>' +
       (started && !dn ? '<div id="rvprog" class="rvprog" role="status" aria-live="polite" title="Each passage is ticked off by itself once you have read it"></div>' : '') + '</div>';
@@ -1086,8 +1097,8 @@
       case 'rpabandon': if (PV.cf !== 'abandon') { PV.cf = 'abandon'; render(); return; } delete RP.plans[d.p]; if (RPR && RPR.p === d.p) { RPR = null; rprsv(); } rpsv(); PV.cf = null; PV.open = null; PV.tab = 'mine'; pvsv(); toast('Plan removed'); render(); return;
       case 'rpday': if (d.on && setDay(d.p, +d.d, true) === false) { var fu3 = firstUnread(d.p, +d.d), pl3 = getPlan(d.p); toast('Read the passage to complete the day. It is ticked off by itself when you finish.'); if (fu3 && pl3) { RPR = { p: d.p, d: +d.d }; rprsv(); openUnit(fu3); } return; } if (!d.on) setDay(d.p, +d.d, false); render(); return;
       case 'rpjump': PV.mk = +d.d; render(); setTimeout(function () { var el = document.getElementById('rpd-' + d.d); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); } }, 30); return;
-      case 'rpread': { if (!p) return; var di = +d.d || 0, us = dayUnits(p, di), k = d.k != null ? +d.k : 0, u = us.filter(function (x) { return x.k === k; })[0] || us[0]; if (!u) return; RPR = { p: p.id, d: di }; rprsv(); openUnit(u); return; }
-      case 'rpstep': { var pp = RPR && getPlan(RPR.p); if (!pp) return; var us2 = dayUnits(pp, RPR.d), to = us2[+d.i], from = us2[+d.i - 1]; if (to) openUnit(to); return; }
+      case 'rpread': { if (!p) return; var di = +d.d || 0, us = dayUnits(p, di), k = d.k != null ? +d.k : 0, u = us.filter(function (x) { return x.k === k; })[0] || us[0]; if (!u) return; var gt = orderGate(p, di, us.indexOf(u)); if (gt) { u = gt.u; toast('Read in order: start with ' + u.b.replace(/^Psalms$/, 'Psalm') + ' ' + u.c); } RPR = { p: p.id, d: di }; rprsv(); openUnit(u); return; }
+      case 'rpstep': { var pp = RPR && getPlan(RPR.p); if (!pp) return; var us2 = dayUnits(pp, RPR.d), to = us2[+d.i]; var gt2 = orderGate(pp, RPR.d, +d.i); if (gt2) { if (gt2.u.b === cur.b && gt2.u.c === cur.c) { toast('Finish reading ' + gt2.u.b.replace(/^Psalms$/, 'Psalm') + ' ' + gt2.u.c + ' first. The bar shows how far you are.'); return; } to = gt2.u; toast('Read in order: ' + to.b.replace(/^Psalms$/, 'Psalm') + ' ' + to.c + ' comes first'); } if (to) openUnit(to); return; }
       case 'rpfinish': { var p2 = RPR && getPlan(RPR.p); if (!p2) return; if (setDay(p2.id, RPR.d, true) === false) { var fu2 = firstUnread(p2.id, RPR.d); toast('Read each passage to finish the day'); if (fu2) openUnit(fu2); return; } var pr2 = prog(p2); toast(pr2.finished ? 'Plan complete — well done!' : 'Day ' + (RPR.d + 1) + ' complete'); render(); return; }
       case 'rpnextday': { var p3 = RPR && getPlan(RPR.p); if (!p3) return; var nd = RPR.d + 1 < p3.days.length ? RPR.d + 1 : RPR.d; RPR = { p: p3.id, d: nd }; rprsv(); openUnit(dayUnits(p3, nd)[0]); return; }
       case 'rpback': { if (RPR) { PV.open = RPR.p; PV.mk = RPR.d; pvsv(); } view = 'plans'; sv(); render(); setTimeout(function () { if (RPR) { var el = document.getElementById('rpd-' + RPR.d); if (el) el.scrollIntoView({ block: 'center' }); } }, 30); return; }
@@ -4654,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 112, n: '9.3', items: ['Reading plans go in order: each passage counts only after the one before it is read, and Next waits until you finish', 'The psalms in the guided plans now match the day\'s reading. The opening psalm goes with the Old Testament, the closing psalm with the New Testament, and each shows the verse it was chosen for'] },
       { v: 111, n: '9.2', items: [["Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter", "plans"], ["Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading", "plans"], ["Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told", "plans"]] },
       { v: 110, n: '9.1', items: [["Updates now apply as soon as you open the app. If you have already started using it, a small “Restart” note appears instead", "home"]] },
       { v: 109, n: '9.0', items: [["Edit a group fast after planning it: name, start date, days, hours and how it ends", "prayer"], ["The person who planned a fast, or a circle leader, can allow any member to edit it, and everyone can comment on a fast", "prayer"], ["Prayer circles: make someone a leader to share the work", "prayer"], ["Reading plans: change the start date of your own plan; group leaders can change a reading group’s start date", "plans"]] },
@@ -11858,7 +11870,7 @@
             ansBox(10 + i, 'Where did you see it? (both of you can answer)') + '</div>';
         }).join('') : '';
       var kidsStory = p.guide === 'kids' && p.kids && p.kids[d];
-      var reads = I.P.all.map(function (it) { var dn = itemDone(p.id, d, it.k); return '<button class="gdread' + (dn ? ' dn' : '') + '" data-act="rpread" data-p="' + p.id + '" data-d="' + d + '" data-k="' + it.k + '" data-g="1">' + (dn ? ic('check', 16) : '<i></i>') + '<span>' + e9(fmtRef(it.r)) + '</span><small>' + e9(title(it.b, it.chs[0])) + (it.chs.length > 1 ? ' …' : '') + '</small></button>'; }).join('');
+      var reads = I.P.all.map(function (it) { var dn = itemDone(p.id, d, it.k); return '<button class="gdread' + (dn ? ' dn' : '') + '" data-act="rpread" data-p="' + p.id + '" data-d="' + d + '" data-k="' + it.k + '" data-g="1">' + (dn ? ic('check', 16) : '<i></i>') + '<span>' + e9(fmtRef(it.r)) + '</span><small>' + e9(title(it.b, it.chs[0])) + (it.chs.length > 1 ? ' …' : '') + '</small>' + (window.__rpWhy && window.__rpWhy(p.id, d, it.k) ? '<small class="rpwhy">' + e9(window.__rpWhy(p.id, d, it.k)) + '</small>' : '') + '</button>'; }).join('');
       var qh = Q.map(function (q, i) {
         var mine = g ? ((GD.ans[i] || []).filter(function (a) { return a.me; })[0] || {}).body || la[i] || '' : la[i] || '';
         var theirs = g ? (GD.ans[i] || []).filter(function (a) { return !a.me; }) : [];
