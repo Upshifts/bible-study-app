@@ -1,13 +1,13 @@
 {
- "v": 115,
+ "v": 116,
  "base": 107,
- "name": "9.6",
+ "name": "9.7",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
   "upgrade.css": "d327c65d58e139d815025ad00d731aa5ccbb037f46b240b68eec28662d667f31",
-  "upgrade.js": "c2d4265995400f0fb5c56de016c7a71b1ca71089e47db8666b7c9a0d66dd4802"
+  "upgrade.js": "346f615230134e45a06dc76e26932a924d20126727e4126789e7df4fef2412dd"
  },
  "notes": [
-  "Add your birthday on Home, and Birthdays in the menu"
+  "Saving a birthday always works or says why not"
  ]
 }

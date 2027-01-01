@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 116, n: '9.7', items: ['Saving a birthday always works or says exactly why not (sign in, finish your profile, or no connection)'] },
       { v: 115, n: '9.6', items: ['Easier to find: Add your birthday on Home, and Birthdays in the menu'] },
       { v: 114, n: '9.5', items: ['Birthdays: enter your date of birth once and the app keeps your Hebrew birthday every year, with a reminder on the day', 'See the birthdays of the people in your groups on Home and in the calendar, and send a blessing to the group in one tap'] },
       { v: 113, n: '9.4', items: ['The Hebrew calendar: today\'s Hebrew date (the day begins at sunset where you are), the months with the moon, the feasts of the LORD and other Bible days with their Scripture, the Omer count, Sabbath times, a year wheel, a date converter and reminders', 'Home shows the Hebrew date, the next feast and your new year', 'My Year in the Word now runs from 1 Nisan, the first month (Exodus 12:2), not from 1 January'] },
@@ -10821,13 +10822,13 @@
       } else {
         var c = HC.bform || (M ? { born: M.born, after: M.after, share: M.share !== false, showYear: !!M.showYear } : { born: '', after: false, share: true, showYear: false });
         var pv = c.born ? hebOfBirth(c.born, c.after) : null;
-        o += (sg ? '' : '<p class="hcerr">Sign in to save your birthday. <button data-act="account">Sign in</button></p>') +
+        o += (HC.berr ? '<p class="hcerr" role="alert">' + e9(HC.berr) + (HC.berrAct ? ' <button data-act="account">' + e9(HC.berrAct) + '</button>' : '') + '</p>' : '') +
           '<form data-hcform="b" class="hcf"><label>Your date of birth<input type="date" id="hcbborn" value="' + e9(c.born || '') + '" max="' + ymdL(new Date()) + '" min="1900-01-01" required></label>' +
           '<label class="hcck"><input type="checkbox" id="hcbafter"' + (c.after ? ' checked' : '') + '> I was born after sunset</label><small class="dim">The Hebrew day begins at sunset, so a birth in the evening falls on the next Hebrew date.</small>' +
           (pv ? '<p class="hcbpv">Your Hebrew birthday: <b>' + e9(pv.d + ' ' + mName(pv.m, pv.y)) + '</b> (born ' + e9(hLabel(pv)) + ')</p>' : '') +
           '<label class="hcck"><input type="checkbox" id="hcbshare"' + (c.share ? ' checked' : '') + '> Let the people in my groups see it</label>' +
           '<label class="hcck"><input type="checkbox" id="hcbyear"' + (c.showYear ? ' checked' : '') + '> Show my age too</label>' +
-          '<div class="hcrow"><button class="pri" type="submit"' + (sg ? '' : ' disabled') + '>Save my birthday</button>' + (M ? '<button type="button" data-act="hcbcancel">Cancel</button>' : '') + '</div></form>';
+          '<div class="hcrow"><button class="pri" type="submit"' + (HC.bbusy ? ' disabled' : '') + '>' + (HC.bbusy ? 'Saving…' : 'Save my birthday') + '</button>' + (M ? '<button type="button" data-act="hcbcancel">Cancel</button>' : '') + '</div></form>';
       }
       var L = comingUp(tr, 400).filter(function (x) { return !x.p.me; });
       o += '<h2>Birthdays in my groups</h2>';
@@ -10887,7 +10888,7 @@
     act = function (a, d) {
       d = d || {};
       switch (a) {
-        case 'hcbedit': HC.bedit = true; HC.bform = null; rer(); return;
+        case 'hcbedit': HC.bedit = true; HC.bform = null; HC.berr = ''; rer(); return;
         case 'hcbdays': act('hcal', { t: 'bday' }); setTimeout(function () { var i = document.getElementById('hcbborn'); if (i) i.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); return;
         case 'hcbno': lss('hc_bdno', 1); rer(); toast('You can add it any time under Birthdays in the menu'); return;
         case 'hcbcancel': HC.bedit = false; HC.bform = null; rer(); return;
@@ -10915,14 +10916,33 @@
       var t = e.target; if (!t || view !== 'hcal' || HC.tab !== 'bday') return;
       if (/^hcb(born|after|share|year)$/.test(t.id)) { HC.bform = { born: (document.getElementById('hcbborn') || {}).value || '', after: !!(document.getElementById('hcbafter') || {}).checked, share: !!(document.getElementById('hcbshare') || {}).checked, showYear: !!(document.getElementById('hcbyear') || {}).checked }; if (t.id === 'hcbborn' || t.id === 'hcbafter') rer(); }
     });
+    var accState = function () { try { return ACC.state; } catch (e) { return 'guest'; } };
+    var bLog = function (m) { try { if (window.__errAdd) window.__errAdd('birthday: ' + m + ' · state=' + accState() + ' · session=' + !!(window.__manna && window.__manna.session && window.__manna.session())); } catch (e) {} };
+    var bFail = function (msg, actLabel) { HC.bbusy = false; HC.berr = msg; HC.berrAct = actLabel || ''; rer(); };
+    var saveB = function (M, tries) {
+      var st = accState();
+      if (st === 'checking' && (tries || 0) < 10) { setTimeout(function () { saveB(M, (tries || 0) + 1); }, 500); return; } // the sign-in is still being checked
+      if (st === 'guest' || st === 'local' || st === 'checking') { bFail('Sign in to your Upshifts account to save your birthday.', 'Sign in'); return; }
+      if (st === 'noprofile') { bFail('Finish your profile first, then save your birthday.', 'Finish my profile'); return; }
+      store.s('hcbday', M);
+      sendMine(M).then(function () {
+        HC.bbusy = false; HC.berr = ''; HC.bedit = false; HC.bform = null; rer(); syncRem(); fetchGroups(true);
+        toast('Saved. Your Hebrew birthday is ' + M.h.d + ' ' + mName(M.h.m, M.h.y));
+      }, function (err) {
+        var why = String((err && (err.message || err)) || 'unknown'); bLog('save failed: ' + why);
+        if (/signed-out|JWT|401|not signed/i.test(why)) { bFail('Your sign-in has expired on this phone. Sign in again, then tap Save.', 'Sign in'); return; }
+        if (/bad/i.test(why)) { bFail('That date could not be saved. Check the date of birth and try again.'); return; }
+        bFail('It could not reach the server just now. Check the internet connection and tap Save again. It is kept on this phone meanwhile.');
+      });
+    };
     document.addEventListener('submit', function (e) {
       var f = e.target.closest && e.target.closest('[data-hcform="b"]'); if (!f) return; e.preventDefault(); e.stopImmediatePropagation();
       var born = (document.getElementById('hcbborn') || {}).value || '', after = !!(document.getElementById('hcbafter') || {}).checked;
-      var h = hebOfBirth(born, after); if (!h || born > ymdL(new Date()) || born < '1900-01-01') { toast('Choose your date of birth.'); return; }
-      var M = { born: born, after: after, h: h, share: !!(document.getElementById('hcbshare') || {}).checked, showYear: !!(document.getElementById('hcbyear') || {}).checked, pend: 1 };
-      store.s('hcbday', M); if (!myB()) return; // not signed in: the account prompt has been shown
-      HC.bedit = false; HC.bform = null; rer(); syncRem();
-      sendMine(M).then(function () { toast('Saved. Your Hebrew birthday is ' + h.d + ' ' + mName(h.m, h.y)); rer(); }, function () { toast('Saved on this phone. It will be sent to your account when you are online.'); });
+      HC.bform = { born: born, after: after, share: !!(document.getElementById('hcbshare') || {}).checked, showYear: !!(document.getElementById('hcbyear') || {}).checked };
+      var h = hebOfBirth(born, after);
+      if (!h || born > ymdL(new Date()) || born < '1900-01-01') { bFail('Choose your date of birth (from 1900 to today).'); bLog('bad date "' + born + '"'); return; }
+      HC.bbusy = true; HC.berr = ''; rer();
+      saveB({ born: born, after: after, h: h, share: HC.bform.share, showYear: HC.bform.showYear, pend: 1 });
     }, true);
     window.__hcal = { bdayIn: bdayIn, nextBday: nextBday, hebOfBirth: hebOfBirth, people: people, fetchGroups: fetchGroups, fromRD: fromRD, toRD: toRD, rdOf: rdOf, dateOf: dateOf, leap: leap, mLen: mLen, lastM: lastM, events: evYear, eventsOn: eventsOn, omer: omer, sunset: sunset, today: today, heNum: heNum, mName: mName, verses: verses, loc: loc, MS: MS };
   })();
