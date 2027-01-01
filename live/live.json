@@ -1,13 +1,14 @@
 {
- "v": 118,
+ "v": 119,
  "base": 107,
- "name": "9.9",
+ "name": "10.0",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
   "upgrade.css": "b8411f4affa9963b48c26982e4efd20a45ab5140a56697ae26148330703df030",
-  "upgrade.js": "a2f1bb526b55f0158ee1cae7c9c72d114e867a5ace6b223a715bba81060beb60"
+  "upgrade.js": "f088394c485970fed5e243851737edf8b8025eda8699ea1173a40236d8b5568f"
  },
  "notes": [
-  "Save my birthday works on every phone"
+  "Today’s verse follows the Hebrew calendar and changes at sunset",
+  "The word of the day changes at sunset too"
  ]
 }

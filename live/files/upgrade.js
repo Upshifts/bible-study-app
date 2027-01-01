@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 119, n: '10.0', items: ['Today’s verse follows the Hebrew calendar: it changes at sunset, the year runs from 1 Nisan with no repeats, and it marks the feasts, the days of Jesus (his death on 14 Nisan, resurrection on 16 Nisan, ascension, the Holy Spirit poured out), the Omer count, the Three Weeks and the forty days of repentance. The 1 January days (New Year’s Day, Christmas, Easter and world days) are gone', 'The word of the day also changes at sunset'] },
       { v: 118, n: '9.9', items: ['The Save my birthday button works on every phone, and is easier to see'] },
       { v: 117, n: '9.8', items: ['Days dated in the Bible are now on the Hebrew calendar: the death of Jesus (14 Nisan), his resurrection (16 Nisan), his ascension and the Holy Spirit poured out, the Exodus, the wall of Jerusalem and more, each with its Scripture and how the date is known'] },
       { v: 116, n: '9.7', items: ['Saving a birthday always works or says exactly why not (sign in, finish your profile, or no connection)'] },
@@ -5642,6 +5643,9 @@
       jesus: ['Jesus', ['i-am-the-light', 'the-good-shepherd', 'the-vine-and-the-branches'], 'John 8:12|John 10:11|John 6:35|Colossians 1:15|Hebrews 1:3|Philippians 2:10-11|John 1:14|Revelation 1:8|Matthew 1:21|Hebrews 12:2|John 15:5|Revelation 22:13|John 10:9|John 14:9']
     },
     seasons: {
+      omer: ['Counting the Omer', 'Fifty days from Firstfruits to the Feast of Weeks', ['the-empty-tomb', 'he-is-risen', 'breakfast-on-the-beach', 'rain-and-harvest'], '1 Corinthians 15:20|Romans 6:4|1 Corinthians 15:57|Romans 6:9|Luke 24:34|John 20:20|Revelation 1:18|Colossians 3:1|John 20:28|Luke 24:32|Acts 2:24|Romans 4:25|Acts 4:33|1 Corinthians 15:3-4|Ephesians 1:19-20|Hebrews 13:20-21|Luke 24:5-6|Mark 16:6|John 20:21|Acts 1:3|Hosea 6:2|Psalms 16:10|Job 19:25|Romans 14:9|1 Thessalonians 4:14|2 Timothy 1:10|Revelation 5:12|John 14:19|Acts 10:40|1 Peter 3:18|Philippians 2:9|Colossians 2:12|Ephesians 2:6|Romans 8:34|Hebrews 7:25|John 10:18|Luke 24:46|John 21:12|John 20:29|1 Peter 1:3|Romans 8:11|John 11:25-26|1 Corinthians 15:22|Psalms 118:22-23|Acts 3:15|Revelation 1:5|Matthew 28:20|Romans 1:4|Leviticus 23:15-16|Deuteronomy 16:9-10'],
+      t40: ['Forty days of repentance', 'From 1 Elul to the Day of Atonement', ['praying-hands', 'the-prodigal-son-comes-home', 'praying-in-the-garden'], 'Joel 2:13|Psalms 51:10|Psalms 51:17|Isaiah 58:6|2 Chronicles 7:14|Psalms 139:23-24|Isaiah 55:7|Hosea 6:1|Lamentations 3:40|Psalms 32:5|Psalms 25:7|Luke 15:20|Luke 18:13|Psalms 42:1|Matthew 5:6|James 4:8|Isaiah 55:6|Micah 7:18|Psalms 51:2|Hosea 14:2|Psalms 27:8|Psalms 27:4|1 John 1:9|Acts 3:19|Isaiah 1:18|Psalms 103:12|Psalms 86:5|Ezekiel 36:26|Jeremiah 29:13|Psalms 130:3-4|Proverbs 28:13|2 Corinthians 7:10|Psalms 34:18|Luke 15:7|Romans 2:4|Isaiah 30:15|Joel 2:12|Psalms 85:8|Malachi 3:7|Psalms 24:3-4'],
+      w3: ['The Three Weeks', 'Mourning for Jerusalem, from 17 Tammuz to 9 Av', ['solomons-temple', 'nehemiah-rebuilds-the-wall', 'the-new-jerusalem'], 'Lamentations 3:22-23|Psalms 137:5-6|Isaiah 40:1-2|Psalms 122:6|Isaiah 61:3|Nehemiah 1:3-4|Psalms 51:18|Zechariah 8:19|Luke 19:41-42|Isaiah 62:1|Psalms 126:5-6|Joel 2:25|Isaiah 52:9|Revelation 21:2|Lamentations 5:21|Psalms 102:13|Jeremiah 31:13|Isaiah 66:10|Psalms 147:2|Amos 9:11'],
       advent: ['Advent', 'The weeks before Christmas, waiting for the coming of Christ', ['camels-follow-the-star', 'journey-to-bethlehem', 'isaiahs-vision', 'angel-gabriel-and-mary'], 'Isaiah 9:2|Isaiah 40:3|Isaiah 40:5|Isaiah 11:1|Micah 5:2|Malachi 3:1|Jeremiah 23:5|Isaiah 60:1|Isaiah 35:4|Isaiah 52:7|Luke 1:31|Luke 1:37|Luke 1:46-47|Luke 1:68|Luke 1:78-79|Matthew 1:23|Romans 13:12|Galatians 4:4-5|Titus 2:13|Revelation 22:20|Psalms 130:6|Numbers 24:17|Genesis 49:10|Isaiah 7:14|Haggai 2:7|Isaiah 40:9|Luke 1:38|Isaiah 61:1'],
       xmas: ['Christmastide', 'The twelve days of Christmas', ['the-nativity', 'shepherds-night', 'angels-sing-glory', 'baby-in-the-manger', 'the-wise-men'], 'Luke 2:14|John 1:14|Luke 2:7|Matthew 2:10|Luke 2:19|Luke 2:20|Philippians 2:7|2 Corinthians 8:9|1 Timothy 3:16|John 1:9|Luke 2:30-32|Hebrews 2:14|Galatians 4:4|John 1:12'],
       lent: ['Lent', 'Forty days of repentance and preparation before Easter', ['praying-in-the-garden', 'the-crown-of-thorns', 'the-old-rugged-cross', 'the-prodigal-son-comes-home'], 'Joel 2:13|Psalms 51:10|Psalms 51:17|Isaiah 58:6|Matthew 6:17-18|Luke 9:23|2 Chronicles 7:14|Psalms 139:23-24|Isaiah 55:7|Hosea 6:1|Lamentations 3:40|Psalms 32:5|Philippians 3:10|John 12:24|Isaiah 53:3|Isaiah 53:6|Hebrews 12:1-2|Psalms 25:7|Luke 15:20|Luke 18:13|Psalms 42:1|Matthew 5:6|James 4:8|Romans 5:6|1 Peter 2:24|Galatians 6:14|John 3:14-15|Zechariah 12:10|Isaiah 50:6|Luke 22:42|John 13:1|Psalms 31:5|Mark 8:36|Matthew 4:10|Psalms 103:13-14|Isaiah 1:18|Psalms 34:18|Hosea 14:1|Psalms 86:5|Jonah 3:10|Romans 6:6|Luke 4:4|Matthew 16:26'],
@@ -5661,94 +5665,55 @@
     var heb = function (d) { if (!HF) return null; try { var p = HF.formatToParts(d), o = {}; p.forEach(function (x) { o[x.type] = x.value; }); return { m: (o.month || '').replace('Adar II', 'Adar').replace('Tishrei', 'Tishri').replace('Tamuz', 'Tammuz'), d: +o.day, raw: o.month }; } catch (e) { return null; } };
     var MZ = (function () { try { return /Maputo/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; } })();
     var O = function (title, note, refs, pics, rank) { return { title: title, note: note, refs: split(refs), pics: pics, rank: rank || 2 }; };
+    // the day's verse follows the Hebrew calendar (section 98): its feasts, the days the Bible dates, and its seasons.
+    // d is the Gregorian date whose daytime is that Hebrew day; the app moves to the next day's verse at sunset.
+    var DVH = {
+      nyn: ['The new year · 1 Nisan', 'This month shall be unto you the beginning of months (Exodus 12:2).', 'Exodus 12:2|Isaiah 43:19|Lamentations 3:22-23|2 Corinthians 5:17|Psalms 65:11|Revelation 21:5', ['butterfly-of-new-life', 'let-there-be-light'], 1],
+      rh: ['Feast of Trumpets', 'The first day of the seventh month: a memorial of blowing of trumpets (Leviticus 23:24).', 'Leviticus 23:24|Numbers 29:1|Psalms 81:3|1 Corinthians 15:52|1 Thessalonians 4:16|Psalms 47:5', ['seven-trumpets', 'gideons-trumpets'], 1],
+      rh2: ['Feast of Trumpets · second day', 'Rosh Hashanah is kept for two days.', 'Psalms 47:5|Psalms 98:6|Psalms 89:15|Isaiah 27:13', ['seven-trumpets'], 2],
+      ged: ['Fast of Gedaliah', 'The fast of the seventh month (Zechariah 8:19).', 'Zechariah 8:19|Joel 2:12-13|Psalms 51:10|Jeremiah 42:10', ['praying-hands'], 2],
+      yk: ['Day of Atonement', 'The one day the high priest entered the most holy place (Leviticus 16). Christ entered once for all (Hebrews 9:12).', 'Hebrews 9:12|Leviticus 16:30|Leviticus 16:34|Hebrews 10:12|Leviticus 23:27|Isaiah 53:5|1 John 1:9|Romans 3:25', ['ark-of-the-covenant', 'the-high-priest'], 1],
+      suk: ['Feast of Tabernacles', 'Seven days in booths, remembering God’s care in the wilderness (Leviticus 23:42-43).', 'Leviticus 23:42-43|John 1:14|John 7:37-38|Revelation 21:3|Nehemiah 8:17|Zechariah 14:16|Isaiah 12:3|Psalms 118:25|Exodus 40:34|Deuteronomy 16:14', ['the-tabernacle-camp'], 1],
+      sa: ['The Eighth Day', 'A holy gathering straight after Tabernacles; the Torah reading ends and begins again.', 'Leviticus 23:36|Psalms 119:97|Psalms 119:162|Psalms 19:10', ['the-ten-commandments', 'open-bible'], 1],
+      st: ['Rejoicing in the Law', 'The yearly reading of the five books of Moses ends and begins again.', 'Psalms 119:97|Psalms 119:162|Psalms 19:10|Joshua 1:8', ['open-bible'], 3],
+      han: ['Hanukkah · Feast of Dedication', 'Eight days of lights. Jesus was in the temple at this feast (John 10:22-23).', 'John 10:22-23|John 8:12|John 1:5|Matthew 5:14|Psalms 18:28|Daniel 11:32|Psalms 119:105|Isaiah 60:1|1 John 1:7|Psalms 36:9|2 Corinthians 4:6', ['the-golden-lampstand'], 2],
+      tev: ['Fast of the tenth month', 'The siege of Jerusalem began on the tenth day of the tenth month (2 Kings 25:1).', '2 Kings 25:1|Zechariah 8:19|Psalms 46:1|Isaiah 40:1', ['solomons-temple'], 2],
+      tub: ['Tu BiShvat', 'The new year for trees.', 'Psalms 1:3|Jeremiah 17:8|Leviticus 19:23-25|Psalms 104:16', ['plants-and-trees', 'tree-of-life'], 3],
+      est: ['Fast of Esther', 'Esther asked the Jews to fast before she went to the king (Esther 4:16).', 'Esther 4:16|Esther 4:14', ['queen-esther'], 2],
+      pur: ['Purim', 'God saved the Jews from Haman’s plot (Esther 9:20-22).', 'Esther 9:22|Esther 8:16|Psalms 121:4|Esther 9:20-21', ['queen-esther'], 1],
+      spur: ['Shushan Purim', 'Purim as kept in walled cities (Esther 9:18).', 'Esther 9:18|Psalms 124:8', ['queen-esther'], 2],
+      pes: ['Passover', 'The Passover lamb was killed on the fourteenth at evening (Leviticus 23:5). Christ our passover is sacrificed for us (1 Corinthians 5:7).', 'Exodus 12:13|1 Corinthians 5:7|Leviticus 23:5|John 1:29|Exodus 12:14', ['the-passover-door'], 1],
+      ub: ['Feast of Unleavened Bread', 'Seven days of unleavened bread, remembering the rescue from Egypt (Leviticus 23:6).', 'Exodus 12:14|Exodus 15:2|Exodus 14:13|Deuteronomy 16:3|Exodus 15:11|Luke 22:15|Exodus 6:6|Psalms 114:1-2|1 Corinthians 5:8|Leviticus 23:6', ['crossing-the-red-sea', 'the-passover-door'], 2],
+      ff: ['Firstfruits', 'The first sheaf of the harvest was waved before the LORD (Leviticus 23:11).', '1 Corinthians 15:20|Leviticus 23:10-11', ['rain-and-harvest'], 1],
+      ps2: ['Second Passover', 'A second Passover for those who could not keep the first (Numbers 9:10-11).', 'Numbers 9:10-11|Numbers 9:14', ['the-passover-door'], 3],
+      shav: ['Feast of Weeks · Pentecost', 'Fifty days from Firstfruits (Leviticus 23:16). The Holy Spirit was poured out on this feast (Acts 2:1-4).', 'Acts 2:1|Acts 2:4|Exodus 20:2|Jeremiah 31:33|Leviticus 23:16|Deuteronomy 16:10|Joel 2:28', ['pentecost-flames', 'mount-sinai'], 1],
+      tam: ['Fast of the fourth month', 'The walls of Jerusalem were broken through (Jeremiah 52:6-7). The Three Weeks begin.', 'Zechariah 8:19|Jeremiah 52:6-7|Lamentations 1:1|Psalms 46:1', ['nehemiah-rebuilds-the-wall'], 2],
+      av9: ['Tisha B’Av', 'Mourning for the burning of the temple (Jeremiah 52:12-13).', 'Lamentations 3:22-23|Luke 19:41|Lamentations 5:21|Jeremiah 52:12-13|Isaiah 40:1', ['solomons-temple'], 1],
+      tuav: ['Tu B’Av', 'A day of joy.', 'Song of Solomon 2:11-12|Psalms 30:11|Jeremiah 31:13', ['love-is-patient'], 3],
+      elul: ['The month of Elul', 'Forty days of turning back to God begin.', 'Psalms 27:8|Psalms 27:4|Song of Solomon 6:3|Joel 2:12-13', ['praying-hands'], 2],
+      entry: ['Jesus rides into Jerusalem', 'Six days before the Passover he came to Bethany, and the next day rode into Jerusalem (John 12:1, 12).', 'Zechariah 9:9|John 12:13|Psalms 118:26', ['palm-sunday'], 0.5],
+      cross: ['The death of Jesus', 'He was crucified on the preparation of the Passover, when the lambs were killed (John 19:14).', 'John 19:30|Isaiah 53:5|1 Corinthians 5:7|1 Peter 2:24', ['the-old-rugged-cross', 'three-crosses-on-the-hill'], 0.5],
+      rise: ['The resurrection of Jesus', 'The third day, the first day of the week, the day of Firstfruits: he is risen (Matthew 28:6).', 'Matthew 28:6|Luke 24:6|1 Corinthians 15:20|1 Corinthians 15:4', ['he-is-risen', 'the-empty-tomb'], 0.5],
+      asc: ['The ascension of Jesus', 'After forty days he was taken up (Acts 1:3, 9).', 'Acts 1:11|Acts 1:9|Luke 24:51', ['jesus-goes-up-to-heaven'], 0.5],
+      spirit: ['The Holy Spirit poured out', 'On the day of Pentecost they were all filled with the Holy Ghost (Acts 2:1-4).', 'Acts 2:4|Acts 2:1|Joel 2:28', ['pentecost-flames'], 0.5],
+      rc: ['New Moon', 'The beginning of the month (Numbers 10:10).', 'Psalms 81:3|Numbers 10:10|Psalms 104:19|Isaiah 66:23|Genesis 1:14|Psalms 8:3', ['sun-moon-and-stars'], 3]
+    };
+    var DVP = { cross: ['the-old-rugged-cross', 'three-crosses-on-the-hill'], rise: ['he-is-risen', 'the-empty-tomb'], entry: ['palm-sunday'], asc: ['jesus-goes-up-to-heaven'], spirit: ['pentecost-flames'], lamb: ['worthy-is-the-lamb', 'the-passover-door'], exodus: ['crossing-the-red-sea'], jordan: ['crossing-the-red-sea'], tab: ['the-tabernacle-camp'], sin: ['manna-from-heaven'], manna: ['manna-from-heaven'], wall: ['nehemiah-rebuilds-the-wall'], ezra: ['open-bible'], haman: ['queen-esther'], mord: ['queen-esther'], dan: ['daniel-in-the-lions-den'], sinai: ['pillar-of-cloud-and-fire', 'mount-sinai'], aaron: ['the-high-priest'], hag1: ['solomons-temple'], hag2: ['solomons-temple'], temple2: ['solomons-temple'], neh9: ['praying-hands'], deut: ['the-ten-commandments'] };
+    var first = function (t) { var m = /^(.+?[.!?])(\s|$)/.exec(t || ''); return m ? m[1] : (t || ''); };
     var observe = function (d) {
-      var y = d.getFullYear(), E = easter(y), de = diff(d, E), m = d.getMonth() + 1, day = d.getDate(), dow = d.getDay(), L = [];
-      var xm = new Date(y, 11, 25), adv1 = addD(xm, -(xm.getDay() || 7) - 21), da = diff(d, adv1);
-      // Christian year
-      if (da >= 0 && da <= 21 && da % 7 === 0) { var AW = [['First', 'hope', 'Isaiah 9:2|Romans 15:13|Isaiah 40:31'], ['Second', 'peace', 'Isaiah 9:6|Luke 1:79|Isaiah 26:3'], ['Third', 'joy', 'Luke 2:10|Isaiah 35:10|Philippians 4:4'], ['Fourth', 'love', 'John 3:16|1 John 4:9|Matthew 1:23']][da / 7]; L.push(O(AW[0] + ' Sunday of Advent', 'Today many churches light the Advent candle of ' + AW[1] + '.', AW[2], ['camels-follow-the-star', 'journey-to-bethlehem', 'i-am-the-light'], 1)); }
-      if (de === -46) L.push(O('Ash Wednesday', 'Lent begins today: forty days of turning back to God before Easter.', 'Joel 2:12|Psalms 51:1|Genesis 3:19', ['praying-hands'], 1));
-      if (de === -7) L.push(O('Palm Sunday', 'Jesus rides into Jerusalem on a donkey, and the crowds wave palm branches.', 'Matthew 21:9|Zechariah 9:9|John 12:13', ['palm-sunday'], 1));
-      if (de === -6) L.push(O('Monday of Holy Week', 'Jesus clears the temple.', 'Mark 11:17|Isaiah 56:7', ['solomons-temple'], 1));
-      if (de === -5) L.push(O('Tuesday of Holy Week', 'Jesus teaches in the temple courts in his last days before the cross.', 'Matthew 22:37-38|Mark 12:30', ['open-bible'], 1));
-      if (de === -4) L.push(O('Wednesday of Holy Week', 'A woman anoints Jesus at Bethany, preparing him for burial.', 'Mark 14:8-9|Matthew 26:13', ['mary-and-martha'], 1));
-      if (de === -3) L.push(O('Maundy Thursday', 'The Last Supper: Jesus washes his disciples’ feet and gives the bread and the cup.', 'John 13:34|Luke 22:19|Matthew 26:39', ['the-last-supper', 'jesus-washes-feet', 'bread-and-cup'], 1));
-      if (de === -2) L.push(O('Good Friday', 'The day Jesus was crucified.', 'John 19:30|Isaiah 53:5|Luke 23:34', ['three-crosses-on-the-hill', 'the-old-rugged-cross'], 1));
-      if (de === -1) L.push(O('Holy Saturday', 'The quiet day: the body of Jesus lies in the tomb.', '1 Peter 3:18|Matthew 27:66|Psalms 16:10', ['the-empty-tomb'], 1));
-      if (de === 0) L.push(O('Easter Sunday', 'Christ is risen. The tomb is empty.', 'Matthew 28:6|Luke 24:6|1 Corinthians 15:20', ['he-is-risen', 'the-empty-tomb'], 1));
-      if (de === 39) L.push(O('Ascension Day', 'Forty days after Easter, Jesus is taken up into heaven.', 'Acts 1:11|Acts 1:9|Luke 24:51', ['jesus-goes-up-to-heaven'], 1));
-      if (de === 49) L.push(O('Pentecost', 'The Holy Spirit comes on the disciples as tongues of fire.', 'Acts 2:4|Acts 2:1-2|Joel 2:28', ['pentecost-flames'], 1));
-      if (de === 56) L.push(O('Trinity Sunday', 'One God: Father, Son and Holy Spirit.', 'Matthew 28:19|2 Corinthians 13:14|Matthew 3:16-17', ['jesus-is-baptised'], 1));
-      if (m === 12 && day === 24) L.push(O('Christmas Eve', 'Tonight Christians remember the birth of Jesus in Bethlehem.', 'Luke 2:7|Luke 2:4-5|Isaiah 9:6', ['no-room-at-the-inn', 'journey-to-bethlehem'], 1));
-      if (m === 12 && day === 25) L.push(O('Christmas Day', 'The birth of Jesus Christ.', 'Luke 2:10-11|Isaiah 9:6|John 3:16', ['the-nativity', 'baby-in-the-manger'], 1));
-      if (m === 12 && day === 26) L.push(O('St Stephen’s Day', 'Remembering Stephen, the first Christian martyr, who forgave as he died.', 'Acts 7:59-60|Acts 6:8', ['the-first-church'], 3));
-      if (m === 12 && day === 31) L.push(O('New Year’s Eve', 'The last day of the year: a time to look back with thanks.', 'Psalms 90:12|1 Samuel 7:12|Psalms 65:11', ['seasons-and-harvest'], 2));
-      if (m === 1 && day === 1) L.push(O('New Year’s Day', 'A new year begins.', 'Isaiah 43:19|Lamentations 3:22-23|2 Corinthians 5:17', ['butterfly-of-new-life', 'let-there-be-light'], 1));
-      if (m === 1 && day === 6) L.push(O('Epiphany', 'The wise men come to worship the child Jesus: Christ revealed to the nations.', 'Matthew 2:11|Matthew 2:2|Isaiah 60:3', ['the-wise-men', 'gifts-for-the-king'], 1));
-      if (m === 2 && day === 2) L.push(O('The Presentation of Jesus', 'Forty days after his birth, Jesus is brought to the temple and Simeon sees him.', 'Luke 2:32|Luke 2:29-30', ['boy-jesus-in-the-temple'], 3));
-      if (m === 3 && day === 25 && (de < -7 || de > 7)) L.push(O('The Annunciation', 'Nine months before Christmas: the angel Gabriel’s message to Mary.', 'Luke 1:38|Luke 1:30-31', ['angel-gabriel-and-mary'], 3));
-      if (m === 8 && day === 6) L.push(O('The Transfiguration', 'Jesus shines with glory on the mountain before Peter, James and John.', 'Matthew 17:2|Matthew 17:5|2 Peter 1:16', ['mount-sinai'], 3));
-      if (m === 10 && day === 31) L.push(O('Reformation Day', 'In 1517 Martin Luther posted his 95 theses, calling the church back to grace through faith.', 'Romans 1:17|Habakkuk 2:4|Ephesians 2:8-9', ['open-bible'], 3));
-      if (m === 11 && day === 1) L.push(O('All Saints’ Day', 'Remembering all who have died in faith.', 'Hebrews 12:1|Revelation 7:9|Hebrews 11:13', ['crowns-before-the-throne'], 3));
-      if (m === 11 && dow === 4 && day >= 22 && day <= 28) L.push(O('Thanksgiving Day (USA)', 'A day of giving thanks.', 'Psalms 100:4|Psalms 107:1|1 Chronicles 16:34', ['rain-and-harvest'], 3));
-      if (m === 5 && dow === 0 && day >= 8 && day <= 14) L.push(O('Mother’s Day', 'Kept on this Sunday in many countries.', 'Proverbs 31:28|Proverbs 31:26|Isaiah 66:13', ['baby-moses-in-the-basket'], 3));
-      if (m === 6 && dow === 0 && day >= 15 && day <= 21) L.push(O('Father’s Day', 'Kept on this Sunday in many countries.', 'Psalms 103:13|Proverbs 20:7|Luke 15:20', ['the-prodigal-son-comes-home'], 3));
-      // feasts of Israel (a Jewish day begins at sunset, so the evening before is noted)
-      var h = heb(d), h1 = heb(addD(d, 1));
-      if (h) {
-        var hm = h.m, hd = h.d, nx = h1 || {};
-        var jf = function (t, n, r, p, r2) { L.push(O(t, n, r, p, r2 || 2)); };
-        if (nx.m === 'Tishri' && nx.d === 1) jf('Rosh Hashanah begins at sunset', 'The Feast of Trumpets, the Jewish new year, begins tonight.', 'Leviticus 23:24|Psalms 81:3|1 Thessalonians 4:16', ['seven-trumpets', 'gideons-trumpets']);
-        if (hm === 'Tishri' && (hd === 1 || hd === 2)) jf('Rosh Hashanah', 'The Feast of Trumpets. The Bible also speaks of a last trumpet, when the dead are raised.', '1 Corinthians 15:52|Numbers 29:1|Psalms 47:5', ['seven-trumpets']);
-        if (hm === 'Tishri' && hd >= 3 && hd <= 8) jf('The Days of Awe', 'The ten days between Rosh Hashanah and Yom Kippur, kept as days of repentance.', 'Psalms 139:23-24|Isaiah 55:6|Joel 2:13|Micah 7:18|Psalms 51:2|Lamentations 3:40|Hosea 14:2', ['praying-hands']);
-        if (hm === 'Tishri' && hd === 9) jf('Yom Kippur begins at sunset', 'The Day of Atonement begins tonight.', 'Leviticus 16:30|Leviticus 23:27', ['the-high-priest', 'ark-of-the-covenant']);
-        if (hm === 'Tishri' && hd === 10) jf('Yom Kippur', 'The Day of Atonement, when the high priest entered the Most Holy Place. Hebrews sees in it Christ’s own sacrifice.', 'Hebrews 9:12|Leviticus 16:34|Hebrews 10:12', ['ark-of-the-covenant', 'the-high-priest']);
-        if (hm === 'Tishri' && hd === 14) jf('Sukkot begins at sunset', 'The Feast of Tabernacles begins tonight: seven days living in shelters to remember the wilderness.', 'Leviticus 23:42-43|Deuteronomy 16:14', ['the-tabernacle-camp']);
-        if (hm === 'Tishri' && hd >= 15 && hd <= 21) jf('Sukkot · Feast of Tabernacles', 'Seven days in shelters, remembering God’s care in the wilderness. John writes that the Word “dwelt” (literally, pitched his tent) among us.', 'John 1:14|John 7:37-38|Revelation 21:3|Nehemiah 8:17|Zechariah 14:16|Isaiah 12:3|Psalms 118:25|Exodus 40:34', ['the-tabernacle-camp', 'pillar-of-cloud-and-fire', 'water-from-the-rock']);
-        if (hm === 'Tishri' && (hd === 22 || hd === 23)) jf('Simchat Torah', 'Rejoicing in the Law: the yearly reading of the five books of Moses ends and begins again.', 'Psalms 119:97|Psalms 119:162|Psalms 19:10', ['the-ten-commandments', 'open-bible']);
-        if (hm === 'Kislev' && hd === 24) jf('Hanukkah begins at sunset', 'The Feast of Dedication, remembering the cleansing of the temple and the lamp that burned for eight days. Jesus was in the temple at this feast.', 'John 10:22-23|John 10:30', ['the-golden-lampstand']);
-        if ((hm === 'Kislev' && hd >= 25) || (hm === 'Tevet' && hd <= 2)) jf('Hanukkah · Feast of Dedication', 'Eight days of lights. Jesus said, “I am the light of the world.”', 'John 8:12|John 1:5|Matthew 5:14|Psalms 18:28|Daniel 11:32|Psalms 119:105|Isaiah 60:1|1 John 1:7|Psalms 36:9|2 Corinthians 4:6', ['the-golden-lampstand', 'i-am-the-light', 'the-lamp-on-a-stand']);
-        if (/^Adar/.test(h.raw || '') && h.raw !== 'Adar I' && hd === 13) jf('Purim begins at sunset', 'Remembering how God saved the Jews through Queen Esther.', 'Esther 4:14|Esther 4:16', ['queen-esther']);
-        if (/^Adar/.test(h.raw || '') && h.raw !== 'Adar I' && hd === 14) jf('Purim', 'Remembering how God saved the Jews through Queen Esther.', 'Esther 9:22|Esther 8:16|Psalms 121:4', ['queen-esther']);
-        if (hm === 'Nisan' && hd === 14) jf('Passover begins at sunset', 'Tonight Jews remember the night of the Exodus. Paul writes, “Christ our passover is sacrificed for us.”', 'Exodus 12:13|1 Corinthians 5:7', ['the-passover-door']);
-        if (hm === 'Nisan' && hd === 16) jf('Firstfruits', 'The first sheaf of the barley harvest was offered after Passover. Paul calls the risen Christ “the firstfruits”.', '1 Corinthians 15:20|Leviticus 23:10-11', ['rain-and-harvest']);
-        if (hm === 'Nisan' && hd >= 15 && hd <= 22 && hd !== 16) jf('Passover · Unleavened Bread', 'The week of unleavened bread, remembering the rescue from Egypt.', 'Exodus 12:14|Exodus 15:2|Exodus 14:13|Deuteronomy 16:3|Exodus 15:11|Luke 22:15|Exodus 6:6|Psalms 114:1-2', ['crossing-the-red-sea', 'let-my-people-go', 'miriams-song']);
-        if (hm === 'Sivan' && hd === 5) jf('Shavuot begins at sunset', 'The Feast of Weeks, fifty days after Passover, remembering the giving of the Law at Sinai.', 'Exodus 19:5|Deuteronomy 16:10', ['mount-sinai']);
-        if (hm === 'Sivan' && hd === 6) jf('Shavuot · Feast of Weeks', 'The feast of the giving of the Law. On this feast, in Acts 2, the Holy Spirit came.', 'Acts 2:1|Exodus 20:2|Jeremiah 31:33', ['mount-sinai', 'the-ten-commandments']);
-        if (hm === 'Av' && hd === 9) jf('Tisha B’Av', 'A day of mourning for the destruction of the temples in Jerusalem.', 'Lamentations 3:22-23|Luke 19:41|Lamentations 5:21', ['solomons-temple']);
-        if (hm === 'Elul' && hd === 1) jf('The month of Elul begins', 'A month of preparation and repentance before the High Holy Days.', 'Psalms 27:8|Psalms 27:4|Song of Solomon 6:3', ['praying-hands']);
-      }
-      // world days (and Mozambique's national days, for phones set to Maputo time)
-      var W = function (mm, dd, t, n, r, p) { if (m === mm && day === dd) L.push(O(t, n, r, p, 3)); };
-      W(2, 14, 'Valentine’s Day', 'A day for love. The Bible describes a love stronger than death.', 'Song of Solomon 8:7|1 John 4:7|1 Corinthians 13:7', ['love-is-patient']);
-      W(3, 8, 'International Women’s Day', '', 'Proverbs 31:25|Proverbs 31:26|Luke 1:45', ['queen-esther', 'ruth-in-the-field']);
-      W(3, 22, 'World Water Day', '', 'Isaiah 55:1|John 4:14|Revelation 22:17', ['river-of-life', 'rebekah-at-the-well']);
-      W(4, 22, 'Earth Day', '', 'Psalms 24:1|Genesis 1:31|Psalms 104:24', ['plants-and-trees']);
-      W(5, 1, 'Workers’ Day', '', 'Colossians 3:23|Deuteronomy 24:14|Psalms 128:2', ['ruth-in-the-field']);
-      W(6, 1, 'International Children’s Day', '', 'Mark 10:14|Psalms 127:3|Matthew 18:10', ['let-the-children-come']);
-      W(6, 5, 'World Environment Day', '', 'Genesis 2:15|Psalms 96:11-12|Job 12:7-8', ['adam-in-the-garden']);
-      W(6, 20, 'World Refugee Day', '', 'Leviticus 19:34|Deuteronomy 10:18-19|Matthew 25:35', ['abram-leaves-home', 'journey-to-bethlehem']);
-      W(9, 21, 'International Day of Peace', '', 'Matthew 5:9|Isaiah 2:4|Psalms 34:14', ['dove-of-peace']);
-      W(10, 10, 'World Mental Health Day', '', 'Psalms 34:18|Psalms 42:5|Matthew 11:28', ['the-lord-is-my-shepherd']);
-      W(10, 16, 'World Food Day', '', 'Isaiah 58:10|Proverbs 22:9|Matthew 25:35', ['five-loaves-and-two-fish']);
-      W(12, 1, 'World AIDS Day', '', 'Psalms 147:3|Matthew 11:28|Psalms 41:3', ['jesus-heals-the-blind']);
-      W(12, 3, 'International Day of Persons with Disabilities', '', 'Luke 14:13|Psalms 139:14|2 Corinthians 12:9', ['let-the-children-come']);
-      W(12, 10, 'Human Rights Day', 'Every person is made in the image of God.', 'Genesis 1:27|Proverbs 31:8-9|Micah 6:8', ['adam-and-eve']);
-      if (MZ) {
-        W(2, 3, 'Heroes’ Day · Mozambique', '', 'John 15:13|Hebrews 13:7', ['church-on-the-hill']);
-        W(4, 7, 'Mozambican Women’s Day', '', 'Proverbs 31:25|Proverbs 31:30', ['ruth-in-the-field']);
-        W(6, 25, 'Independence Day · Mozambique', '', 'Galatians 5:1|2 Corinthians 3:17|Psalms 33:12', ['crossing-the-red-sea']);
-        W(9, 7, 'Victory Day · Mozambique', '', 'Psalms 46:9|Exodus 15:2', ['dove-of-peace']);
-        W(9, 25, 'Armed Forces Day · Mozambique', '', 'Ephesians 6:10|Psalms 18:2', ['armour-of-god']);
-        W(10, 4, 'Peace and Reconciliation Day · Mozambique', '', 'Matthew 5:9|2 Corinthians 5:18|Romans 12:18', ['dove-of-peace']);
-      }
-      if ((m === 3 && day === 20) || (m === 9 && day === 22)) L.push(O('Equinox', 'Day and night are the same length today.', 'Genesis 8:22|Psalms 74:16-17|Ecclesiastes 3:1', ['day-and-night'], 4));
-      if ((m === 6 && day === 21) || (m === 12 && day === 21)) L.push(O('Solstice', 'The longest or shortest day of the year, depending on where you live.', 'Psalms 74:16-17|Genesis 1:14|Psalms 104:19', ['sun-moon-and-stars'], 4));
-      // seasons
-      var S = null;
-      if (da >= 0 && d < new Date(y, 11, 24)) S = ['advent', 'Advent · week ' + (Math.floor(da / 7) + 1)];
-      else if ((m === 12 && day >= 26) || (m === 1 && day <= 5)) S = ['xmas', 'Christmastide · day ' + (m === 12 ? day - 24 : day + 7) + ' of 12'];
-      else if (de > -46 && de < -7) S = ['lent', 'Lent · week ' + (Math.floor((de + 46) / 7) + 1)];
-      else if (de > 0 && de < 49) S = ['easter', 'Eastertide · ' + (Math.floor(de / 7) ? 'week ' + (Math.floor(de / 7) + 1) : 'Easter week')];
+      var H = window.__hcal, dow = d.getDay(), L = [], S = null; if (!H) return { L: L, S: S, dow: dow };
+      var rd = H.rdOf(d), h = H.fromRD(rd);
+      H.eventsOn(rd).forEach(function (e) {
+        if (e.cat === 'isr') return;
+        var x = DVH[e.rc ? 'rc' : e.key];
+        if (x) { L.push(O(e.rc ? 'New Moon · ' + H.mName(h.m, h.y) : (x[0] + (e.len ? ' · day ' + e.day + ' of ' + e.len : '')), x[1], x[2], x[3], e.key === 'rh' || e.key === 'nyn' ? 0.5 : x[4])); return; }
+        if (e.cat === 'story' && e.refs.length) L.push(O(e.n, first(e.note), e.refs.join('|'), DVP[e.key] || ['open-bible'], e.jesus ? 0.5 : 2));
+      });
+      var om = H.omer(rd); if (om) S = ['omer', 'Counting the Omer · day ' + om + ' of 49'];
+      var t17 = H.toRD(h.y, 4, 17);
+      if (!S && rd >= t17 && rd <= H.toRD(h.y, 5, 10)) S = ['w3', 'The Three Weeks · day ' + (rd - t17 + 1)];
+      var e1 = H.toRD(h.m >= 7 ? h.y - 1 : h.y, 6, 1), yk = H.toRD(h.m >= 7 ? h.y : h.y + 1, 7, 10);
+      if (!S && rd >= e1 && rd < yk) S = ['t40', 'Forty days of repentance · day ' + (rd - e1 + 1)];
       L.sort(function (a, b) { return a.rank - b.rank; });
       return { L: L, S: S, dow: dow };
     };
@@ -5757,19 +5722,22 @@
     var shuffle = function (a, r) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
     var PREF = { 0: ['jesus', 'glory', 'word', 'thanks', 'spirit', 'saved', 'faithful', 'loved'], 1: ['work', 'purpose', 'guidance', 'weary', 'wisdom'], 6: ['rest', 'peace', 'family', 'glory', 'thanks'] };
     var PLANS = {};
+    var yA = function (y) { return window.__hcal.toRD(y, 1, 1); };
+    var yearOf = function (d) { var H = window.__hcal, h = H.fromRD(H.rdOf(d)); return h.m >= 7 ? h.y - 1 : h.y; };
     var plan = function (y) {
       if (PLANS[y]) return PLANS[y];
       var r = rng(y * 7919 + 13), used = {}, out = {}, CQ = {}, SQ = {}, order = shuffle(ICAT, r), oi = 0, weekP = {};
       ICAT.forEach(function (c) { CQ[c] = shuffle(split(DVD.cats[c][2]), r); });
       Object.keys(DVD.seasons).forEach(function (s) { SQ[s] = shuffle(split(DVD.seasons[s][3]), r); });
       var take = function (list) { for (var i = 0; i < list.length; i++) if (!used[list[i]]) { used[list[i]] = 1; return list[i]; } return null; };
-      for (var d = new Date(y, 0, 1); d.getFullYear() === y; d = addD(d, 1)) {
-        var ob = observe(d), k = dkey(d), pick = null;
+      var r0 = yA(y), r1 = yA(y + 1);
+      for (var rdi = r0; rdi < r1; rdi++) {
+        var d = window.__hcal.dateOf(rdi), ob = observe(d), k = dkey(d), pick = null;
         for (var i = 0; i < ob.L.length && !pick; i++) { var o = ob.L[i], rf = take(o.refs); if (rf) pick = { ref: rf, title: o.title, note: o.note, pics: o.pics, kind: 'day' }; }
         if (!pick && ob.S) { var s = DVD.seasons[ob.S[0]], rf2 = take(SQ[ob.S[0]]); if (rf2) pick = { ref: rf2, title: ob.S[1], note: s[1] + '.', pics: s[2], kind: 'season', season: ob.S[0] }; }
         if (!pick) {
           var pref = PREF[ob.dow];
-          if (pref) { var wk = Math.floor(diff(d, new Date(y, 0, 1)) / 7); for (var j = 0; j < pref.length && !pick; j++) { var c = pref[(j + wk) % pref.length], rf3 = take(CQ[c]); if (rf3) pick = { ref: rf3, cat: c }; } }
+          if (pref) { var wk = Math.floor((rdi - r0) / 7); for (var j = 0; j < pref.length && !pick; j++) { var c = pref[(j + wk) % pref.length], rf3 = take(CQ[c]); if (rf3) pick = { ref: rf3, cat: c }; } }
           for (var t = 0; t < order.length && !pick; t++) { var c2 = order[oi++ % order.length], rf4 = take(CQ[c2]); if (rf4) pick = { ref: rf4, cat: c2 }; }
           if (!pick) { var c3 = order[oi++ % order.length]; pick = { ref: CQ[c3][0], cat: c3 }; }
           var C = DVD.cats[pick.cat]; pick.title = C[0]; pick.pics = C[1]; pick.kind = 'help'; pick.note = '';
@@ -5785,12 +5753,15 @@
       return t.join(' ').replace(/\{[^{}]*\}/g, '').replace(/[{}¶]/g, '').replace(/\s+([,;:.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
     };
     var forDate = function (d) {
-      var p = plan(d.getFullYear())[dkey(d)]; if (!p) return null; var t = textOf(p.ref); if (!t) return null;
+      if (!window.__hcal) return null;
+      var p = plan(yearOf(d))[dkey(d)]; if (!p) return null; var t = textOf(p.ref); if (!t) return null;
       return Object.assign({}, p, { t: t, date: dkey(d) });
     };
     window.DVFOR = function (dstr) { var a = dstr.split('-'); return forDate(new Date(+a[0], +a[1] - 1, +a[2])); };
     window.__DVENG = { plan: plan, observe: observe, easter: easter, heb: heb, textOf: textOf, forDate: forDate };
-    dailyVerse = function () { if (Object.keys(KJV).length < 10) return null; var x = forDate(new Date()); return x ? Object.assign({}, x, { ref: x.ref.replace(/-\d+$/, '') === x.ref ? x.ref : x.ref }) : null; };
+    var hebToday = function () { try { return window.__hcal.dateOf(window.__hcal.today().rd); } catch (e) { return new Date(); } };
+    window.__hebTodayDate = hebToday;
+    dailyVerse = function () { if (Object.keys(KJV).length < 10) return null; var x = forDate(hebToday()); return x ? Object.assign({}, x, { ref: x.ref.replace(/-\d+$/, '') === x.ref ? x.ref : x.ref }) : null; };
     // ---- the picture: words in the verse first, then the day's or the theme's own pictures ----
     var KW = [
       [/\b(shepherd|sheep|flock|fold|pastures?)\b/, ['the-good-shepherd', 'sheep-in-green-pastures', 'david-the-shepherd', 'the-lord-is-my-shepherd']],
@@ -5876,7 +5847,7 @@
       label: ['Great Vibes', 'Dancing Script', 'Cinzel', 'Josefin Sans', 'Marcellus', 'Caveat', 'Bebas Neue', 'Philosopher']
     };
     var FS = { 'Bebas Neue': 1.28, 'Amatic SC': 1.4, 'Caveat': 1.22, 'Dancing Script': 1.12, 'Cinzel': .84, 'Abril Fatface': .92, 'Yeseva One': .95, 'Josefin Sans': .98, 'Cormorant Garamond': 1.12, 'Great Vibes': 1.5 };
-    var MOOD = [[/Good Friday|Holy Saturday|Tisha|Yom Kippur|Ash/, ['storm', 'ember', 'plum']], [/Easter|Risen|Ascension/, ['dawn', 'gold', 'rose']], [/Christmas|Advent|Epiphany|Nativity/, ['night', 'plum', 'gold']], [/Hanukkah|Sukkot|Tabernacle/, ['night', 'gold', 'plum']], [/Pentecost|Spirit/, ['ember', 'gold', 'dusk']], [/Passover|Unleavened/, ['dusk', 'ember', 'sand']], [/Lent/, ['plum', 'storm', 'dusk']]];
+    var MOOD = [[/death of Jesus|Tisha|Atonement|Fast|Three Weeks/, ['storm', 'ember', 'plum']], [/resurrection|ascension|Firstfruits|new year|Omer/i, ['dawn', 'gold', 'rose']], [/repentance|Elul/, ['plum', 'storm', 'dusk']], [/Trumpets/, ['gold', 'dawn', 'sand']], [/Christmas|Advent|Epiphany|Nativity/, ['night', 'plum', 'gold']], [/Hanukkah|Sukkot|Tabernacle/, ['night', 'gold', 'plum']], [/Pentecost|Spirit/, ['ember', 'gold', 'dusk']], [/Passover|Unleavened/, ['dusk', 'ember', 'sand']], [/Lent/, ['plum', 'storm', 'dusk']]];
     var design = function (x) {
       var r = rng(hash(x.date + x.ref) % 2147483646 + 1), len = x.t.length, pick = function (a) { return a[Math.floor(r() * a.length)]; };
       var pal = null; MOOD.forEach(function (m) { if (!pal && m[0].test(x.title)) pal = pick(m[1]); }); if (!pal) pal = PN[(hash(x.date) >>> 3) % PN.length];
@@ -12201,7 +12172,7 @@
     };
     var fillPrev = function () {
       var t = document.getElementById('phvt'); if (!t) return;
-      try { var d = window.DVFOR ? window.DVFOR((function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })(new Date())) : null; if (d) { t.textContent = '“' + String(d.t).replace(/\{[^{}]*\}/g, '').replace(/\s{2,}/g, ' ').trim() + '”'; document.getElementById('phvr').textContent = d.ref; } } catch (e) {}
+      try { var d = window.DVFOR ? window.DVFOR((function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })(window.__hebTodayDate ? window.__hebTodayDate() : new Date())) : null; if (d) { t.textContent = '“' + String(d.t).replace(/\{[^{}]*\}/g, '').replace(/\s{2,}/g, ' ').trim() + '”'; document.getElementById('phvr').textContent = d.ref; } } catch (e) {}
     };
 
     var PHI = '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>';
@@ -13394,7 +13365,7 @@
       for (var i = P.length - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; var j = seed % (i + 1); var t = P[i]; P[i] = P[j]; P[j] = t; }
       return (pool = P);
     };
-    var dayNo = function (dt) { dt = dt || new Date(); return Math.floor((dt.getTime() - dt.getTimezoneOffset() * 60000) / 864e5); };
+    var dayNo = function (dt) { if (!dt && window.__hcal) { try { return window.__hcal.today().rd - 719163; } catch (e) {} } dt = dt || new Date(); return Math.floor((dt.getTime() - dt.getTimezoneOffset() * 60000) / 864e5); }; // the Hebrew day: the word changes at sunset
     var ymd = function (n) { var d = new Date(n * 864e5); return d.toISOString().slice(0, 10); };
     var wordFor = function (n) { var P = buildPool(); return P ? P[((n % P.length) + P.length) % P.length] : null; };
     window.__wordDays = function (count) {
