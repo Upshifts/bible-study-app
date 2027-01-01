@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 114, n: '9.5', items: ['Birthdays: enter your date of birth once and the app keeps your Hebrew birthday every year, with a reminder on the day', 'See the birthdays of the people in your groups on Home and in the calendar, and send a blessing to the group in one tap'] },
       { v: 113, n: '9.4', items: ['The Hebrew calendar: today\'s Hebrew date (the day begins at sunset where you are), the months with the moon, the feasts of the LORD and other Bible days with their Scripture, the Omer count, Sabbath times, a year wheel, a date converter and reminders', 'Home shows the Hebrew date, the next feast and your new year', 'My Year in the Word now runs from 1 Nisan, the first month (Exodus 12:2), not from 1 January'] },
       { v: 112, n: '9.3', items: ['Reading plans go in order: each passage counts only after the one before it is read, and Next waits until you finish', 'The psalms in the guided plans now match the day\'s reading. The opening psalm goes with the Old Testament, the closing psalm with the New Testament, and each shows the verse it was chosen for'] },
       { v: 111, n: '9.2', items: [["Reading plans now check that you actually read: each passage is ticked off by itself once you have read it on screen (or listened to it), chapter by chapter", "plans"], ["Scrolling past counts for nothing, and the check pauses if you stop reading. No more ticking a day off without reading", "plans"], ["Reading together and guided plans: the day finishes itself when every passage is read, and your partner is told", "plans"]] },
@@ -10536,7 +10537,7 @@
     };
 
     var tabs = function () {
-      var T = [['month', 'Month'], ['year', 'Year'], ['feasts', 'Feasts'], ['conv', 'Convert'], ['set', 'Settings']];
+      var T = [['month', 'Month'], ['year', 'Year'], ['feasts', 'Feasts'], ['bday', 'Birthdays'], ['conv', 'Convert'], ['set', 'Settings']];
       return '<nav class="hctabs" role="tablist">' + T.map(function (t) { return '<button role="tab" aria-selected="' + (HC.tab === t[0]) + '" class="' + (HC.tab === t[0] ? 'on' : '') + '" data-act="hctab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</nav>';
     };
 
@@ -10549,10 +10550,10 @@
       var cells = '', lead = dow(r1);
       for (var i = 0; i < lead; i++) cells += '<span class="hcc empty"></span>';
       for (var d = 1; d <= n; d++) {
-        var rd = r1 + d - 1, es = eventsOn(rd).filter(catOn), main = es.filter(function (e) { return !e.rc; })[0] || es[0], gd = dateOf(rd), om = omer(rd);
-        cells += '<button class="hcc' + (rd === tr ? ' today' : '') + (rd === sel ? ' sel' : '') + (dow(rd) === 6 ? ' sab' : '') + (main ? ' ev c-' + main.cat + (main.holy ? ' holy' : '') : '') + (es.some(function (e) { return e.rc; }) ? ' rc' : '') + '" data-act="hcday" data-rd="' + rd + '" aria-label="' + e9(d + ' ' + mName(m, y) + ', ' + gLong(rd) + (main ? ', ' + main.n : '')) + '">' +
+        var rd = r1 + d - 1, es = eventsOn(rd).filter(catOn), main = es.filter(function (e) { return !e.rc; })[0] || es[0], gd = dateOf(rd), om = omer(rd), bds = bdaysOn(rd);
+        cells += '<button class="hcc' + (rd === tr ? ' today' : '') + (rd === sel ? ' sel' : '') + (dow(rd) === 6 ? ' sab' : '') + (main ? ' ev c-' + main.cat + (main.holy ? ' holy' : '') : '') + (es.some(function (e) { return e.rc; }) ? ' rc' : '') + (bds.length ? ' bd' : '') + '" data-act="hcday" data-rd="' + rd + '" aria-label="' + e9(d + ' ' + mName(m, y) + ', ' + gLong(rd) + (main ? ', ' + main.n : '')) + '">' +
           '<span class="hccd">' + d + '</span><span class="hccg">' + (gd.getDate() === 1 || d === 1 ? gd.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : gd.getDate()) + '</span>' + moon(d, 11, 'sm') +
-          (main ? '<span class="hcct">' + e9(main.n.split(' · ')[0].replace(/^Feast of /, '').replace(/^Fast of the (\w+) Month$/, 'Fast').replace(/^Unleavened Bread$/, 'Unleavened').replace(/^Day of Atonement$/, 'Atonement')) + '</span>' : om ? '<span class="hcct om">Omer ' + om + '</span>' : '') + '</button>';
+          (bds.length ? '<span class="hcbc">' + ic('hccake', 11) + '</span>' : '') + (!main && bds.length ? '<span class="hcct bdn">' + e9(bds[0].me ? 'You' : bds[0].name.split(' ')[0]) + '</span>' : main ? '<span class="hcct">' + e9(main.n.split(' · ')[0].replace(/^Feast of /, '').replace(/^Fast of the (\w+) Month$/, 'Fast').replace(/^Unleavened Bread$/, 'Unleavened').replace(/^Day of Atonement$/, 'Atonement')) + '</span>' : om ? '<span class="hcct om">Omer ' + om + '</span>' : '') + '</button>';
       }
       var pv = prevM(y, m), nx = nextM(y, m);
       return '<section class="hcmon"><div class="hcmh"><button class="ib" data-act="hcmon" data-y="' + pv.y + '" data-m="' + pv.m + '" aria-label="' + e9(mName(pv.m, pv.y)) + '">' + ic('cl', 18) + '</button><div><h2>' + e9(mName(m, y)) + ' ' + y + ' <span lang="he">' + mHeb(m, y) + '</span></h2><small>The ' + ORD(m) + ' month' + (ms ? ' · called ' + e9(ms[0]) + ' in ' + e9(refLabel(ms[1])) : '') + ' · ' + e9(gs) + ' · ' + n + ' days</small></div><button class="ib" data-act="hcmon" data-y="' + nx.y + '" data-m="' + nx.m + '" aria-label="' + e9(mName(nx.m, nx.y)) + '">' + ic('cr', 18) + '</button></div>' +
@@ -10573,9 +10574,10 @@
         '<p class="hcspan">This day runs from sunset on ' + e9(gShort(rd - 1)) + ' at ' + hm(s0) + ' to sunset on ' + e9(gShort(rd)) + ' at ' + hm(s1) + ', in ' + e9(loc().n) + '. “The evening and the morning were the first day” (Genesis 1:5).</p>';
       if (om) o += '<div class="hcom"><b>Day ' + om + ' of the Omer</b>' + (om >= 7 ? ' · ' + Math.floor(om / 7) + ' week' + (om >= 14 ? 's' : '') + (om % 7 ? ' and ' + (om % 7) + ' day' + (om % 7 > 1 ? 's' : '') : '') : '') + ' · counting fifty days to the Feast of Weeks (Leviticus 23:15-16)<span class="hcomb"><i style="width:' + Math.round(om / 49 * 100) + '%"></i></span></div>';
       bd.forEach(function (b) { o += '<div class="hcband b-' + b.k + '"><b>' + e9(b.n) + '</b> ' + e9(b.t) + '</div>'; });
+      var bdl = bdaysOn(rd); bdl.forEach(function (p) { o += bdCard(p, rd); });
       es.forEach(function (e) { o += evCard(e, rd); });
       if (dow(rd) === 6) o += evCard({ cat: 'lord', n: 'The Sabbath', note: 'The seventh day, a sabbath of rest, a holy gathering in all your dwellings (Leviticus 23:3). From sunset on Friday to sunset on the Sabbath.', refs: ['Exodus 20:8-11', 'Leviticus 23:3', 'Mark 2:27-28'] }, rd);
-      if (!es.length && !om && dow(rd) !== 6 && !bd.length) o += '<p class="dim hcnone">No feast or fast on this day.</p>';
+      if (!es.length && !om && dow(rd) !== 6 && !bd.length && !bdl.length) o += '<p class="dim hcnone">No feast or fast on this day.</p>';
       return o + '</section>';
     };
 
@@ -10652,12 +10654,12 @@
         '<h2>Where you are</h2><p class="dim">Sunset times are worked out for this place and shown in your phone’s time.</p><div class="hcrow"><select id="hccity" aria-label="City">' + (L.auto || !CITIES.some(function (c) { return c[0] === L.n; }) ? '<option>' + e9(L.n) + (L.auto ? ' (from your time zone)' : '') + '</option>' : '') + CITIES.map(function (c) { return '<option' + (c[0] === L.n && !L.auto ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select><button data-act="hcgeo">' + ic('pin', 15) + ' Use my location</button></div>' +
         '<h2>Home</h2><label class="hctg"><input type="checkbox" id="hchome"' + (S.home ? ' checked' : '') + '><span><b>Show the Hebrew date on Home</b><small>With the next feast and your new year</small></span></label>' +
         '<h2>Reminders</h2>' + (sg ? '' : '<p class="hcerr">Sign in to set reminders. <button data-act="account">Sign in</button></p>') +
-        tg('lord', 'The feasts of the LORD', 'Passover, Unleavened Bread, Firstfruits, Weeks, Trumpets, Atonement, Tabernacles, the Eighth Day') + tg('ny', 'Both new years', '1 Nisan and 1 Tishri') + tg('fast', 'The fasts', 'Gedaliah, 10 Tevet, Esther, 17 Tammuz, 9 Av') + tg('sab', 'The Sabbath', 'Every Friday, an hour before sunset') +
+        tg('lord', 'The feasts of the LORD', 'Passover, Unleavened Bread, Firstfruits, Weeks, Trumpets, Atonement, Tabernacles, the Eighth Day') + tg('ny', 'Both new years', '1 Nisan and 1 Tishri') + tg('fast', 'The fasts', 'Gedaliah, 10 Tevet, Esther, 17 Tammuz, 9 Av') + tg('sab', 'The Sabbath', 'Every Friday, an hour before sunset') + '<label class="hctg"><input type="checkbox" data-hcrem="bday"' + (R.bday !== 0 ? ' checked' : '') + (sg ? '' : ' disabled') + '><span><b>Birthdays</b><small>Yours and the people in your groups, at 7 in the morning</small></span></label>' +
         '<p class="dim small">Feast reminders ring on the eve, two hours before sunset, when the day begins.</p></section>';
     };
 
     var pageHtml = function () {
-      var b = HC.tab === 'year' ? yearView() : HC.tab === 'feasts' ? feastsView() : HC.tab === 'conv' ? convView() : HC.tab === 'set' ? setView() : monthView();
+      if (HC.tab === 'bday') fetchGroups(); var b = HC.tab === 'bday' ? bdayView() : HC.tab === 'year' ? yearView() : HC.tab === 'feasts' ? feastsView() : HC.tab === 'conv' ? convView() : HC.tab === 'set' ? setView() : monthView();
       return '<div class="hc">' + head() + tabs() + b + '</div>';
     };
 
@@ -10749,7 +10751,164 @@
       rer();
     });
 
-    window.__hcal = { fromRD: fromRD, toRD: toRD, rdOf: rdOf, dateOf: dateOf, leap: leap, mLen: mLen, lastM: lastM, events: evYear, eventsOn: eventsOn, omer: omer, sunset: sunset, today: today, heNum: heNum, mName: mName, verses: verses, loc: loc, MS: MS };
+    /* ---------- birthdays: yours and the people in your groups, kept by the Hebrew date ---------- */
+    try { if (!ICP.hccake) ICP.hccake = '<path d="M4 21h16M5 21v-6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V21"/><path d="M5 16.5c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0"/><path d="M12 12.5V9"/><path d="M12 4.5c.9 1 .9 2.1 0 2.8-.9-.7-.9-1.8 0-2.8z"/>'; } catch (e) {}
+    try { if (GUARD.indexOf('hcbday') < 0) GUARD.push('hcbday'); } catch (e) {}
+    var LSX = window.localStorage;
+    var lsg = function (k, d) { try { var v = JSON.parse(LSX.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+    var lss = function (k, v) { try { LSX.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    var BG = lsg('hc_bdg', { at: 0, list: [] }), BGbusy = false;
+    var myB = function () { return store.g('hcbday', null); };
+    var rpcB = function (n, a) { return window.__manna && window.__manna.rpc ? window.__manna.rpc(n, a || {}) : Promise.reject(new Error('offline')); };
+    var hebOfBirth = function (iso, after) { var p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); if (!p) return null; var rd = rdOf(new Date(+p[1], +p[2] - 1, +p[3], 12)) + (after ? 1 : 0), h = fromRD(rd); return { y: h.y, m: h.m, d: h.d, last: h.m >= 12 && h.m === lastM(h.y) }; };
+    // the Hebrew birthday in a year: born in the last month (Adar, or Adar II) it is kept in the last month; a 30th that a year lacks falls on the 1st of the next month
+    var bdayIn = function (b, hy) { return (b.last ? toRD(hy, lastM(hy), 1) : toRD(hy, b.m, 1)) + b.d - 1; };
+    var nextBday = function (b, from) { var y0 = fromRD(from).y; for (var hy = y0 - 1; hy <= y0 + 1; hy++) { if (b.y && hy <= b.y) continue; var r = bdayIn(b, hy); if (r >= from) return { rd: r, hy: hy, age: b.y ? hy - b.y : null }; } return null; };
+    var people = function () {
+      var o = [], M = myB();
+      if (M && M.h) o.push({ me: 1, id: 'me', name: 'You', y: M.h.y, m: M.h.m, d: M.h.d, last: M.h.last, groups: [] });
+      (BG.list || []).forEach(function (p) { o.push({ id: p.id, name: p.name || 'A friend', y: p.h_y || null, m: p.h_m, d: p.h_d, last: !!p.h_last, groups: p.groups || [] }); });
+      return o;
+    };
+    var bdaysOn = function (rd) { var hy = fromRD(rd).y; return people().filter(function (p) { return (!p.y || hy > p.y) && bdayIn(p, hy) === rd; }); };
+    var comingUp = function (from, days) { return people().map(function (p) { var n = nextBday(p, from); return n && n.rd < from + days ? { p: p, n: n } : null; }).filter(Boolean).sort(function (a, b) { return a.n.rd - b.n.rd; }); };
+    var fetchGroups = function (force) {
+      if (!signed() || BGbusy || (!force && Date.now() - (BG.at || 0) < 30 * 60e3)) return;
+      BGbusy = true;
+      rpcB('birthdays_of_my_groups').then(function (L) { BGbusy = false; BG = { at: Date.now(), list: Array.isArray(L) ? L : [] }; lss('hc_bdg', BG); rer(); syncRem(); }, function () { BGbusy = false; });
+    };
+    var sendMine = function (M) {
+      return rpcB('birthday_set', { p_born: M.born, p_after: !!M.after, p_hy: M.h.y, p_hm: M.h.m, p_hd: M.h.d, p_hlast: !!M.h.last, p_share: M.share !== false, p_show_year: !!M.showYear })
+        .then(function () { var x = myB(); if (x && x.pend) { delete x.pend; store.s('hcbday', x); } return true; });
+    };
+    var bootB = false;
+    var bootBday = function () { // once signed in: send a birthday saved while offline, or bring it from the account to this phone
+      if (bootB || !signed()) return; bootB = true;
+      var M = myB();
+      if (M && M.pend) sendMine(M).catch(function () {});
+      else rpcB('birthday_get').then(function (r) { if (r && r.born && !myB()) { store.s('hcbday', { born: String(r.born).slice(0, 10), after: !!r.after_sunset, h: { y: r.h_y, m: r.h_m, d: r.h_d, last: !!r.h_last }, share: r.share !== false, showYear: !!r.show_year }); rer(); syncRem(); } }, function () {});
+      fetchGroups();
+    };
+    setTimeout(bootBday, 5000);
+    var celKey = function (id, hy) { return id + '|' + hy; };
+    var celebrated = function (id, hy) { return !!lsg('hc_cel', {})[celKey(id, hy)]; };
+    var hName = function (p) { return p.me ? 'Your birthday' : p.name + '’s birthday'; };
+    var bdDate = function (p, hy) { return p.d + ' ' + mName(p.last ? lastM(hy) : p.m, hy); };
+    var celBtn = function (p, n) {
+      if (p.me || !p.groups.length) return '';
+      if (celebrated(p.id, n.hy)) return '<span class="hcbdone">' + ic('check', 14) + ' Blessing sent</span>' + (p.groups[0] ? '<button class="hcbsm" data-act="hcbchat" data-g="' + e9(p.groups[0].id) + '">Open the chat</button>' : '');
+      if (p.groups.length > 1) return '<div class="hcbgs"><small>Celebrate in</small>' + p.groups.map(function (g) { return '<button class="hcbcel" data-act="hcbcel" data-id="' + e9(p.id) + '" data-g="' + e9(g.id) + '">' + ic('hccake', 14) + ' ' + e9(g.name) + '</button>'; }).join('') + '</div>';
+      return '<button class="hcbcel" data-act="hcbcel" data-id="' + e9(p.id) + '" data-g="' + e9(p.groups[0].id) + '">' + ic('hccake', 14) + ' Celebrate in ' + e9(p.groups[0].name) + '</button>';
+    };
+    var blessing = function () { var v = verses('Numbers 6:24-26'); return v ? { t: v.t, ref: refLabel('Numbers 6:24-26'), ver: v.ver } : null; };
+    var bdCard = function (p, rd) {
+      var hy = fromRD(rd).y, n = { rd: rd, hy: hy, age: p.y ? hy - p.y : null }, B = p.me ? blessing() : null;
+      return '<article class="hcev c-bday"><small>' + ic('hccake', 12) + ' Birthday' + (n.age ? ' · ' + (p.me ? 'you turn ' : 'turns ') + n.age : '') + '</small><h3>' + e9(hName(p)) + '</h3>' +
+        (p.me ? '<p>Happy birthday. The LORD bless you in this new year of your life.</p>' + (B ? '<blockquote><p>' + e9(B.t) + '</p><cite>' + e9(B.ref) + ' · ' + e9(B.ver) + '</cite></blockquote>' : '') : '<p>' + e9(p.name) + ' shares ' + (p.groups.length === 1 ? e9(p.groups[0].name) : p.groups.length + ' groups') + ' with you. Send a blessing to the group.</p>') +
+        '<div class="hcrefs">' + celBtn(p, n) + '</div></article>';
+    };
+
+    var bdayView = function () {
+      var M = myB(), tr = today().rd, sg = signed(), o = '<section class="hcbd">';
+      o += '<h2>My birthday</h2>';
+      if (M && M.h && !HC.bedit) {
+        var nb = nextBday(M.h, tr), hb = { y: M.h.y, m: M.h.m, d: M.h.d };
+        o += '<div class="hcbme">' + ic('hccake', 30) + '<div><small>Your Hebrew birthday</small><b>' + e9(M.h.d + ' ' + mName(M.h.m, M.h.y)) + '</b><span>Born ' + e9(hLabel(hb)) + ' · <span lang="he" dir="rtl">' + hHeb(hb) + '</span></span>' +
+          (nb ? '<span class="hcbnx">' + (nb.rd === tr ? '<em>Today is your birthday!</em>' : 'Next: ' + e9(bdDate(M.h, nb.hy) + ' ' + nb.hy) + ' · ' + e9(gShort(nb.rd, 1)) + ' · <em>' + inDays(nb.rd - tr) + '</em>') + (nb.age ? ' · you turn ' + nb.age : '') + '</span>' : '') +
+          '<small>' + (M.share !== false ? 'The people in your groups can see it' + (M.showYear ? ', with your age' : ', without your age') : 'Only you can see it') + (M.pend ? ' · not sent yet, it will go when you are online' : '') + '</small></div></div>' +
+          '<div class="hcrow hcbact"><button data-act="hcbedit">' + ic('pen', 14) + ' Change</button><button data-act="hcbclear">' + ic('trash', 14) + ' Remove</button></div>';
+      } else {
+        var c = HC.bform || (M ? { born: M.born, after: M.after, share: M.share !== false, showYear: !!M.showYear } : { born: '', after: false, share: true, showYear: false });
+        var pv = c.born ? hebOfBirth(c.born, c.after) : null;
+        o += (sg ? '' : '<p class="hcerr">Sign in to save your birthday. <button data-act="account">Sign in</button></p>') +
+          '<form data-hcform="b" class="hcf"><label>Your date of birth<input type="date" id="hcbborn" value="' + e9(c.born || '') + '" max="' + ymdL(new Date()) + '" min="1900-01-01" required></label>' +
+          '<label class="hcck"><input type="checkbox" id="hcbafter"' + (c.after ? ' checked' : '') + '> I was born after sunset</label><small class="dim">The Hebrew day begins at sunset, so a birth in the evening falls on the next Hebrew date.</small>' +
+          (pv ? '<p class="hcbpv">Your Hebrew birthday: <b>' + e9(pv.d + ' ' + mName(pv.m, pv.y)) + '</b> (born ' + e9(hLabel(pv)) + ')</p>' : '') +
+          '<label class="hcck"><input type="checkbox" id="hcbshare"' + (c.share ? ' checked' : '') + '> Let the people in my groups see it</label>' +
+          '<label class="hcck"><input type="checkbox" id="hcbyear"' + (c.showYear ? ' checked' : '') + '> Show my age too</label>' +
+          '<div class="hcrow"><button class="pri" type="submit"' + (sg ? '' : ' disabled') + '>Save my birthday</button>' + (M ? '<button type="button" data-act="hcbcancel">Cancel</button>' : '') + '</div></form>';
+      }
+      var L = comingUp(tr, 400).filter(function (x) { return !x.p.me; });
+      o += '<h2>Birthdays in my groups</h2>';
+      if (!sg) o += '<p class="dim">Sign in to see the birthdays of the people in your groups.</p>';
+      else if (!L.length) o += '<p class="dim">No one in your groups has shared a birthday yet. When they add theirs, it will show here and on the calendar.</p>';
+      else o += '<ul class="hcbl">' + L.map(function (x) {
+        var n = x.n, p = x.p, td = n.rd === tr;
+        return '<li class="' + (td ? 'today' : '') + '"><button class="hcbli" data-act="hcgo" data-rd="' + n.rd + '"><span class="hcfd"><b>' + (p.last ? p.d : p.d) + '</b><small>' + e9(mName(p.last ? lastM(n.hy) : p.m, n.hy)) + '</small></span><span class="hcfb"><b>' + e9(p.name) + '</b><small>' + (td ? '<em>Today!</em>' : e9(gShort(n.rd, 1)) + ' · ' + inDays(n.rd - tr)) + (n.age ? ' · turns ' + n.age : '') + '</small><small>' + e9(p.groups.map(function (g) { return g.name; }).join(', ')) + '</small></span></button>' + (n.rd - tr <= 1 ? '<div class="hcbrow">' + celBtn(p, n) + '</div>' : '') + '</li>';
+      }).join('') + '</ul>';
+      return o + '</section>';
+    };
+    var ymdL = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+
+    // reminders: on the morning of each birthday (yours, and the people in your groups)
+    var hcA0 = window.__hcAlarms;
+    window.__hcAlarms = function () {
+      var o = hcA0 ? hcA0() : [], R = REM(); if (!signed() || R.bday === 0) return o;
+      var t0 = today().rd, now = Date.now();
+      comingUp(t0, 370).forEach(function (x) {
+        var D = dateOf(x.n.rd), at = new Date(D.getFullYear(), D.getMonth(), D.getDate(), 7, 0).getTime(); if (at <= now) return;
+        o.push({ id: 'hcbd' + x.p.id.slice(0, 12) + x.n.rd, t: x.p.me ? 'Happy birthday! Today is your Hebrew birthday' : 'Today is ' + x.p.name + '’s birthday', b: bdDate(x.p, x.n.hy) + (x.p.me ? ' · Numbers 6:24-26' : ' · Send a blessing in ' + (x.p.groups[0] ? x.p.groups[0].name : 'your group')), at: at });
+      });
+      return o.sort(function (a, b) { return a.at - b.at; }).slice(0, 60);
+    };
+
+    // Home: a birthday today, or soon
+    var homeB = homeHtml;
+    homeHtml = function () {
+      var h = homeB.apply(this, arguments);
+      try {
+        bootBday(); fetchGroups();
+        var at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
+        var tr = today().rd, L = comingUp(tr, 8); if (!L.length) return h;
+        var td = L.filter(function (x) { return x.n.rd === tr; }), soon = L.filter(function (x) { return x.n.rd > tr; });
+        var card = '<section class="hcbhome' + (td.length ? ' now' : '') + '">' + ic('hccake', 26) + '<div>' +
+          td.map(function (x) { return x.p.me ? '<b>Happy birthday!</b><small>Today is your Hebrew birthday, ' + e9(bdDate(x.p, x.n.hy)) + '. The LORD bless thee, and keep thee (Numbers 6:24).</small>' : '<b>Today is ' + e9(x.p.name) + '’s birthday</b><div class="hcrefs">' + celBtn(x.p, x.n) + '</div>'; }).join('') +
+          (soon.length ? '<small>' + soon.slice(0, 3).map(function (x) { return e9(x.p.me ? 'Your birthday' : x.p.name + '’s birthday') + ' ' + inDays(x.n.rd - tr); }).join(' · ') + '</small>' : '') +
+          '</div><button class="ib" data-act="hcal" data-t="bday" aria-label="Birthdays">' + ic('cr', 16) + '</button></section>';
+        return h.slice(0, at) + card + h.slice(at);
+      } catch (e) { return h; }
+    };
+
+    var aB = act;
+    act = function (a, d) {
+      d = d || {};
+      switch (a) {
+        case 'hcbedit': HC.bedit = true; HC.bform = null; rer(); return;
+        case 'hcbcancel': HC.bedit = false; HC.bform = null; rer(); return;
+        case 'hcbclear':
+          store.s('hcbday', null); HC.bedit = false; HC.bform = null; rer(); syncRem();
+          rpcB('birthday_clear').then(function () { toast('Your birthday was removed'); }, function () { toast('Removed from this phone. It could not be removed from your account just now; try again when you are online.'); });
+          return;
+        case 'hcbchat': if (window.__prOpenCircle) window.__prOpenCircle(d.g); return;
+        case 'hcbcel': {
+          var p = people().filter(function (x) { return x.id === d.id; })[0]; if (!p) return;
+          var n = nextBday(p, today().rd - 1) || { hy: fromRD(today().rd).y }, g = (p.groups.filter(function (x) { return x.id === d.g; })[0]) || p.groups[0]; if (!g) return;
+          var B = blessing(), body = 'Happy birthday, ' + p.name + '! 🎉' + (B ? '\n\n“' + B.t + '” (' + B.ref + ')' : '');
+          toast('Sending your blessing…');
+          rpcB('chat_send', { p_group: g.id, p_body: body, p_reply: null }).then(function () {
+            var c = lsg('hc_cel', {}); c[celKey(p.id, n.hy)] = Date.now(); lss('hc_cel', c);
+            try { if (window.__push) window.__push(g.id, 'msg'); } catch (e) {}
+            toast('Your blessing was sent to ' + g.name); rer();
+          }, function () { toast('It could not be sent just now. Check your connection and try again.'); });
+          return;
+        }
+      }
+      return aB.apply(this, arguments);
+    };
+    document.addEventListener('change', function (e) {
+      var t = e.target; if (!t || view !== 'hcal' || HC.tab !== 'bday') return;
+      if (/^hcb(born|after|share|year)$/.test(t.id)) { HC.bform = { born: (document.getElementById('hcbborn') || {}).value || '', after: !!(document.getElementById('hcbafter') || {}).checked, share: !!(document.getElementById('hcbshare') || {}).checked, showYear: !!(document.getElementById('hcbyear') || {}).checked }; if (t.id === 'hcbborn' || t.id === 'hcbafter') rer(); }
+    });
+    document.addEventListener('submit', function (e) {
+      var f = e.target.closest && e.target.closest('[data-hcform="b"]'); if (!f) return; e.preventDefault(); e.stopImmediatePropagation();
+      var born = (document.getElementById('hcbborn') || {}).value || '', after = !!(document.getElementById('hcbafter') || {}).checked;
+      var h = hebOfBirth(born, after); if (!h || born > ymdL(new Date()) || born < '1900-01-01') { toast('Choose your date of birth.'); return; }
+      var M = { born: born, after: after, h: h, share: !!(document.getElementById('hcbshare') || {}).checked, showYear: !!(document.getElementById('hcbyear') || {}).checked, pend: 1 };
+      store.s('hcbday', M); if (!myB()) return; // not signed in: the account prompt has been shown
+      HC.bedit = false; HC.bform = null; rer(); syncRem();
+      sendMine(M).then(function () { toast('Saved. Your Hebrew birthday is ' + h.d + ' ' + mName(h.m, h.y)); rer(); }, function () { toast('Saved on this phone. It will be sent to your account when you are online.'); });
+    }, true);
+    window.__hcal = { bdayIn: bdayIn, nextBday: nextBday, hebOfBirth: hebOfBirth, people: people, fetchGroups: fetchGroups, fromRD: fromRD, toRD: toRD, rdOf: rdOf, dateOf: dateOf, leap: leap, mLen: mLen, lastM: lastM, events: evYear, eventsOn: eventsOn, omer: omer, sunset: sunset, today: today, heNum: heNum, mName: mName, verses: verses, loc: loc, MS: MS };
   })();
 
   /* 83. My Year in the Word: a look back over the year: time in the Word, days, chapters, the book read most, the

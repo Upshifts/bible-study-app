@@ -1,15 +1,14 @@
 {
- "v": 113,
+ "v": 114,
  "base": 107,
- "name": "9.4",
+ "name": "9.5",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
-  "upgrade.css": "dd17a3734da92bbcb03d957be11997ceed74a6e94c79dc9951f1679826adda55",
-  "upgrade.js": "08b65089c7b31290918b4ac2e4304113587b170810765d07bb7100616e2350d7"
+  "upgrade.css": "5ca022c9f26ba08155c96a88f3e2e4702983e1bfef8ccc2154e321279930c5b9",
+  "upgrade.js": "d42780f2dae1857c1b3b18c6f0e9e530d8d1c34b759f292fd92bad7dd670a396"
  },
  "notes": [
-  "The Hebrew calendar, with the feasts, Sabbath times and reminders",
-  "Home shows the Hebrew date and your new year",
-  "My Year in the Word runs from 1 Nisan"
+  "Birthdays by the Hebrew calendar, with reminders",
+  "Birthdays in your groups, with a one-tap blessing"
  ]
 }
