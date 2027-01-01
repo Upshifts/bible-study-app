@@ -4665,6 +4665,7 @@
   //     a new version) the app shows once what was added, with buttons that open the new things.
   (function () {
     var WN = window.WHATSNEW = [
+      { v: 115, n: '9.6', items: ['Easier to find: Add your birthday on Home, and Birthdays in the menu'] },
       { v: 114, n: '9.5', items: ['Birthdays: enter your date of birth once and the app keeps your Hebrew birthday every year, with a reminder on the day', 'See the birthdays of the people in your groups on Home and in the calendar, and send a blessing to the group in one tap'] },
       { v: 113, n: '9.4', items: ['The Hebrew calendar: today\'s Hebrew date (the day begins at sunset where you are), the months with the moon, the feasts of the LORD and other Bible days with their Scripture, the Omer count, Sabbath times, a year wheel, a date converter and reminders', 'Home shows the Hebrew date, the next feast and your new year', 'My Year in the Word now runs from 1 Nisan, the first month (Exodus 12:2), not from 1 January'] },
       { v: 112, n: '9.3', items: ['Reading plans go in order: each passage counts only after the one before it is read, and Next waits until you finish', 'The psalms in the guided plans now match the day\'s reading. The opening psalm goes with the Old Testament, the closing psalm with the New Testament, and each shows the verse it was chosen for'] },
@@ -10859,7 +10860,10 @@
       try {
         bootBday(); fetchGroups();
         var at = h.indexOf('<nav class="hv-grid"'); if (at < 0) return h;
-        var tr = today().rd, L = comingUp(tr, 8); if (!L.length) return h;
+        var tr = today().rd, L = comingUp(tr, 8);
+        if (!myB() && !lsg('hc_bdno', 0)) h = h.slice(0, at) + '<section class="hcbhome hcbadd">' + ic('hccake', 26) + '<div><b>Add your birthday</b><small>Enter your date of birth once. The app keeps your Hebrew birthday every year, and your groups can celebrate with you.</small><div class="hcrefs"><button class="hcbcel" data-act="hcbdays">' + ic('plus', 14) + ' Add my birthday</button></div></div><button class="ib" data-act="hcbno" aria-label="Not now">' + ic('x', 16) + '</button></section>' + h.slice(at);
+        at = h.indexOf('<nav class="hv-grid"');
+        if (!L.length) return h;
         var td = L.filter(function (x) { return x.n.rd === tr; }), soon = L.filter(function (x) { return x.n.rd > tr; });
         var card = '<section class="hcbhome' + (td.length ? ' now' : '') + '">' + ic('hccake', 26) + '<div>' +
           td.map(function (x) { return x.p.me ? '<b>Happy birthday!</b><small>Today is your Hebrew birthday, ' + e9(bdDate(x.p, x.n.hy)) + '. The LORD bless thee, and keep thee (Numbers 6:24).</small>' : '<b>Today is ' + e9(x.p.name) + '’s birthday</b><div class="hcrefs">' + celBtn(x.p, x.n) + '</div>'; }).join('') +
@@ -10869,11 +10873,23 @@
       } catch (e) { return h; }
     };
 
+    var rB = render;
+    render = function () {
+      var r = rB.apply(this, arguments);
+      try {
+        var ex = document.querySelector('#side [data-act="hcbdays"]'), on = view === 'hcal' && HC.tab === 'bday';
+        if (ex) { ex.className = on ? 'on' : ''; var hx = document.querySelector('#side [data-act="hcal"]'); if (hx && on) hx.className = ''; }
+        else { var hb = document.querySelector('#side [data-act="hcal"]'); if (hb && hb.parentNode) { var bt = document.createElement('button'); bt.dataset.act = 'hcbdays'; bt.title = 'Birthdays'; if (hb.dataset.pm) bt.dataset.pm = '1'; bt.className = on ? 'on' : ''; bt.innerHTML = ic('hccake', 19) + (hb.querySelector('.lb') ? '<span class="lb">Birthdays</span>' : '<span>Birthdays</span>'); hb.parentNode.insertBefore(bt, hb.nextSibling); } }
+      } catch (e) {}
+      return r;
+    };
     var aB = act;
     act = function (a, d) {
       d = d || {};
       switch (a) {
         case 'hcbedit': HC.bedit = true; HC.bform = null; rer(); return;
+        case 'hcbdays': act('hcal', { t: 'bday' }); setTimeout(function () { var i = document.getElementById('hcbborn'); if (i) i.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); return;
+        case 'hcbno': lss('hc_bdno', 1); rer(); toast('You can add it any time under Birthdays in the menu'); return;
         case 'hcbcancel': HC.bedit = false; HC.bform = null; rer(); return;
         case 'hcbclear':
           store.s('hcbday', null); HC.bedit = false; HC.bform = null; rer(); syncRem();

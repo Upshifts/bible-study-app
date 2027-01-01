@@ -1,14 +1,13 @@
 {
- "v": 114,
+ "v": 115,
  "base": 107,
- "name": "9.5",
+ "name": "9.6",
  "files": {
   "plans.json": "b51d23902a29d2ded8cbc04d0a996efe910f422bf4e61ac44b45f0257cc8901f",
-  "upgrade.css": "5ca022c9f26ba08155c96a88f3e2e4702983e1bfef8ccc2154e321279930c5b9",
-  "upgrade.js": "d42780f2dae1857c1b3b18c6f0e9e530d8d1c34b759f292fd92bad7dd670a396"
+  "upgrade.css": "d327c65d58e139d815025ad00d731aa5ccbb037f46b240b68eec28662d667f31",
+  "upgrade.js": "c2d4265995400f0fb5c56de016c7a71b1ca71089e47db8666b7c9a0d66dd4802"
  },
  "notes": [
-  "Birthdays by the Hebrew calendar, with reminders",
-  "Birthdays in your groups, with a one-tap blessing"
+  "Add your birthday on Home, and Birthdays in the menu"
  ]
 }
