@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=235,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=236,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -610,8 +610,8 @@ body.cchome #lvg{display:none!important}
 .ck i{font-style:normal;font-size:11px;color:var(--mut)}
 .ck i.p{color:var(--pos)}.ck i.n{color:var(--neg)}
 .ck canvas{display:block;width:100%;height:28px;margin-top:4px}
-.ccq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-@media(min-width:900px){.ccq{grid-template-columns:repeat(8,1fr)}}
+.ccq{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:10px}
+@media(min-width:900px){.ccq{grid-template-columns:repeat(10,1fr)}}
 .ccq button{margin:0;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--soft));color:var(--tx);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .12s,box-shadow .2s}
 .ccq button span{font-size:22px;line-height:1;filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--gold) 35%,transparent))}
 .ccq button:active{transform:scale(.95)}.ccq button:hover{box-shadow:0 0 0 1px var(--gold),0 8px 24px color-mix(in srgb,var(--gold) 18%,transparent)}
@@ -2634,11 +2634,11 @@ function ccPaint(){var el=document.getElementById("cc219");if(!el||!document.get
  var ok=window.LIVE&&LIVE.ok,B=CC.buf,first=B.length?B[0].v:0,ch=xau&&first?xau-first:0,chp=first?ch/first*100:0,g=xau?xau/31.1035:0,lb=g?Math.floor(tr2(tr2(g)*(1-(+S.px.disc||0)/100))*(+S.px.rate||0)+1e-7):0;
  if(!el.dataset.b){el.dataset.b=1;
   el.innerHTML='<div class="cc"><div class="ccscan"></div><h4><span><span class="ccdot" id="cc-dot"></span>&nbsp; XAU / USD · live</span><em id="cc-tm"></em></h4><div class="cctw"><div class="cctk" id="cc-tk"></div></div><div class="cclive"><div><div class="lv" id="cc-lv" data-k="lv">—</div><div class="sb" id="cc-sb"></div></div><div class="ccbp"><small>Our buy price</small><b id="cc-bp" data-k="bp">—</b><small id="cc-lk"></small></div></div><canvas class="cccv" id="cc-lc"></canvas></div>'+
-  '<div class="ccq" id="cc-q"><button class="pri" data-cq="buy"><span>💰</span>Buy</button><button data-cq="exp"><span>🧾</span>Expense</button><button data-cq="flt"><span>⏳</span>Float</button><button data-cq="pcs"><span>⚗️</span>Laboratory</button><button data-cq="ledger"><span>📒</span>Cash Book</button><button data-cq="rcl"><span>🗂️</span>Receipts</button><button data-cq="ofl"><span>📌</span>Open floats</button><button data-cq="rep"><span>📊</span>Reports</button></div>'+
+  '<div class="ccq" id="cc-q"><button class="pri" data-cq="buy"><span>💰</span>Buy</button><button data-cq="exp"><span>🧾</span>Expense</button><button data-cq="flt"><span>⏳</span>Float</button><button data-cq="pcs"><span>⚗️</span>Laboratory</button><button data-cq="ledger"><span>📒</span>Cash Book</button><button data-cq="rcl"><span>🗂️</span>Receipts</button><button data-cq="ofl"><span>📌</span>Open floats</button><button data-cq="rep"><span>📊</span>Reports</button><button data-cq="pxc"><span>🏷</span>Price card</button><button data-cq="snap"><span>📤</span>Daily snapshot</button></div>'+
   '<div class="cck" id="cc-k"></div>'+
   '<div class="cc2"><div class="cc"><h4><span>Buying trend</span><span class="cctg" id="cc-rg"><button data-r="7">7D</button><button data-r="14">14D</button><button data-r="30" class="on">30D</button></span></h4><canvas class="cccv" id="cc-tc" style="height:190px"></canvas></div><div class="cc"><h4><span>This month · fine g</span><em id="cc-mt"></em></h4><div class="ccbr" id="cc-br"></div><h4 style="margin-top:14px"><span>Top sellers</span></h4><div class="ccbr" id="cc-sl"></div></div></div>';
   el.addEventListener("click",function(e){var q=e.target.closest("[data-cq]"),r=e.target.closest("[data-r]"),k=e.target.closest("[data-ck]");
-   if(q){var v=q.dataset.cq;if(v=="buy"||v=="exp"||v=="flt"){try{T=v;seg();reset();show("add");window.scrollTo(0,0)}catch(er){show("add")}}else{try{show(v);window.scrollTo(0,0)}catch(er){}}return}
+   if(q){var v=q.dataset.cq;if(v=="snap"){var bb=$("boss-b");if(bb)bb.click();return}if(v=="pxc"){show("cpx");window.scrollTo(0,0);return}if(v=="buy"||v=="exp"||v=="flt"){try{T=v;seg();reset();show("add");window.scrollTo(0,0)}catch(er){show("add")}}else{try{show(v);window.scrollTo(0,0)}catch(er){}}return}
    if(r){CC.rng=+r.dataset.r;document.querySelectorAll("#cc-rg button").forEach(function(b){b.classList.toggle("on",b===r)});CC.anim=0;ccPaint();return}
    if(k){try{show(k.dataset.ck);window.scrollTo(0,0)}catch(er){}}})}
  // live
@@ -8292,7 +8292,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=235,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=236,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
