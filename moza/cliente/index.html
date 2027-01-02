@@ -148,7 +148,7 @@ function thPick(){var c=thCur(),o=document.createElement("div");o.className="she
 <div class="wrap" id="app"></div>
 <script>
 /* PZ Clientes self-update: inside the Android app the newest version is downloaded in the background and used from the next open, no new APK needed */
-var CB=16,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
+var CB=17,UPD_URL="https://upshifts.github.io/bible-study-app/moza/cliente/index.html";
 var IN_APP=!!window.MozaApp||!/^https?:$/.test(location.protocol)||/androidplatform/.test(location.host);
 (function(){if(!IN_APP)return;if(window.__BOOTED){window.__SKIP=0;return}var h=null;try{h=localStorage.getItem("mzc_html")}catch(e){}
  var m=h&&h.match(/var CB=(\d+)/);if(m&&+m[1]>CB&&h.indexOf("</html>")>0){window.__SKIP=1;window.__BOOTED=1;document.addEventListener("DOMContentLoaded",function(){document.open();document.write(h);document.close()})}})();
@@ -243,7 +243,7 @@ function main(){
 
 function loadPrice(view){if(!ST.u)return;var v=view&&Date.now()-ST.seenAt>30*60000;
  if(!ST.u.tok&&!ST.tkTry){ST.tkTry=1;gj("/reg",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ST.u.name,phone:"+258"+String(ST.u.id).replace(/^258/,""),dev:navigator.userAgent.slice(0,80)})}).then(function(j){if(j&&j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}loadPrice(false)}}).catch(function(){})}
- gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")+(ST.u.tok?"&t="+encodeURIComponent(ST.u.tok):"")).then(function(j){
+ gj("/p?id="+encodeURIComponent(ST.u.id)+(v?"&v=1":"")+(ST.u.tok?"&t="+encodeURIComponent(ST.u.tok):"")+"&lg="+LANG).then(function(j){
   if(j.blocked){ST.blocked=true;blocked();return}
   if(j.reg){logout();return}
   if(v)ST.seenAt=Date.now();if(j.tok){ST.u.tok=j.tok;try{localStorage.setItem("mzc_u",JSON.stringify(ST.u))}catch(e){}}ST.price=j.price;ST.visit=j.visit||null;ST.stats=j.stats||null;paintPrice();paintCm();paintStats();loadRcl(v)}).catch(function(){var e=$("pu");if(e)e.textContent="Sem ligação · a tentar outra vez…"})}
