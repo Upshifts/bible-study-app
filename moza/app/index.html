@@ -23,7 +23,7 @@ try{
 }catch(e){}
 })();</script><script src="fb.js"></script><script>
 /* v1.4.224 self-update: inside the phone / computer app the newest version is downloaded in the background and used the next time the app opens (no new APK or installer needed) */
-var MZ_OWNB=233,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
+var MZ_OWNB=234,MZ_SRC="https://upshifts.github.io/bible-study-app/moza/app/index.html";
 var MZ_INAPP=location.protocol=="file:"||!!window.MozaApp||/electron/i.test(navigator.userAgent);
 function mzDb(){return new Promise(function(ok,no){try{var r=indexedDB.open("mz_upd",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})}
 function mzGet(){return mzDb().then(function(d){return new Promise(function(ok,no){var q=d.transaction("f").objectStore("f").get("html");q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}})})}
@@ -1041,6 +1041,7 @@ body.cchome #lvg{display:none!important}
  <button class="go" id="rsave" style="margin-top:0">Save receipt image</button>
  <div class="row3" style="margin-top:8px"><button class="alt" data-p="cu">🖨 Customer</button><button class="alt" data-p="co">🖨 Company</button><button class="alt" data-p="both">🖨 Both</button></div>
  <div class="row" style="margin-top:8px"><button class="alt" id="rsh-cu">📤 Share customer copy</button><button class="alt" id="rsh-co">📤 Share company copy</button></div>
+ <button class="alt" id="rhsm" style="display:none">📲 Send this receipt to the customer’s Hashem app</button><div class="hint" id="rhsm-h" style="display:none;text-align:center;margin-top:-4px"></div>
  <button class="alt" id="rwa">💬 WhatsApp the customer (opens their number)</button>
  <div class="hint" style="text-align:center">Edit any figure above; the receipt updates live. Print opens your print dialog; if nothing opens, save the image and print it from your gallery.</div>
  <button class="alt wr" id="rdel" style="color:var(--neg)">Delete this receipt</button>
@@ -2538,9 +2539,7 @@ function rcSend(r,force){if(!rcOk(r)||!capOn()||!capKey())return Promise.resolve
  if(!img)return Promise.resolve(false);var g=0;(r.pcs||[]).forEach(function(p){g+=nv(p.fwt)});
  return capReq("/admin/rcpt",{cid:c.id,rid:r.id,dt:r.dt||"",no:r.no||"",amt:nv(r.paid),g:Math.round(g*100)/100,img:img}).then(function(j){if(j&&j.ok){M[r.id]=c.id+"|"+sig;var ks=Object.keys(M);if(ks.length>400)delete M[ks[0]];try{localStorage.setItem("rcs231",JSON.stringify(M))}catch(e){}return 2}return false}).catch(function(){return false})}
 function rcSweep(){if(RCQ.busy||!capOn()||!capKey())return;if(!CAP.d){try{capLoad()}catch(e){}return}var lim=new Date(Date.now()-3*864e5).toISOString().slice(0,10),L=(S.receipts||[]).filter(function(r){return rcOk(r)&&(r.dt||"")>=lim&&rcCust(r)});if(!L.length)return;RCQ.busy=1;var i=0;(function nx(){if(i>=L.length){RCQ.busy=0;return}rcSend(L[i++]).then(function(){setTimeout(nx,400)})})()}
-(function(){var _v=viewRcp;viewRcp=function(rid){var out=_v.apply(this,arguments);setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==rid})[0];if(r)rcSend(r).then(function(ok){if(ok===2&&rcCust(r))toast("📲 Receipt sent to "+(rcCust(r).name||"the customer")+"'s Hashem app")})}catch(e){}},1200);return out};
- var _p=persist,pt=0;persist=function(){var out=_p.apply(this,arguments);clearTimeout(pt);var id=R&&R.id;pt=setTimeout(function(){try{var r=S.receipts.filter(function(x){return x.id==id})[0];if(r)rcSend(r)}catch(e){}},2500);return out}})();
-setInterval(rcSweep,10*60000);setTimeout(rcSweep,25000);
+
 
 /* ===== v1.4.232: fuel litres / price / odometer are kept on the expense itself (and its receipt, car log, Cash Book line) ===== */
 function fuelTag(f){var p=[];if(nv(f.lt)>0)p.push(f2(nv(f.lt))+" L");if(nv(f.km)>0)p.push(f0(nv(f.km))+" km");return p.length?"⛽ "+p.join(" · "):""}
@@ -2552,6 +2551,17 @@ function fuelKeep(ed,mx,fx){var e=null;if(ed)e=S.entries.filter(function(x){retu
 
 /* v1.4.233: mileage / litres typed on a fuel receipt go back to its expense (Cash Book line + car) */
 (function(){var _p3=persist;persist=function(){var out=_p3.apply(this,arguments);try{if(R&&R.kind=="exp"&&R.eid&&(nv(R.km)>0||nv(R.lt)>0)){var e=S.entries.filter(function(x){return x.id==R.eid})[0];if(e){var f={lt:R.lt||"",pp:R.pp||"",km:R.km||""},o=JSON.stringify(e.fuel||{});if(o!=JSON.stringify(f)){e.fuel=f;var tg=fuelTag(f);e.note=String(e.note||"").replace(/\s*⛽[^⛽]*$/,"");if(tg)e.note=(e.note?e.note+" ":"")+tg;if(!e.car){var c=carByPlate(R.pl);if(c)e.car=c.id}clearTimeout(window.__fkt);window.__fkt=setTimeout(function(){save()},800)}}}}catch(x){}return out}})();
+
+/* ===== v1.4.234: receipts go to the customer's Hashem app ONLY when you tap Send and confirm ===== */
+function rcSentInfo(r){var M={};try{M=JSON.parse(localStorage.getItem("rcs231")||"{}")}catch(e){}var v=M[r.id];if(!v)return null;var c=String(v).split("|")[0];return{cid:c,same:v==c+"|"+rcSig(r)}}
+function rhsmPaint(){var b=document.getElementById("rhsm"),h=document.getElementById("rhsm-h");if(!b||!h)return;if(!R||!rcOk(R)||!capKey()){b.style.display="none";h.style.display="none";return}
+ b.style.display="block";h.style.display="block";if(!capOn()){h.textContent="Unlock the customer app in Customers first.";return}if(!CAP.d){h.textContent="Loading the customer list…";try{capLoad()}catch(e){}setTimeout(rhsmPaint,2500);return}
+ var c=rcCust(R),si=rcSentInfo(R);if(!c){h.textContent="This customer is not linked to a Hashem account, so it can’t be sent.";b.disabled=true;return}b.disabled=false;
+ h.textContent=si?(si.same?"✓ This exact receipt is already in "+(c.name||"the customer")+"’s app.":"⚠ The customer has an older version of this receipt. Send again to replace it."):"Not sent yet. Nothing goes to the customer until you tap Send."}
+(function(){var _v4=viewRcp;viewRcp=function(){var out=_v4.apply(this,arguments);try{rhsmPaint()}catch(e){}return out};var _p4=persist;persist=function(){var out=_p4.apply(this,arguments);try{rhsmPaint()}catch(e){}return out}})();
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#rhsm");if(!b||!R)return;var c=rcCust(R);if(!c){rhsmPaint();return}var r=JSON.parse(JSON.stringify(R)),g=0;(r.pcs||[]).forEach(function(p){g+=nv(p.fwt)});
+ if(!confirm("Send this receipt to "+(c.name||"the customer")+"’s Hashem app?\n\nDate: "+(r.dt||"")+"\nFine weight: "+f2(g)+" g\nPrice: "+f0(nv(r.price))+" MZN/g\nPaid: "+f0(nv(r.paid))+" MZN\n\nThey will see exactly this receipt."))return;
+ b.disabled=true;b.textContent="Sending…";rcSend(r,true).then(function(ok){b.disabled=false;b.textContent="📲 Send this receipt to the customer’s Hashem app";toast(ok?"📲 Receipt sent to "+(c.name||"the customer")+"’s Hashem app":"Could not send. Check the internet and try again.");rhsmPaint()})});
 
 /* ===== v1.4.222: customers announce "I'm coming with product" · alert + list on your side ===== */
 var CMV={v:[],t:0};
@@ -8270,7 +8280,7 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
  var _rc=rcardH;rcardH=function(r){if(r&&r.kind=="rcg"){var f=0;r.pcs.forEach(function(p){f+=nv(p.fwt)});return'<div class="card rcard" data-v="'+r.id+'"><div><b>'+esc(r.from||"—")+'</b><div class="tag" style="font-size:12px">'+esc(r.no||"")+' · '+r.date+' · '+r.pcs.length+' pc'+(r.pcs.length==1?"":"s")+' · FWT '+f2(f)+'</div></div><div style="text-align:right"><span class="tag">RECEIVED</span><b style="color:var(--acc);font-size:15px">not paid</b></div></div>'}return _rc.apply(this,arguments)};
 })();
 /* ===== v1.4.84 update notice: reads version.json from GitHub Pages when the installed app opens ===== */
-var UPD_BUILD=233,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
+var UPD_BUILD=234,UPD_URL="https://upshifts.github.io/bible-study-app/moza/version.json";
 function updCheck(man){
  var vv="v1.4."+UPD_BUILD,tt=function(m){if(man)try{toast(m)}catch(e){alert(m)}};
  if(!(typeof APP!="undefined"&&APP&&window.appGet)){tt("✅ This web version always opens the newest version ("+vv+").");return}
